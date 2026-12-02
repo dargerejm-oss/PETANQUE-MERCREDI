@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
     static final int REQ_FILE = 7;
+    static final int REQ_VOICE = 8;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -156,6 +157,19 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_VOICE) {
+            String txt = "";
+            if (res == RESULT_OK && data != null) {
+                java.util.ArrayList<String> r = data.getStringArrayListExtra(
+                        android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if (r != null && !r.isEmpty()) {
+                    txt = r.get(0);
+                }
+            }
+            web.evaluateJavascript("window.__jmVoice&&window.__jmVoice("
+                    + org.json.JSONObject.quote(txt) + ")", null);
+            return;
+        }
         if (req != REQ_FILE || fileCb == null) {
             return;
         }
@@ -297,6 +311,23 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void lineSetGroup(String g) {
             getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("grp", g).apply();
+        }
+
+        /* dictee vocale : la reconnaissance vocale d'Android renvoie le texte dit */
+        @JavascriptInterface
+        public void voiceStart() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                            android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+                    i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Dites les noms...");
+                    startActivityForResult(i, REQ_VOICE);
+                } catch (Exception e) {
+                    web.evaluateJavascript("window.__jmVoice&&window.__jmVoice('')", null);
+                }
+            });
         }
 
         /* imprime / enregistre la page en PDF (choisir « Enregistrer au format PDF ») */

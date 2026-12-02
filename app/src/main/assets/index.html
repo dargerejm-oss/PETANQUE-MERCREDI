@@ -407,7 +407,7 @@ function viewIns(){
   if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
   similar().forEach(function(g){h+='<div class="warn">Prénoms proches, vérifiez : '+g.map(esc).join(' / ')+'</div>'});
   h+='<button class="btn" data-a="go" data-s="pay"'+(n<18?' disabled':'')+'>Suivant : encaisser →</button></div>';
-  h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
+  h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
   h+='<div class="card"><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
@@ -439,7 +439,7 @@ function payStats(){
 function viewPay(){
   var ins=inscrits(),paid=ins.filter(function(p){return p.p}).length;
   var h=where('pay')+'<div class="card"><div id="paystats">'+payStats()+'</div>'+
-    '<input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'">'+
+    '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
     '<button class="btn o sm" data-a="sharemoney">💰 Envoyer le récap argent dans LINE</button><button class="btn" data-a="go" data-s="eq">Suivant : faire les équipes →</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
@@ -844,12 +844,22 @@ function lineCard(){
   }else if(S.lineN===0)h+='<p class="note">Aucun message trouvé pour la période.</p>';
   return h+'</div>';
 }
+/* ---------- Dictée vocale ---------- */
+function startVoice(t){S.vt=t;save();if(window.JMNative&&JMNative.voiceStart){toast('Parlez après le bip…');JMNative.voiceStart()}else toast('Disponible dans l’appli Android')}
+window.__jmVoice=function(txt){
+  txt=(txt||'').trim();if(!txt){toast('Rien compris, réessayez');return}
+  if(S.vt==='search'){S.search=txt;save();render();return}
+  S.lineProp=buildProposals([{sender:'',text:txt}]);S.lineN=1;S.step='ins';save();render();
+  toast('Entendu : '+txt);
+};
 /* ---------- Actions ---------- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-a]');if(!el)return;
   var a=el.getAttribute('data-a'),id=+el.getAttribute('data-id');
   switch(a){
     case 'go':go(el.getAttribute('data-s'));break;
+    case 'voiceadd':startVoice('add');break;
+    case 'voicesearch':startVoice('search');break;
     case 'lineperm':JMNative.lineOpenSettings();break;
     case 'linefetch':lineFetch();break;
     case 'lineparse':lineParseText();break;
