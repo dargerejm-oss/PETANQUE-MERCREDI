@@ -529,7 +529,7 @@ function viewTeamsDone(){
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
   h+='<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>';
-  h+='<button class="btn" data-a="startparty">▶ Lancer la partie 1</button><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button></div>';
+  h+='<button class="btn" data-a="startparty">▶ Lancer la partie 1</button><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn p" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button></div>';
   return h;
 }
 function matchCard(p,m,mt){
@@ -774,6 +774,52 @@ async function shareImage(){
   toast('Création de l’image…');var pg=await makePages();
   sendFile(pg[0].toDataURL('image/jpeg',0.85).split(',')[1],'Podium_petanque_'+S.weekDate+'.jpg','image/jpeg');
 }
+/* ---------- Programme complet (toutes les parties, toutes les équipes) ---------- */
+function progOf(n){
+  var sch=schedule(T()),out=[];
+  sch.forEach(function(rd,p){
+    var r={p:p,rest:rd.bye.indexOf(n)>=0};
+    rd.matches.forEach(function(mt,m){if(mt[0]===n){r.t=m+1;r.opp=mt[1]}else if(mt[1]===n){r.t=m+1;r.opp=mt[0]}});
+    out.push(r);
+  });
+  return out;
+}
+function progLine(n){
+  return progOf(n).map(function(r){return 'P'+(r.p+1)+' '+(r.rest?'repos':'terrain '+r.t+' vs éq. '+r.opp)}).join('  ·  ');
+}
+function progText(){
+  var s='📋 Programme complet – '+weekShort()+'\n';
+  for(var n=1;n<=T();n++){
+    s+='\nÉquipe '+n+' : '+teamList(n).join(', ')+'\n';
+    progOf(n).forEach(function(r){s+='  Partie '+(r.p+1)+' → '+(r.rest?'repos':'terrain '+r.t+' contre équipe '+r.opp)+'\n'});
+  }
+  return s;
+}
+function progPages(){
+  var pages=[],P=null,c=null,y=0,rowH=90,per=Math.floor((PH-200-70)/rowH),row=0,N=T();
+  function np(first){P=newPage('Programme complet',weekLabel()+' · '+(first?N+' équipes':'suite'));c=P.c;pages.push(P.cv);row=0}
+  np(true);
+  for(var n=1;n<=N;n++){
+    if(row>=per)np(false);
+    y=190+row*rowH;
+    c.fillStyle=row%2?'#fff':'#f1f6f2';c.fillRect(30,y-8,PW-60,rowH-4);
+    c.fillStyle='#14532d';c.font='bold 34px sans-serif';c.fillText('Éq. '+n,50,y+32);
+    c.fillStyle='#000';c.font='bold 28px sans-serif';
+    var nm=teamList(n).join(' · ');while(c.measureText(nm).width>PW-260&&nm.length>10)nm=nm.slice(0,-2);
+    c.fillText(nm,200,y+30);
+    c.fillStyle='#334';c.font='26px sans-serif';c.fillText(progLine(n),200,y+66);
+    row++;
+  }
+  return pages;
+}
+var PROG=null;
+async function progShare(){
+  toast('Création du programme…');
+  var cv=progPages();
+  if(cv.length===1)PROG={b64:cv[0].toDataURL('image/jpeg',0.9).split(',')[1],name:'Programme_petanque_'+S.weekDate+'.jpg',mime:'image/jpeg'};
+  else PROG={b64:bytesToB64(jpegsToPdf(cv.map(function(x){return b64ToBytes(x.toDataURL('image/jpeg',0.88).split(',')[1])}))),name:'Programme_petanque_'+S.weekDate+'.pdf',mime:'application/pdf'};
+  openModal('<h3>📋 Programme complet prêt</h3><p>Pour chaque équipe : ses '+3+' parties, son terrain et son adversaire. Choisissez le format, puis LINE et le groupe.</p><button class="btn b" data-a="progimg">'+(cv.length===1?'🖼️ Envoyer l’image':'📄 Envoyer le PDF')+'</button><button class="btn g" data-a="progtxt">📝 Envoyer en texte</button><button class="btn r sm" data-a="askno">Fermer</button>');
+}
 /* ---------- Récapitulation d'argent (PDF) ---------- */
 var MONEY_PDF=null;
 function moneyPages(){
@@ -1002,6 +1048,9 @@ document.addEventListener('click',function(e){
     case 'sharepdf':sharePdf();break;
     case 'shareimg':shareImage();break;
     case 'sharemoney':moneyPdf();break;
+    case 'progall':progShare();break;
+    case 'progimg':if(PROG)sendFile(PROG.b64,PROG.name,PROG.mime);break;
+    case 'progtxt':closeModal();shareText(progText());break;
     case 'moneysend':if(MONEY_PDF)sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf');break;
     case 'moneymail':if(MONEY_PDF){closeModal();var mf=[{name:MONEY_PDF.name,mime:'application/pdf',b64:MONEY_PDF.b64}],mb='Récapitulation d’argent du tournoi de pétanque du '+weekShort()+'.';try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Récap argent pétanque – '+weekShort(),mb,JSON.stringify(mf));break}}catch(e){}sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf')}break;
     case 'party':S.party=+el.getAttribute('data-p');S.step='par';save();render();window.scrollTo(0,0);break;
