@@ -818,7 +818,8 @@ async function progShare(){
   var cv=progPages();
   if(cv.length===1)PROG={b64:cv[0].toDataURL('image/jpeg',0.9).split(',')[1],name:'Programme_petanque_'+S.weekDate+'.jpg',mime:'image/jpeg'};
   else PROG={b64:bytesToB64(jpegsToPdf(cv.map(function(x){return b64ToBytes(x.toDataURL('image/jpeg',0.88).split(',')[1])}))),name:'Programme_petanque_'+S.weekDate+'.pdf',mime:'application/pdf'};
-  openModal('<h3>📋 Programme complet prêt</h3><p>Pour chaque équipe : ses '+3+' parties, son terrain et son adversaire. Choisissez le format, puis LINE et le groupe.</p><button class="btn b" data-a="progimg">'+(cv.length===1?'🖼️ Envoyer l’image':'📄 Envoyer le PDF')+'</button><button class="btn g" data-a="progtxt">📝 Envoyer en texte</button><button class="btn r sm" data-a="askno">Fermer</button>');
+  var pv=cv[0].toDataURL('image/jpeg',0.6);
+  openModal('<h3>📋 Programme complet</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé'+(cv.length>1?' (page 1 sur '+cv.length+')':'')+' :</p><img src="'+pv+'" style="width:100%;border:2px solid #14532d;border-radius:8px;margin-bottom:8px"><p>Pour chaque équipe : ses 3 parties, son terrain et son adversaire. Choisissez le format, puis LINE et le groupe.</p><button class="btn b" data-a="progimg">'+(cv.length===1?'🖼️ Envoyer l’image':'📄 Envoyer le PDF')+'</button><button class="btn g" data-a="progtxt">📝 Envoyer en texte</button><button class="btn r sm" data-a="askno">Fermer</button>');
 }
 /* ---------- Récapitulation d'argent (PDF) ---------- */
 var MONEY_PDF=null;
@@ -844,7 +845,8 @@ async function moneyPdf(){
   toast('Création du PDF…');
   var jp=moneyPages().map(function(c){return b64ToBytes(c.toDataURL('image/jpeg',0.85).split(',')[1])});
   MONEY_PDF={b64:bytesToB64(jpegsToPdf(jp)),name:'Recap_argent_'+S.weekDate+'.pdf'};
-  openModal('<h3>💰 Récapitulation prête</h3><p>Le PDF montre ce qui est encaissé, ce qui reste, et le détail joueur par joueur.</p><p><b>Comment l’envoyer ?</b></p><button class="btn b" data-a="moneysend">📤 Envoyer… (LINE, mail ou autre)</button><button class="btn g" data-a="moneymail">📧 Par mail'+(S.mailTo?' à '+esc(S.mailTo):'')+'</button><button class="btn r sm" data-a="askno">Fermer</button>');
+  var mpv=moneyPages()[0].toDataURL('image/jpeg',0.6);
+  openModal('<h3>💰 Récapitulation</h3><img src="'+mpv+'" style="width:100%;border:2px solid #14532d;border-radius:8px;margin-bottom:8px"><p>Le PDF montre ce qui est encaissé, ce qui reste, et le détail joueur par joueur.</p><p><b>Comment l’envoyer ?</b></p><button class="btn b" data-a="moneysend">📤 Envoyer… (LINE, mail ou autre)</button><button class="btn g" data-a="moneymail">📧 Par mail'+(S.mailTo?' à '+esc(S.mailTo):'')+'</button><button class="btn r sm" data-a="askno">Fermer</button>');
 }
 /* ---------- Récap argent (texte, ancien) ---------- */
 function moneyText(){
