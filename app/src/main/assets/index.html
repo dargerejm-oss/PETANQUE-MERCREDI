@@ -140,6 +140,36 @@ tr.p1 td{background:#fff8d6}tr.p2 td{background:#eceff1}tr.p3 td{background:#fbe
 #mbox p{margin:.4rem 0;font-size:1rem}
 #toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:#14231a;color:#fff;padding:.8rem 1.2rem;border-radius:2rem;font-weight:700;z-index:90;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .hist{padding:.5rem 0;border-bottom:1px solid #dde6e0;font-size:.95rem}
+#pa{display:none}
+.pho{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:.5rem 0}
+.ph{border:3px dashed #9db3a5;border-radius:.8rem;padding:.3rem;text-align:center;background:#fff}
+.ph .im{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:.5rem;display:block;background:#eef3ef}
+.ph button{width:100%;margin-top:.3rem;border:0;border-radius:.6rem;padding:.6rem .1rem;font-weight:800;font-size:.8rem;color:#fff;background:#1565c0}
+.ph b{display:block;font-size:1rem;margin-bottom:.2rem}
+.hide-intro{display:flex;align-items:center;gap:.6rem;margin:.6rem 0;font-size:.95rem}
+.hide-intro input{width:1.6rem;height:1.6rem;accent-color:#2e7d32}
+@media print{
+ html,body{background:#fff!important}
+ body>*:not(#pa){display:none!important}
+ #pa{display:block!important;color:#000;font-family:system-ui,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #pa h1{font-size:22pt;margin:0 0 4pt;color:#14532d}
+ #pa .sub{font-size:11pt;margin-bottom:10pt}
+ #pa .pod{border:2pt solid #14532d;border-radius:8pt;padding:8pt;margin-bottom:8pt;display:flex;gap:10pt;page-break-inside:avoid}
+ #pa .pod img{width:42%;max-height:220pt;object-fit:cover;border-radius:6pt}
+ #pa .pod .nophoto{width:42%;min-height:120pt;background:#eef3ef;border-radius:6pt;display:flex;align-items:center;justify-content:center;color:#789;font-size:10pt}
+ #pa .pod .tx{flex:1}
+ #pa .pod h2{margin:0 0 4pt;font-size:16pt;color:#14532d}
+ #pa .pod .pl{font-size:12pt;margin-bottom:6pt}
+ #pa .pod .sc{font-size:11pt;line-height:1.5}
+ #pa table{width:100%;border-collapse:collapse;font-size:10pt;margin-bottom:10pt}
+ #pa th{background:#14532d!important;color:#fff!important;padding:4pt}
+ #pa td{padding:4pt;border-bottom:1pt solid #ccc;text-align:center}
+ #pa td.nm{text-align:left}
+ #pa h3{font-size:13pt;margin:10pt 0 4pt;color:#14532d;page-break-after:avoid}
+ #pa .mt{font-size:10pt;padding:2pt 0}
+ #pa .brk{page-break-before:always}
+}
+.cred{text-align:center;font-size:.85rem;color:#456;padding:.8rem .5rem 0}.cred a{color:#1565c0;font-weight:800}
 .dots{display:flex;justify-content:center;gap:.4rem;margin:.6rem 0}
 .dots i{width:.7rem;height:.7rem;border-radius:50%;background:#cfd8dc}
 .dots i.on{background:#2e7d32}
@@ -153,6 +183,7 @@ tr.p1 td{background:#fff8d6}tr.p2 td{background:#eceff1}tr.p3 td{background:#fbe
 <div id="board" hidden></div>
 <div id="modal" hidden><div id="mbox"></div></div>
 <div id="toast" hidden></div>
+<div id="pa"></div>
 
 <script>
 var PRICE=50,MAXSC=13,KEY='petanque-mercredi-v3';
@@ -162,7 +193,7 @@ function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()
 function nextWed(){var d=new Date();d.setDate(d.getDate()+((3-d.getDay()+7)%7));return iso(d)}
 function fresh(){
   var pl=SEED.map(function(x,i){return {id:i+1,n:x[0],r:x[1],in:true,p:false}});
-  return {step:'ins',party:0,weekDate:nextWed(),players:pl,nextId:pl.length+1,teams:null,tnotes:{},scores:{},hist:[],lastPairs:{},undo:[],sun:false,fs:0,seenGuide:false,filter:'in',payFilter:'all',search:'',mode:'',live:null,paper:{},editTeam:0};
+  return {step:'ins',party:0,weekDate:nextWed(),players:pl,nextId:pl.length+1,teams:null,tnotes:{},scores:{},hist:[],lastPairs:{},undo:[],sun:false,fs:0,seenGuide:false,hideIntro:false,photos:{},filter:'in',payFilter:'all',search:'',mode:'',live:null,paper:{},editTeam:0};
 }
 var S=null;
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
@@ -325,8 +356,9 @@ function rankText(){
 function archive(){
   if(!S.teams)return;var st=stats();if(!st.done)return;
   S.hist.unshift({date:S.weekDate,joueurs:inscrits().length,payes:inscrits().filter(function(p){return p.p}).length,
-    teams:st.arr.map(function(t){return {n:t.n,names:teamList(t.n).map(plain),v:t.v,pf:t.pf,pa:t.pa,ga:t.ga,rank:t.rank}})});
+    photos:JSON.parse(JSON.stringify(S.photos||{})),teams:st.arr.map(function(t){return {n:t.n,names:teamList(t.n).map(plain),v:t.v,pf:t.pf,pa:t.pa,ga:t.ga,rank:t.rank}})});
   if(S.hist.length>200)S.hist.pop();
+  S.hist.forEach(function(x,i){if(i>=6)delete x.photos});
 }
 function bestPlayers(){
   var acc={};
@@ -361,7 +393,7 @@ var HELP={
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>• Tapez quelques lettres du nom pour le trouver.<br>• Touchez le bouton orange : il devient vert « PAYÉ ».<br>• En haut, le total encaissé se met à jour.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>• <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>• <b>Tirage en direct</b> : chaque joueur touche son nom et découvre son numéro.<br>• <b>Papiers ou boules</b> : vous tirez pour de vrai, puis vous saisissez les numéros.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>• Chaque carte est un match, avec son numéro de terrain.<br>• <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>• Quand les 3 parties sont finies, l’appli passe seule au classement.<br>• Une erreur ? Touchez « Annuler le dernier score ».</p>',
-  cla:'<p><b>Cette étape</b> montre le classement.</p><p>• On compare les victoires, puis le goal average (points marqués moins points encaissés).<br>• Le bouton vert envoie le classement dans LINE.<br>• Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
+  cla:'<p><b>Cette étape</b> montre le classement.</p><p>• On compare les victoires, puis le goal average (points marqués moins points encaissés).<br>• Ajoutez la photo des équipes gagnantes.<br>• Le bouton violet crée le PDF des résultats.<br>• Le bouton vert envoie le classement dans LINE.<br>• Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
   plus:'<p>Ici : historique des mercredis passés, sauvegarde, taille du texte, mode plein soleil et « Nouveau mercredi ».</p>'
 };
 /* ---------- Vues ---------- */
@@ -519,7 +551,7 @@ function viewRank(){
   var s=stats(),h=where('cla');
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).map(plain).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
-    '<button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
+    photoCard()+'<button class="btn p" data-a="pdf">📄 Créer le PDF des résultats</button><p class="note">Le PDF contient les équipes gagnantes avec leur photo et leurs résultats, le classement complet et tous les scores. Choisissez « Enregistrer au format PDF », puis envoyez-le dans LINE.</p><button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
   if(s.done===s.total&&s.total)h+='<button class="btn o" data-a="go" data-s="plus">Terminer : préparer le prochain mercredi →</button>';
   return h;
 }
@@ -560,11 +592,11 @@ var GUIDE=[
   ['Bienvenue 🎯','<p>Cette appli organise le <b>tournoi de pétanque du mercredi</b> : inscrits, paiements, équipes, scores et classement.</p><p>Tout se fait en <b>5 étapes</b>, dans l’ordre. En haut de chaque écran, un cadre dit où vous en êtes et ce qu’il reste à faire.</p>'],
   ['Étapes 1 et 2','<p><b>1. Inscrits</b> : cochez ceux qui jouent, ajoutez les nouveaux, indiquez 🎯 tireur ou pointeur.</p><p><b>2. Paiement</b> : touchez le bouton orange de ceux qui ont payé '+PRICE+' THB.</p>'],
   ['Étapes 3 et 4','<p><b>3. Équipes</b> : tirage automatique, tirage en direct (chacun découvre son numéro) ou papiers.</p><p><b>4. Parties</b> : touchez + à côté de l’équipe qui marque. Quand une partie est finie, l’appli passe seule à la suivante.</p>'],
-  ['Étape 5 et la suite','<p><b>5. Classement</b> : il se calcule tout seul. Envoyez-le dans LINE d’un bouton.</p><p>Chaque semaine, utilisez <b>Plus → Nouveau mercredi</b>. Les noms sont gardés. Le bouton <b>?</b> en haut explique chaque écran.</p>']
+  ['Étape 5 et la suite','<p><b>5. Classement</b> : il se calcule tout seul. Envoyez-le dans LINE d’un bouton.</p><p>À la fin : <b>photo des équipes gagnantes</b> et <b>PDF des résultats</b>.</p><p>Chaque semaine, utilisez <b>Plus → Nouveau mercredi</b>. Les noms sont gardés. Le bouton <b>?</b> en haut explique chaque écran. La présentation se rouvre dans Plus.</p>']
 ];
 function showGuide(i){
   var g=GUIDE[i];
-  openModal('<h3>'+g[0]+'</h3>'+g[1]+'<div class="dots">'+GUIDE.map(function(x,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('')+'</div>'+
+  openModal('<h3>'+g[0]+'</h3>'+g[1]+'<label class="hide-intro"><input type="checkbox" data-k2="hideIntro"'+(S.hideIntro?' checked':'')+'><span>Ne plus afficher cette présentation au démarrage</span></label><div class="dots">'+GUIDE.map(function(x,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('')+'</div>'+
     (i<GUIDE.length-1?'<button class="btn" data-a="gnext" data-i="'+(i+1)+'">Suivant →</button>':'<button class="btn" data-a="gend">C’est parti !</button>')+(i>0?'<button class="btn g sm" data-a="gnext" data-i="'+(i-1)+'">← Précédent</button>':''));
 }
 /* ---------- Affichage principal ---------- */
@@ -580,16 +612,68 @@ function render(){
   document.body.className=S.sun?'sun':'';
   $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('');
   var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():viewPlus();
-  $('view').innerHTML=v;
+  $('view').innerHTML=v+'<div class="cred">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   if(!$('board').hidden){$('board').className=S.sun?'sunb':'';$('board').innerHTML=boardHtml()}
 }
 function go(step){S.step=step;save();render();window.scrollTo(0,0)}
+/* ---------- Photos des équipes gagnantes ---------- */
+function loadPhoto(rank,file){
+  if(!file)return;
+  var fr=new FileReader();
+  fr.onload=function(){var img=new Image();img.onload=function(){
+    var M=900,w=img.width,h=img.height,k=Math.min(1,M/Math.max(w,h));
+    var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    S.photos[rank]=c.toDataURL('image/jpeg',0.72);save();render();toast('Photo enregistrée ✔');
+  };img.onerror=function(){toast('Photo illisible')};img.src=fr.result};
+  fr.readAsDataURL(file);
+}
+function photoCard(){
+  var st=stats(),h='<div class="card"><h2>📷 Photo des équipes gagnantes</h2><p class="note" style="margin-top:0">Touchez le bouton sous chaque équipe pour prendre ou choisir sa photo.</p><div class="pho">';
+  for(var r=1;r<=3;r++){
+    var t=st.arr[r-1];if(!t){continue}
+    h+='<div class="ph"><b>'+(r===1?'🥇':r===2?'🥈':'🥉')+' Éq. '+t.n+'</b>'+
+      (S.photos[r]?'<img class="im" src="'+S.photos[r]+'">':'<div class="im" style="display:flex;align-items:center;justify-content:center;color:#789;font-size:2.2rem">📷</div>')+
+      '<input type="file" accept="image/*" data-ph="'+r+'" id="ph'+r+'" style="display:none"><button data-a="pickph" data-r="'+r+'">'+(S.photos[r]?'Changer':'Ajouter la photo')+'</button></div>';
+  }
+  return h+'</div></div>';
+}
+function buildPdf(){
+  var s=stats(),h='<h1>🎯 PÉTANQUE MERCREDI</h1><div class="sub">'+esc(weekLabel())+' · '+inscrits().length+' joueurs · '+T()+' équipes'+(s.done<s.total?' · <b>résultats provisoires</b>':'')+'</div>';
+  for(var r=1;r<=3;r++){var t=s.arr[r-1];if(!t)continue;
+    h+='<div class="pod">'+(S.photos[r]?'<img src="'+S.photos[r]+'">':'<div class="nophoto">pas de photo</div>')+
+      '<div class="tx"><h2>'+(r===1?'🥇 1re place':r===2?'🥈 2e place':'🥉 3e place')+' — Équipe '+t.n+'</h2><div class="pl">'+teamList(t.n).map(function(x){return esc(plain(x))}).join(', ')+'</div>'+
+      '<div class="sc"><b>'+t.v+' victoire'+(t.v>1?'s':'')+'</b> sur 3<br>Partie 1 : '+(t.pts[0]===null?'–':t.pts[0])+' · Partie 2 : '+(t.pts[1]===null?'–':t.pts[1])+' · Partie 3 : '+(t.pts[2]===null?'–':t.pts[2])+'<br>Points marqués : '+t.pf+' · encaissés : '+t.pa+'<br>Goal average : <b>'+(t.ga>0?'+':'')+t.ga+'</b></div></div></div>';
+  }
+  h+='<h3>Classement complet</h3><table><tr><th>Rang</th><th>Équipe</th><th>V</th><th>P1</th><th>P2</th><th>P3</th><th>Marq.</th><th>Enc.</th><th>Goal avg</th></tr>';
+  s.arr.forEach(function(t){h+='<tr><td>'+t.rank+'</td><td class="nm"><b>Éq. '+t.n+'</b> '+teamList(t.n).map(function(x){return esc(plain(x))}).join(', ')+'</td><td>'+t.v+'</td>'+t.pts.map(function(x){return '<td>'+(x===null?'–':x)+'</td>'}).join('')+'<td>'+t.pf+'</td><td>'+t.pa+'</td><td>'+(t.ga>0?'+':'')+t.ga+'</td></tr>'});
+  h+='</table>';
+  schedule(T()).forEach(function(rd,p){
+    h+='<h3'+(p===0?' class="brk"':'')+'>Partie '+(p+1)+'</h3>';
+    rd.matches.forEach(function(mt,m){var a=sc(p,m,0),b=sc(p,m,1);
+      h+='<div class="mt">Terrain '+(m+1)+' : Éq. '+mt[0]+' <b>'+(a===''?'–':a)+'</b> — <b>'+(b===''?'–':b)+'</b> Éq. '+mt[1]+'</div>'});
+    if(rd.bye.length)h+='<div class="mt">Au repos : Éq. '+rd.bye.join(', ')+'</div>';
+  });
+  h+='<div class="sub" style="margin-top:12pt;text-align:center">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
+  $('pa').innerHTML=h;
+}
+function makePdf(){
+  buildPdf();
+  var name='Resultats_petanque_'+S.weekDate;
+  toast('Choisissez « Enregistrer au format PDF »');
+  setTimeout(function(){
+    try{if(window.JMNative&&JMNative.printPdf){JMNative.printPdf(name);return}}catch(e){}
+    window.print();
+  },900);
+}
 /* ---------- Actions ---------- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-a]');if(!el)return;
   var a=el.getAttribute('data-a'),id=+el.getAttribute('data-id');
   switch(a){
     case 'go':go(el.getAttribute('data-s'));break;
+    case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
+    case 'pdf':makePdf();break;
     case 'party':S.party=+el.getAttribute('data-p');S.step='par';save();render();window.scrollTo(0,0);break;
     case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
     case 'undo':undoScore();break;
@@ -624,7 +708,7 @@ document.addEventListener('click',function(e){
     case 'newweek':ask('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.',function(){
       archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
       var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d);
-      S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
+      S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
     case 'reset':ask('<b>Tout effacer ?</b> La liste, les paiements, les scores et l’historique seront perdus.',function(){var g=S.seenGuide;S=fresh();S.players=[];S.nextId=1;S.seenGuide=g;S.filter='all';save();render()});break;
     case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
     case 'restore':{var t=($('rest').value||'').trim().replace(/^SAUVEGARDE-PETANQUE\s*/,'');try{var o=JSON.parse(t);if(!o||!o.players)throw 0;ask('Remplacer toutes les données par la sauvegarde ?',function(){S=fresh();for(var k in o)S[k]=o[k];save();render();toast('Sauvegarde restaurée ✔')})}catch(er){toast('Texte de sauvegarde non reconnu')}break}
@@ -639,6 +723,8 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){
   var el=e.target;
+  if(el.getAttribute('data-k2')==='hideIntro'){S.hideIntro=el.checked;save();return}
+  if(el.getAttribute('data-ph')){loadPhoto(+el.getAttribute('data-ph'),el.files&&el.files[0]);el.value='';return}
   if(el.getAttribute('data-k')){var p=byId(+el.getAttribute('data-id'));if(!p)return;var k=el.getAttribute('data-k');
     if(k==='in')p.in=el.checked;else if(k==='n'){var v=el.value.trim();if(v)p.n=v}else p[k]=el.value;save();render();return}
   if(el.getAttribute('data-a2')==='paper'){S.paper[el.getAttribute('data-id')]=+el.value;save();render();return}
@@ -657,13 +743,13 @@ window.__jmBack=function(){
 };
 window.__jmUpdate=function(s){
   var j={};try{j=JSON.parse(s)}catch(e){}
-  var u=$('upd');u.innerHTML='<span>🟠 Nouvelle version '+esc(j.versionName||'')+' disponible</span><button data-a="updgo">Télécharger</button>';u.hidden=false;
+  var u=$('upd');u.innerHTML='<span>🟠 Nouvelle version '+esc(j.versionName||'')+' disponible<small style="display:block;font-weight:500;font-size:.72rem;opacity:.95">Développé par JM Dargère · Instagram @jean_michel_dargere</small></span><button data-a="updgo">Télécharger</button>';u.hidden=false;
   $('steps').style.top=(u.offsetHeight+46)+'px';
 };
 window.__jmNoUpdate=function(){toast('Vous avez la dernière version ✔')};
 window.__jmUpdateErr=function(){toast('Vérification impossible (pas de connexion ?)')};
 render();
-if(!S.seenGuide)showGuide(0);
+if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 </script>
 </body>

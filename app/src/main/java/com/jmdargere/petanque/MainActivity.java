@@ -12,6 +12,10 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -39,6 +43,9 @@ public class MainActivity extends Activity {
             "https://github.com/dargerejm-oss/PETANQUE-MERCREDI/releases/latest/download/PETANQUE_MERCREDI.apk";
 
     private WebView web;
+    private ValueCallback<Uri[]> fileCb;
+    private Uri camUri;
+    static final int REQ_FILE = 7;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -98,7 +105,65 @@ public class MainActivity extends Activity {
             }
         });
 
+        // choix d'une photo (galerie / appareil photo) pour la photo des equipes gagnantes
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb,
+                                             FileChooserParams params) {
+                if (fileCb != null) {
+                    fileCb.onReceiveValue(null);
+                }
+                fileCb = cb;
+                try {
+                    Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+                    pick.addCategory(Intent.CATEGORY_OPENABLE);
+                    pick.setType("image/*");
+                    Intent ch = Intent.createChooser(pick, "Photo des equipes");
+                    try {
+                        java.io.File f = new java.io.File(getCacheDir(), "photos");
+                        f.mkdirs();
+                        f = new java.io.File(f, "cam_" + System.currentTimeMillis() + ".jpg");
+                        camUri = androidx.core.content.FileProvider.getUriForFile(
+                                MainActivity.this, getPackageName() + ".fp", f);
+                        Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        cam.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
+                        cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                                | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        ch.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+                    } catch (Exception e) {
+                        camUri = null;
+                    }
+                    startActivityForResult(ch, REQ_FILE);
+                } catch (Exception e) {
+                    fileCb = null;
+                    cb.onReceiveValue(null);
+                }
+                return true;
+            }
+        });
+
         web.loadUrl(HOME);
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_FILE || fileCb == null) {
+            return;
+        }
+        Uri[] r = null;
+        if (res == RESULT_OK && (data == null || (data.getData() == null && data.getClipData() == null))
+                && camUri != null) {
+            r = new Uri[]{camUri};
+        } else if (res == RESULT_OK && data != null) {
+            if (data.getData() != null) {
+                r = new Uri[]{data.getData()};
+            } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+                r = new Uri[]{data.getClipData().getItemAt(0).getUri()};
+            }
+        }
+        fileCb.onReceiveValue(r);
+        fileCb = null;
     }
 
     @Override
@@ -163,6 +228,19 @@ public class MainActivity extends Activity {
                 }
             } catch (Exception ignored) {
             }
+        }
+
+        /* imprime / enregistre la page en PDF (choisir « Enregistrer au format PDF ») */
+        @JavascriptInterface
+        public void printPdf(final String name) {
+            runOnUiThread(() -> {
+                try {
+                    PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
+                    pm.print(name, web.createPrintDocumentAdapter(name),
+                            new PrintAttributes.Builder().build());
+                } catch (Exception ignored) {
+                }
+            });
         }
 
         @JavascriptInterface
