@@ -232,13 +232,63 @@ public class MainActivity extends Activity {
         });
     }
 
+    /* Choisit la meilleure voix francaise installee (qualite la plus haute, France d'abord). */
+    private void pickBestVoice() {
+        try {
+            android.speech.tts.Voice best = null;
+            int bestScore = Integer.MIN_VALUE;
+            java.util.Set<android.speech.tts.Voice> all = tts.getVoices();
+            if (all != null) {
+                for (android.speech.tts.Voice v : all) {
+                    java.util.Locale l = v.getLocale();
+                    if (l == null || !"fra".equals(l.getISO3Language()) && !"fr".equals(l.getLanguage())) {
+                        continue;
+                    }
+                    if (v.getFeatures() != null && v.getFeatures().contains("notInstalled")) {
+                        continue;
+                    }
+                    int score = v.getQuality() * 2 - v.getLatency();
+                    if ("FR".equals(l.getCountry())) {
+                        score += 300;
+                    }
+                    if (!v.isNetworkConnectionRequired()) {
+                        score += 150; /* marche aussi sans Internet */
+                    }
+                    if (score > bestScore) {
+                        bestScore = score;
+                        best = v;
+                    }
+                }
+            }
+            if (best != null) {
+                tts.setVoice(best);
+            } else {
+                tts.setLanguage(java.util.Locale.FRANCE);
+            }
+        } catch (Exception e) {
+            tts.setLanguage(java.util.Locale.FRANCE);
+        }
+        tts.setSpeechRate(0.82f); /* un peu plus lent */
+        tts.setPitch(0.97f);
+    }
+
+    /* Lit le texte phrase par phrase, avec de vraies pauses : plus net et plus facile a suivre. */
     private void say(String text) {
-        String[] parts = text.split("(?<=[.!?])\\s+");
+        String clean = text
+                .replaceAll("[\\u2600-\\u27BF\\uD83C-\\uDBFF\\uDC00-\\uDFFF]", " ")
+                .replace("&", " et ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        String[] parts = clean.split("(?<=[.!?:;])\\s+");
         tts.stop();
         for (String p : parts) {
-            if (!p.trim().isEmpty()) {
-                tts.speak(p, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "p" + p.hashCode());
+            String q = p.trim();
+            if (q.isEmpty()) {
+                continue;
             }
+            tts.speak(q.replace(",", " , "), android.speech.tts.TextToSpeech.QUEUE_ADD, null, "p" + q.hashCode());
+            long pause = q.endsWith("!") ? 700 : 450;
+            tts.playSilentUtterance(pause, android.speech.tts.TextToSpeech.QUEUE_ADD, "s" + q.hashCode());
         }
     }
 
@@ -401,7 +451,7 @@ public class MainActivity extends Activity {
                     ttsPending = text;
                     tts = new android.speech.tts.TextToSpeech(MainActivity.this, st -> {
                         if (st == android.speech.tts.TextToSpeech.SUCCESS) {
-                            tts.setLanguage(java.util.Locale.FRENCH);
+                            pickBestVoice();
                             ttsReady = true;
                             if (ttsPending != null) {
                                 say(ttsPending);
