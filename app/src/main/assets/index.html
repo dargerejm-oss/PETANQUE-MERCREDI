@@ -442,7 +442,7 @@ function viewPay(){
     '<input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'">'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
-    '<button class="btn" data-a="go" data-s="eq">Suivant : faire les équipes →</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
+    '<button class="btn o sm" data-a="sharemoney">💰 Envoyer le récap argent dans LINE</button><button class="btn" data-a="go" data-s="eq">Suivant : faire les équipes →</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
   return h;
 }
 function viewEq(){
@@ -551,7 +551,7 @@ function viewRank(){
   var s=stats(),h=where('cla');
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).map(plain).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
-    photoCard()+'<button class="btn p" data-a="pdf">📄 Créer le PDF des résultats</button><p class="note">Le PDF contient les équipes gagnantes avec leur photo et leurs résultats, le classement complet et tous les scores. Choisissez « Enregistrer au format PDF », puis envoyez-le dans LINE.</p><button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
+    photoCard()+'<button class="btn p" data-a="sharepdf">📄 PDF des résultats → LINE</button><button class="btn b" data-a="shareimg">🖼️ Image du podium → LINE</button><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores. Le bouton ouvre le partage : choisissez LINE.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button><button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
   if(s.done===s.total&&s.total)h+='<button class="btn o" data-a="go" data-s="plus">Terminer : préparer le prochain mercredi →</button>';
   return h;
 }
@@ -559,7 +559,16 @@ function viewPlus(){
   var h='<div class="card"><h2>Réglages</h2><div class="row2"><button class="btn b sm" data-a="sun">'+(S.sun?'☀️ Plein soleil : OUI':'☀️ Plein soleil : non')+'</button><button class="btn g sm" data-a="board">📺 Affichage grand écran</button></div>'+
     '<p class="note">Taille du texte :</p><div class="row2" style="grid-template-columns:repeat(3,1fr)">'+['Normal','Grand','Très grand'].map(function(x,i){return '<button class="chip'+(S.fs===i?' on':'')+'" data-a="fs" data-i="'+i+'">'+x+'</button>'}).join('')+'</div></div>';
   h+='<div class="card"><h2>📅 Nouveau mercredi</h2><p>Garde tous les noms. Remet à zéro les inscriptions, paiements, équipes et scores. Le résultat de ce mercredi est gardé dans l’historique.</p><button class="btn o" data-a="newweek">Préparer le prochain mercredi</button></div>';
-  var bp=bestPlayers();
+  var ss=seasonStats(),bp=bestPlayers();
+  h+='<div class="card"><h2>📊 Statistiques de la saison</h2>';
+  if(!ss.wed)h+='<p class="note">Elles apparaissent après le premier mercredi terminé.</p>';
+  else{
+    h+='<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b>'+ss.wed+'</b><span>mercredis</span></div><div class="stat"><b>'+ss.avg+'</b><span>joueurs en moyenne</span></div><div class="stat"><b>'+ss.money+'</b><span>THB encaissés</span></div></div>'+
+      '<b>Les plus présents</b>'+ss.pres.map(function(x,i){return '<div class="hist">'+(i+1)+'. '+esc(x.n)+' : '+x.pres+' mercredi'+(x.pres>1?'s':'')+'</div>'}).join('')+
+      '<b style="display:block;margin-top:.6rem">Le plus de victoires</b>'+ss.vic.map(function(x,i){return '<div class="hist">'+(i+1)+'. '+esc(x.n)+' : '+x.v+' victoires</div>'}).join('')+
+      (ss.tit.length?'<b style="display:block;margin-top:.6rem">🥇 Équipes gagnantes</b>'+ss.tit.map(function(x){return '<div class="hist">'+esc(x.n)+' : '+x.tit+' fois</div>'}).join(''):'');
+  }
+  h+='</div>';
   h+='<div class="card"><h2>🏅 Historique</h2>';
   if(!S.hist.length)h+='<p class="note">Rien pour l’instant : l’historique se remplit quand vous terminez un mercredi.</p>';
   else{
@@ -597,7 +606,7 @@ var GUIDE=[
 function showGuide(i){
   var g=GUIDE[i];
   openModal('<h3>'+g[0]+'</h3>'+g[1]+'<label class="hide-intro"><input type="checkbox" data-k2="hideIntro"'+(S.hideIntro?' checked':'')+'><span>Ne plus afficher cette présentation au démarrage</span></label><div class="dots">'+GUIDE.map(function(x,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('')+'</div>'+
-    (i<GUIDE.length-1?'<button class="btn" data-a="gnext" data-i="'+(i+1)+'">Suivant →</button>':'<button class="btn" data-a="gend">C’est parti !</button>')+(i>0?'<button class="btn g sm" data-a="gnext" data-i="'+(i-1)+'">← Précédent</button>':''));
+    (i<GUIDE.length-1?'<button class="btn" data-a="gnext" data-i="'+(i+1)+'">Suivant →</button>':'<button class="btn" data-a="gend">'+(S.teams||inscrits().some(function(p){return p.p})?'▶ Reprendre où j’en étais':'C’est parti !')+'</button>')+(i>0?'<button class="btn g sm" data-a="gnext" data-i="'+(i-1)+'">← Précédent</button>':''));
 }
 /* ---------- Affichage principal ---------- */
 var STEPS=[['ins','1','Inscrits'],['pay','2','Paiement'],['eq','3','Équipes'],['par','4','Parties'],['cla','5','Résultats'],['plus','⋯','Plus']];
@@ -666,6 +675,99 @@ function makePdf(){
     window.print();
   },900);
 }
+/* ---------- PDF / image à envoyer dans LINE ---------- */
+var PW=1240,PH=1754,CREDIT='Développé par JM Dargère · Instagram @jean_michel_dargere';
+function loadImg(src){return new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
+function wrapT(c,t,x,y,mw,lh){var w=t.split(' '),l='';w.forEach(function(q){var n=l?l+' '+q:q;if(c.measureText(n).width>mw&&l){c.fillText(l,x,y);y+=lh;l=q}else l=n});if(l){c.fillText(l,x,y);y+=lh}return y}
+function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+function newPage(title,sub){
+  var cv=document.createElement('canvas');cv.width=PW;cv.height=PH;var c=cv.getContext('2d');
+  c.fillStyle='#fff';c.fillRect(0,0,PW,PH);c.fillStyle='#14532d';c.fillRect(0,0,PW,150);
+  c.fillStyle='#fff';c.font='bold 58px sans-serif';c.fillText(title,50,70);c.font='30px sans-serif';c.fillText(sub,50,120);
+  c.fillStyle='#456';c.font='24px sans-serif';c.textAlign='center';c.fillText(CREDIT,PW/2,PH-30);c.textAlign='left';
+  return {cv:cv,c:c};
+}
+async function makePages(){
+  var st=stats(),sub=weekLabel()+' · '+inscrits().length+' joueurs · '+T()+' équipes'+(st.done<st.total?' · résultats provisoires':'');
+  var P1=newPage('PÉTANQUE MERCREDI – Les gagnants',sub),c=P1.c,cols=['#c9a227','#8d99a3','#b06a3b'],lab=['1re place','2e place','3e place'];
+  for(var r=1;r<=3;r++){
+    var t=st.arr[r-1];if(!t)continue;var y=180+(r-1)*500;
+    c.strokeStyle='#14532d';c.lineWidth=5;rrect(c,40,y,PW-80,470,28);c.stroke();
+    var im=S.photos[r]?await loadImg(S.photos[r]):null;
+    c.save();rrect(c,65,y+25,380,420,18);c.clip();
+    if(im){var k=Math.max(380/im.width,420/im.height),w=im.width*k,h=im.height*k;c.drawImage(im,65+(380-w)/2,y+25+(420-h)/2,w,h)}
+    else{c.fillStyle='#eef3ef';c.fillRect(65,y+25,380,420);c.fillStyle='#789';c.font='28px sans-serif';c.fillText('pas de photo',170,y+240)}
+    c.restore();
+    c.fillStyle=cols[r-1];c.beginPath();c.arc(520,y+70,38,0,7);c.fill();c.fillStyle='#fff';c.font='bold 44px sans-serif';c.textAlign='center';c.fillText(r,520,y+86);c.textAlign='left';
+    c.fillStyle='#14532d';c.font='bold 46px sans-serif';c.fillText(lab[r-1]+' – Équipe '+t.n,580,y+85);
+    c.fillStyle='#000';c.font='bold 36px sans-serif';var yy=wrapT(c,teamList(t.n).map(plain).join(', '),480,y+150,PW-540,46);
+    c.font='34px sans-serif';yy+=14;
+    c.fillText(t.v+' victoire'+(t.v>1?'s':'')+' sur 3',480,yy);yy+=48;
+    c.fillText('Parties : '+t.pts.map(function(x){return x===null?'–':x}).join(' · '),480,yy);yy+=48;
+    c.fillText('Marqués '+t.pf+' · encaissés '+t.pa,480,yy);yy+=58;
+    c.fillStyle='#2e7d32';c.font='bold 46px sans-serif';c.fillText('Goal average : '+(t.ga>0?'+':'')+t.ga,480,yy);
+  }
+  var P2=newPage('Classement complet',sub);c=P2.c;var y0=190;
+  c.fillStyle='#14532d';c.fillRect(40,y0,PW-80,60);c.fillStyle='#fff';c.font='bold 26px sans-serif';
+  [['Rang',50],['Équipe',150],['V',820],['P1',880],['P2',945],['P3',1010],['Goal avg',1075]].forEach(function(h){c.fillText(h[0],h[1],y0+40)});
+  st.arr.forEach(function(t,i){var y=y0+60+i*84;c.fillStyle=i<3?['#fff8d6','#eceff1','#fbe9dc'][i]:'#fff';c.fillRect(40,y,PW-80,84);
+    c.strokeStyle='#ddd';c.lineWidth=1;c.strokeRect(40,y,PW-80,84);c.fillStyle='#000';c.font='bold 32px sans-serif';c.fillText(t.rank,60,y+58);
+    c.fillText('Équipe '+t.n,150,y+36);c.font='22px sans-serif';c.fillStyle='#345';c.fillText(teamList(t.n).map(plain).join(', ').slice(0,52),150,y+72);
+    c.fillStyle='#000';c.font='bold 30px sans-serif';c.fillText(t.v,825,y+58);c.font='28px sans-serif';t.pts.forEach(function(x,k){c.fillText(x===null?'–':x,885+k*65,y+58)});
+    c.fillStyle=t.ga>0?'#2e7d32':t.ga<0?'#c62828':'#000';c.font='bold 30px sans-serif';c.fillText((t.ga>0?'+':'')+t.ga,1090,y+58)});
+  var P3=newPage('Tous les scores',sub);c=P3.c;var y3=200;
+  schedule(T()).forEach(function(rd,p){c.fillStyle='#14532d';c.font='bold 40px sans-serif';c.fillText('Partie '+(p+1),50,y3);y3+=20;
+    rd.matches.forEach(function(mt,m){y3+=46;var a=sc(p,m,0),b=sc(p,m,1);c.fillStyle='#000';c.font='30px sans-serif';
+      c.fillText('Terrain '+(m+1)+' :  Éq. '+mt[0]+'   '+(a===''?'–':a)+'  —  '+(b===''?'–':b)+'   Éq. '+mt[1],70,y3)});
+    if(rd.bye.length){y3+=46;c.fillStyle='#456';c.fillText('Au repos : Éq. '+rd.bye.join(', '),70,y3)}y3+=70});
+  return [P1,P2,P3].map(function(x){return x.cv});
+}
+function b64ToBytes(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+function bytesToB64(a){var s='',n=8192;for(var i=0;i<a.length;i+=n)s+=String.fromCharCode.apply(null,a.subarray(i,i+n));return btoa(s)}
+function jpegsToPdf(jp){
+  var enc=new TextEncoder(),parts=[],off=0,xref=[];
+  function add(x){var b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length}
+  function obj(n,body){xref[n]=off;add(n+' 0 obj\n');add(body);add('\nendobj\n')}
+  var N=jp.length;add('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  var kids=[];for(var i=0;i<N;i++)kids.push((3+i*3)+' 0 R');
+  obj(2,'<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+N+' >>');
+  for(i=0;i<N;i++){var pn=3+i*3,im=pn+1,ct=pn+2,w=595,h=842;
+    obj(pn,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+ct+' 0 R >>');
+    xref[im]=off;add(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+PW+' /Height '+PH+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jp[i].length+' >>\nstream\n');add(jp[i]);add('\nendstream\nendobj\n');
+    var cs='q '+w+' 0 0 '+h+' 0 0 cm /Im0 Do Q';obj(ct,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');}
+  var xo=off,tot=3+N*3;add('xref\n0 '+tot+'\n0000000000 65535 f \n');
+  for(i=1;i<tot;i++)add(('0000000000'+xref[i]).slice(-10)+' 00000 n \n');
+  add('trailer\n<< /Size '+tot+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');
+  var out=new Uint8Array(off),p=0;parts.forEach(function(b){out.set(b,p);p+=b.length});return out;
+}
+function sendFile(b64,name,mime){
+  try{if(window.JMNative&&JMNative.shareFile){JMNative.shareFile(b64,name,mime);return}}catch(e){}
+  var a=document.createElement('a');a.href='data:'+mime+';base64,'+b64;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);toast('Fichier téléchargé');
+}
+async function sharePdf(){
+  toast('Création du PDF…');var pg=await makePages();
+  var jp=pg.map(function(c){return b64ToBytes(c.toDataURL('image/jpeg',0.82).split(',')[1])});
+  sendFile(bytesToB64(jpegsToPdf(jp)),'Resultats_petanque_'+S.weekDate+'.pdf','application/pdf');
+}
+async function shareImage(){
+  toast('Création de l’image…');var pg=await makePages();
+  sendFile(pg[0].toDataURL('image/jpeg',0.85).split(',')[1],'Podium_petanque_'+S.weekDate+'.jpg','image/jpeg');
+}
+/* ---------- Récap argent ---------- */
+function moneyText(){
+  var ins=inscrits(),pd=ins.filter(function(p){return p.p}),np=ins.filter(function(p){return !p.p});
+  var s='💰 Récap argent – '+weekShort()+'\n\nInscrits : '+ins.length+'\nONT PAYÉ : '+pd.length+' → '+(pd.length*PRICE)+' THB\nRESTE : '+np.length+' → '+(np.length*PRICE)+' THB';
+  if(np.length)s+='\n\nPas encore payé :\n'+np.map(function(p){return '• '+p.n}).join('\n');
+  return s+'\n\nPrix par joueur : '+PRICE+' THB';
+}
+/* ---------- Statistiques de la saison ---------- */
+function seasonStats(){
+  var acc={},wed=S.hist.length,ply=0,money=0;
+  S.hist.forEach(function(h){ply+=h.joueurs;money+=(h.payes||0)*PRICE;h.teams.forEach(function(t){t.names.forEach(function(nm){var a=acc[nm]||(acc[nm]={n:nm,pres:0,v:0,ga:0,tit:0});a.pres++;a.v+=t.v;a.ga+=t.ga;if(t.rank===1)a.tit++})})});
+  var arr=Object.keys(acc).map(function(k){return acc[k]});
+  return {wed:wed,avg:wed?Math.round(ply/wed):0,money:money,pres:arr.slice().sort(function(a,b){return b.pres-a.pres||b.v-a.v}).slice(0,8),vic:arr.slice().sort(function(a,b){return b.v-a.v||b.ga-a.ga}).slice(0,8),tit:arr.filter(function(x){return x.tit>0}).sort(function(a,b){return b.tit-a.tit}).slice(0,8)};
+}
 /* ---------- Actions ---------- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-a]');if(!el)return;
@@ -674,6 +776,9 @@ document.addEventListener('click',function(e){
     case 'go':go(el.getAttribute('data-s'));break;
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'pdf':makePdf();break;
+    case 'sharepdf':sharePdf();break;
+    case 'shareimg':shareImage();break;
+    case 'sharemoney':shareText(moneyText());break;
     case 'party':S.party=+el.getAttribute('data-p');S.step='par';save();render();window.scrollTo(0,0);break;
     case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
     case 'undo':undoScore();break;

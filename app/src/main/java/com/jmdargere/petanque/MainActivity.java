@@ -230,6 +230,30 @@ public class MainActivity extends Activity {
             }
         }
 
+        /* partage un fichier (PDF, image) fourni en base64 vers LINE, WhatsApp, mail... */
+        @JavascriptInterface
+        public void shareFile(final String b64, final String name, final String mime) {
+            runOnUiThread(() -> {
+                try {
+                    byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    java.io.File dir = new java.io.File(getCacheDir(), "photos");
+                    dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                        o.write(data);
+                    }
+                    Uri u = androidx.core.content.FileProvider.getUriForFile(
+                            MainActivity.this, getPackageName() + ".fp", f);
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(mime);
+                    i.putExtra(Intent.EXTRA_STREAM, u);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, "Envoyer vers..."));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
         /* imprime / enregistre la page en PDF (choisir « Enregistrer au format PDF ») */
         @JavascriptInterface
         public void printPdf(final String name) {
