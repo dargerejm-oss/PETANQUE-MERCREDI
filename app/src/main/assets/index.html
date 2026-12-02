@@ -456,7 +456,7 @@ function viewPay(){
     '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
-    '<button class="btn o sm" data-a="sharemoney">💰 Envoyer le récap argent dans LINE</button><button class="btn" data-a="go" data-s="eq">Suivant : faire les équipes →</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
+    '<button class="btn o sm" data-a="sharemoney">💰 Récapitulation d’argent (PDF)</button><button class="btn" data-a="go" data-s="eq">Suivant : faire les équipes →</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
   return h;
 }
 function viewEq(){
@@ -773,7 +773,33 @@ async function shareImage(){
   toast('Création de l’image…');var pg=await makePages();
   sendFile(pg[0].toDataURL('image/jpeg',0.85).split(',')[1],'Podium_petanque_'+S.weekDate+'.jpg','image/jpeg');
 }
-/* ---------- Récap argent ---------- */
+/* ---------- Récapitulation d'argent (PDF) ---------- */
+var MONEY_PDF=null;
+function moneyPages(){
+  var ins=inscrits().slice().sort(function(a,b){return a.n.localeCompare(b.n,'fr')}),pd=ins.filter(function(p){return p.p}),np=ins.filter(function(p){return !p.p});
+  var pages=[],P=newPage('Récapitulation d’argent',weekLabel()+' · '+ins.length+' joueurs'),c=P.c;pages.push(P.cv);
+  function box(x,col,big,small){c.fillStyle=col;rrect(c,x,190,360,190,24);c.fill();c.fillStyle='#fff';c.textAlign='center';c.font='bold 62px sans-serif';c.fillText(big,x+180,285);c.font='28px sans-serif';c.fillText(small,x+180,335);c.textAlign='left'}
+  box(50,'#2e7d32',(pd.length*PRICE)+' THB','ENCAISSÉ · '+pd.length+' joueurs');
+  box(440,'#c62828',(np.length*PRICE)+' THB','RESTE · '+np.length+' joueurs');
+  box(830,'#14532d',(ins.length*PRICE)+' THB','TOTAL · '+PRICE+' THB / joueur');
+  c.fillStyle='#14532d';c.font='bold 38px sans-serif';c.fillText('Détail par joueur',50,450);
+  var y0=500,rowH=44,perCol=Math.floor((PH-80-y0)/rowH),i=0,col=0,row=0;
+  ins.forEach(function(p){
+    if(row>=perCol){col++;row=0;if(col>1){P=newPage('Récapitulation d’argent (suite)',weekLabel());c=P.c;pages.push(P.cv);col=0}}
+    var x=50+col*600,y=y0+row*rowH;
+    c.fillStyle=p.p?'#2e7d32':'#c62828';c.font='bold 28px sans-serif';c.fillText(p.p?'✔':'✘',x,y);
+    c.fillStyle='#000';c.font='28px sans-serif';c.fillText(p.n.length>24?p.n.slice(0,23)+'…':p.n,x+44,y);
+    c.fillStyle=p.p?'#2e7d32':'#c62828';c.font='bold 24px sans-serif';c.textAlign='right';c.fillText(p.p?'PAYÉ':'À PAYER',x+540,y);c.textAlign='left';row++;
+  });
+  return pages;
+}
+async function moneyPdf(){
+  toast('Création du PDF…');
+  var jp=moneyPages().map(function(c){return b64ToBytes(c.toDataURL('image/jpeg',0.85).split(',')[1])});
+  MONEY_PDF={b64:bytesToB64(jpegsToPdf(jp)),name:'Recap_argent_'+S.weekDate+'.pdf'};
+  openModal('<h3>💰 Récapitulation prête</h3><p>Le PDF montre ce qui est encaissé, ce qui reste, et le détail joueur par joueur.</p><p><b>Comment l’envoyer ?</b></p><button class="btn b" data-a="moneysend">📤 Envoyer… (LINE, mail ou autre)</button><button class="btn g" data-a="moneymail">📧 Par mail'+(S.mailTo?' à '+esc(S.mailTo):'')+'</button><button class="btn r sm" data-a="askno">Fermer</button>');
+}
+/* ---------- Récap argent (texte, ancien) ---------- */
 function moneyText(){
   var ins=inscrits(),pd=ins.filter(function(p){return p.p}),np=ins.filter(function(p){return !p.p});
   var s='💰 Récap argent – '+weekShort()+'\n\nInscrits : '+ins.length+'\nONT PAYÉ : '+pd.length+' → '+(pd.length*PRICE)+' THB\nRESTE : '+np.length+' → '+(np.length*PRICE)+' THB';
@@ -974,7 +1000,9 @@ document.addEventListener('click',function(e){
     case 'pdf':makePdf();break;
     case 'sharepdf':sharePdf();break;
     case 'shareimg':shareImage();break;
-    case 'sharemoney':shareText(moneyText());break;
+    case 'sharemoney':moneyPdf();break;
+    case 'moneysend':if(MONEY_PDF)sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf');break;
+    case 'moneymail':if(MONEY_PDF){closeModal();var mf=[{name:MONEY_PDF.name,mime:'application/pdf',b64:MONEY_PDF.b64}],mb='Récapitulation d’argent du tournoi de pétanque du '+weekShort()+'.';try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Récap argent pétanque – '+weekShort(),mb,JSON.stringify(mf));break}}catch(e){}sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf')}break;
     case 'party':S.party=+el.getAttribute('data-p');S.step='par';save();render();window.scrollTo(0,0);break;
     case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
     case 'undo':undoScore();break;
