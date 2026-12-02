@@ -146,6 +146,14 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) {
+            web.evaluateJavascript("window.__jmLine&&window.__jmLine()", null);
+        }
+    }
+
+    @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req != REQ_FILE || fileCb == null) {
@@ -252,6 +260,43 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {
                 }
             });
+        }
+
+        /* ---- inscriptions LINE (notifications du groupe petanque uniquement) ---- */
+        @JavascriptInterface
+        public boolean lineAllowed() {
+            return androidx.core.app.NotificationManagerCompat
+                    .getEnabledListenerPackages(MainActivity.this).contains(getPackageName());
+        }
+
+        @JavascriptInterface
+        public void lineOpenSettings() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String lineGet() {
+            return getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).getString("q", "[]");
+        }
+
+        @JavascriptInterface
+        public void lineClear() {
+            getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("q", "[]").apply();
+        }
+
+        @JavascriptInterface
+        public String lineGroup() {
+            return getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).getString("grp", "petanque");
+        }
+
+        @JavascriptInterface
+        public void lineSetGroup(String g) {
+            getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("grp", g).apply();
         }
 
         /* imprime / enregistre la page en PDF (choisir « Enregistrer au format PDF ») */

@@ -407,7 +407,7 @@ function viewIns(){
   if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
   similar().forEach(function(g){h+='<div class="warn">Prénoms proches, vérifiez : '+g.map(esc).join(' / ')+'</div>'});
   h+='<button class="btn" data-a="go" data-s="pay"'+(n<18?' disabled':'')+'>Suivant : encaisser →</button></div>';
-  h+='<div class="card"><h2>➕ Ajouter un joueur</h2><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
+  h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
   h+='<div class="card"><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
@@ -768,12 +768,94 @@ function seasonStats(){
   var arr=Object.keys(acc).map(function(k){return acc[k]});
   return {wed:wed,avg:wed?Math.round(ply/wed):0,money:money,pres:arr.slice().sort(function(a,b){return b.pres-a.pres||b.v-a.v}).slice(0,8),vic:arr.slice().sort(function(a,b){return b.v-a.v||b.ga-a.ga}).slice(0,8),tit:arr.filter(function(x){return x.tit>0}).sort(function(a,b){return b.tit-a.tit}).slice(0,8)};
 }
+/* ---------- Inscriptions LINE ---------- */
+function nrm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 \-]/g,' ').replace(/\s+/g,' ').trim()}
+var STOP=('inscription inscrit inscrits inscris inscrire moi aussi je pour mercredi tireur tireuse pointeur pointeuse merci svp ok oui present presente presents partant partante bonjour bonsoir salut participe participer ajoute ajouter les le la et avec mon ma mes un une du de des au demain petanque a est suis serai sera viens vient venir comme toujours plus encore deja moi-meme tireurs').split(' ');
+function jmLine(){return window.JMNative&&JMNative.lineGet}
+function lineWindow(){var w=new Date(S.weekDate+'T06:00:00');var a=new Date(w.getTime()-2*864e5),b=new Date(w.getTime()-864e5);b.setHours(19,0,0,0);return [a.getTime(),b.getTime()]}
+function matchPlayers(name){
+  var n=nrm(name),out=[];if(!n)return out;
+  S.players.forEach(function(p){var q=nrm(p.n);if(q===n)out.push({p:p,ex:1});else if(q.indexOf(n+' ')===0||n.indexOf(q+' ')===0)out.push({p:p,ex:0})});
+  var ex=out.filter(function(o){return o.ex});return (ex.length?ex:out).map(function(o){return o.p});
+}
+function wasLastWeek(p){var h=S.hist[0];if(!h)return false;return h.teams.some(function(t){return t.names.some(function(x){return nrm(x)===nrm(p.n)})})}
+function parseOne(sender,text){
+  var toks=text.split(/[,+&\n\/;]|\bet\b/i),names=[],anyT=false;
+  toks.forEach(function(tk){var tT=/tireu/i.test(tk);if(tT)anyT=true;var w=nrm(tk).split(' ').filter(function(x){return x&&STOP.indexOf(x)<0&&!/^\d+$/.test(x)});if(!w.length)return;
+    var full=w.join(' ');
+    if(w.length>1&&!S.players.some(function(p){return nrm(p.n)===full})){var each=w.map(function(x){return matchPlayers(x)});if(each.every(function(m){return m.length===1})&&new Set(each.map(function(m){return m[0].id})).size===w.length){w.forEach(function(x){names.push({n:x,T:tT})});return}}
+    names.push({n:full,T:tT})});
+  if(!names.length)names=[{n:nrm(sender),T:/tireu/i.test(text)}];
+  else if(!anyT&&/tireu/i.test(text)&&names.length===1)names[0].T=true;
+  return names.map(function(o){var disp=o.n.replace(/(^|[ \-])([a-z])/g,function(m,a,b){return a+b.toUpperCase()});return {src:sender+' : '+text,name:disp,T:o.T}});
+}
+function buildProposals(entries){
+  var seen={},prop=[];
+  entries.forEach(function(e){parseOne(e.sender,e.text).forEach(function(x){
+    var key=nrm(x.name);if(!key||seen[key])return;seen[key]=1;
+    var m=matchPlayers(x.name);x.cands=m.map(function(p){return p.id});x.pid=m.length===1?m[0].id:0;x.on=m.length<=1;x.known=m.length===1;
+    if(x.pid&&byId(x.pid).in&&!x.T)x.on=false;prop.push(x)})});
+  return prop;
+}
+function readLine(){
+  var all=[];try{all=JSON.parse(JMNative.lineGet())}catch(e){}
+  var w=lineWindow(),sel=S.lineAll?all:all.filter(function(e){return e.t>=w[0]&&e.t<=w[1]});
+  return sel.map(function(e){var tx=e.tx,sender=e.ti,i=tx.indexOf(': ');
+    if(i>0&&i<40){sender=tx.slice(0,i);tx=tx.slice(i+2)}else if(nrm(e.ti).indexOf(nrm(JMNative.lineGroup()))>=0){sender=''}
+    return {sender:sender,text:tx}});
+}
+function lineFetch(){
+  if(!jmLine()){toast('Disponible dans l’appli Android');return}
+  var e=readLine();S.lineProp=buildProposals(e);S.lineN=e.length;save();render();
+  toast(e.length?e.length+' message(s) lu(s)':'Aucun message de la période');
+}
+function lineParseText(){
+  var lines=($('linetxt').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean),e=lines.map(function(l){var i=l.indexOf(':');return i>0&&i<40?{sender:l.slice(0,i),text:l.slice(i+1)}:{sender:'',text:l}});
+  S.lineProp=buildProposals(e);S.lineN=e.length;save();render();
+}
+function lineValidate(){
+  var added=0,upd=0;
+  (S.lineProp||[]).forEach(function(x){if(!x.on)return;
+    if(x.pid){var p=byId(x.pid);if(!p.in){p.in=true;upd++}if(x.T&&p.r!=='T')p.r='T'}
+    else{S.players.push({id:S.nextId++,n:x.name,r:x.T?'T':'',in:true,p:false});added++}});
+  S.lineProp=[];save();render();toast(upd+' inscrit(s), '+added+' nouveau(x)');
+}
+function lineCard(){
+  var h='<div class="card"><h2>📥 Inscriptions LINE</h2>';
+  if(jmLine()){
+    var ok=false;try{ok=JMNative.lineAllowed()}catch(e){}
+    var cnt=0;try{cnt=readLine().length}catch(e){}
+    h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+' du lundi 6 h au mardi 19 h.</div>':
+      '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
+    h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+
+      '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>';
+    h+='<div class="chips"><button class="chip'+(S.lineAll?' on':'')+'" data-a="lineall">Tous les messages reçus</button><button class="chip" data-a="lineclear">Vider la mémoire</button></div>';
+  }else h+='<p class="note">Dans l’appli Android, les inscriptions du groupe LINE se lisent toutes seules. Ici, collez les messages ci-dessous pour essayer.</p>';
+  h+='<p class="note">Ou collez des messages (une ligne par message, « Nom : message ») :</p><textarea id="linetxt" placeholder="Deschamps : Malika et Eric tireur"></textarea><button class="btn g sm" data-a="lineparse">Analyser le texte collé</button>';
+  var pr=S.lineProp||[];
+  if(pr.length){
+    h+='<h2 style="margin-top:1rem">À vérifier ('+pr.length+')</h2><p class="note" style="margin-top:0">Décochez ce qui est faux. Choisissez le bon joueur quand il y a un doute.</p>';
+    pr.forEach(function(x,i){
+      var bad=x.cands.length>1,st=x.pid?(byId(x.pid).in?'déjà inscrit':'connu'+(wasLastWeek(byId(x.pid))?' · était là mercredi dernier':'')):(bad?'plusieurs possibles':'nouveau');
+      h+='<div class="prow" style="grid-template-columns:2rem 1fr;align-items:start"><input class="cb" type="checkbox" data-lp="'+i+'"'+(x.on?' checked':'')+'><div><b>'+esc(x.pid?byId(x.pid).n:x.name)+'</b>'+(x.T?' 🎯':'')+' <small style="color:#567">'+st+'</small><br><small style="color:#789">'+esc(x.src.slice(0,70))+'</small>'+
+        (bad||!x.pid?'<select data-lps="'+i+'" style="margin-top:.3rem"><option value="0">'+(bad?'➜ Choisir…':'Nouveau joueur')+'</option>'+x.cands.map(function(id){return '<option value="'+id+'"'+(x.pid===id?' selected':'')+'>'+esc(byId(id).n)+'</option>'}).join('')+(bad?'<option value="-1">Nouveau joueur</option>':'')+'</select>':'')+'</div></div>';
+    });
+    h+='<button class="btn" data-a="linevalid">✔ Ajouter les cochés à la liste</button>';
+  }else if(S.lineN===0)h+='<p class="note">Aucun message trouvé pour la période.</p>';
+  return h+'</div>';
+}
 /* ---------- Actions ---------- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-a]');if(!el)return;
   var a=el.getAttribute('data-a'),id=+el.getAttribute('data-id');
   switch(a){
     case 'go':go(el.getAttribute('data-s'));break;
+    case 'lineperm':JMNative.lineOpenSettings();break;
+    case 'linefetch':lineFetch();break;
+    case 'lineparse':lineParseText();break;
+    case 'linevalid':lineValidate();break;
+    case 'lineall':S.lineAll=!S.lineAll;save();render();break;
+    case 'lineclear':ask('Vider tous les messages LINE gardés sur ce téléphone ?',function(){JMNative.lineClear();S.lineProp=[];save();render()});break;
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'pdf':makePdf();break;
     case 'sharepdf':sharePdf();break;
@@ -828,6 +910,9 @@ document.addEventListener('click',function(e){
 });
 document.addEventListener('change',function(e){
   var el=e.target;
+  if(el.getAttribute('data-lp')!==null&&el.getAttribute('data-lp')!==undefined&&el.type==='checkbox'&&el.hasAttribute('data-lp')){S.lineProp[+el.getAttribute('data-lp')].on=el.checked;save();return}
+  if(el.hasAttribute('data-lps')){var q=S.lineProp[+el.getAttribute('data-lps')],v=+el.value;q.pid=v>0?v:0;q.on=v!==0;q.known=v>0;save();render();return}
+  if(el.id==='linegrp'){try{JMNative.lineSetGroup(el.value.trim())}catch(e){}return}
   if(el.getAttribute('data-k2')==='hideIntro'){S.hideIntro=el.checked;save();return}
   if(el.getAttribute('data-ph')){loadPhoto(+el.getAttribute('data-ph'),el.files&&el.files[0]);el.value='';return}
   if(el.getAttribute('data-k')){var p=byId(+el.getAttribute('data-id'));if(!p)return;var k=el.getAttribute('data-k');
@@ -851,6 +936,7 @@ window.__jmUpdate=function(s){
   var u=$('upd');u.innerHTML='<span>🟠 Nouvelle version '+esc(j.versionName||'')+' disponible<small style="display:block;font-weight:500;font-size:.72rem;opacity:.95">Développé par JM Dargère · Instagram @jean_michel_dargere</small></span><button data-a="updgo">Télécharger</button>';u.hidden=false;
   $('steps').style.top=(u.offsetHeight+46)+'px';
 };
+window.__jmLine=function(){if(S.step==='ins'&&!document.activeElement.matches('input,textarea,select'))render()};
 window.__jmNoUpdate=function(){toast('Vous avez la dernière version ✔')};
 window.__jmUpdateErr=function(){toast('Vérification impossible (pas de connexion ?)')};
 render();

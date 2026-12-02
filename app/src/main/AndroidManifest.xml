@@ -10,6 +10,15 @@
         android:label="PÉTANQUE MERCREDI"
         android:theme="@style/AppTheme">
 
+        <service
+            android:name=".LineListener"
+            android:exported="true"
+            android:label="PÉTANQUE MERCREDI"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fp"
