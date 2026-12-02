@@ -45,6 +45,10 @@ public class MainActivity extends Activity {
     private WebView web;
     private ValueCallback<Uri[]> fileCb;
     private Uri camUri;
+    private boolean pendingFetch;
+    private android.speech.tts.TextToSpeech tts;
+    private boolean ttsReady;
+    private String ttsPending;
     static final int REQ_FILE = 7;
     static final int REQ_VOICE = 8;
 
@@ -86,7 +90,16 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Bridge(), "JMNative");
         web.setHapticFeedbackEnabled(false);
 
+        pendingFetch = getIntent() != null && getIntent().getBooleanExtra("fetch", false);
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                if (pendingFetch) {
+                    pendingFetch = false;
+                    v.evaluateJavascript("window.__jmAutoFetch&&window.__jmAutoFetch()", null);
+                }
+            }
+
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 return loader.shouldInterceptRequest(r.getUrl());
@@ -147,6 +160,23 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        if (i != null && i.getBooleanExtra("fetch", false) && web != null) {
+            web.evaluateJavascript("window.__jmAutoFetch&&window.__jmAutoFetch()", null);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (tts != null) {
+            tts.shutdown();
+        }
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (web != null) {
@@ -200,6 +230,16 @@ public class MainActivity extends Activity {
                 finish();
             }
         });
+    }
+
+    private void say(String text) {
+        String[] parts = text.split("(?<=[.!?])\\s+");
+        tts.stop();
+        for (String p : parts) {
+            if (!p.trim().isEmpty()) {
+                tts.speak(p, android.speech.tts.TextToSpeech.QUEUE_ADD, null, "p" + p.hashCode());
+            }
+        }
     }
 
     private long myVersionCode() {
@@ -326,6 +366,95 @@ public class MainActivity extends Activity {
                     startActivityForResult(i, REQ_VOICE);
                 } catch (Exception e) {
                     web.evaluateJavascript("window.__jmVoice&&window.__jmVoice('')", null);
+                }
+            });
+        }
+
+        /* ---- rappel hebdomadaire (alarme) ---- */
+        @JavascriptInterface
+        public void alarmSet(final boolean on, final int dow, final int h, final int m) {
+            runOnUiThread(() -> {
+                getSharedPreferences(AlarmReceiver.PREFS, MODE_PRIVATE).edit()
+                        .putBoolean("on", on).putInt("dow", dow).putInt("h", h).putInt("m", m).apply();
+                if (on && Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                        != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 9);
+                }
+                AlarmReceiver.schedule(MainActivity.this);
+            });
+        }
+
+        @JavascriptInterface
+        public String alarmGet() {
+            android.content.SharedPreferences sp =
+                    getSharedPreferences(AlarmReceiver.PREFS, MODE_PRIVATE);
+            return (sp.getBoolean("on", false) ? "1" : "0") + "|" + sp.getInt("dow", 4) + "|"
+                    + sp.getInt("h", 6) + "|" + sp.getInt("m", 0);
+        }
+
+        /* ---- lecture a voix haute (synthese vocale d'Android) ---- */
+        @JavascriptInterface
+        public void speak(final String text) {
+            runOnUiThread(() -> {
+                if (tts == null) {
+                    ttsPending = text;
+                    tts = new android.speech.tts.TextToSpeech(MainActivity.this, st -> {
+                        if (st == android.speech.tts.TextToSpeech.SUCCESS) {
+                            tts.setLanguage(java.util.Locale.FRENCH);
+                            ttsReady = true;
+                            if (ttsPending != null) {
+                                say(ttsPending);
+                                ttsPending = null;
+                            }
+                        }
+                    });
+                } else if (ttsReady) {
+                    say(text);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSpeak() {
+            runOnUiThread(() -> {
+                if (tts != null) {
+                    tts.stop();
+                }
+            });
+        }
+
+        /* ---- sauvegarde par mail : prepare le mail avec les fichiers joints ---- */
+        @JavascriptInterface
+        public void mailFiles(final String to, final String subject, final String body,
+                              final String filesJson) {
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONArray a = new org.json.JSONArray(filesJson);
+                    java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+                    java.io.File dir = new java.io.File(getCacheDir(), "photos");
+                    dir.mkdirs();
+                    for (int i = 0; i < a.length(); i++) {
+                        org.json.JSONObject o = a.getJSONObject(i);
+                        byte[] d = android.util.Base64.decode(o.getString("b64"),
+                                android.util.Base64.DEFAULT);
+                        java.io.File f = new java.io.File(dir,
+                                o.getString("name").replaceAll("[^A-Za-z0-9._-]", "_"));
+                        try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) {
+                            fo.write(d);
+                        }
+                        uris.add(androidx.core.content.FileProvider.getUriForFile(
+                                MainActivity.this, getPackageName() + ".fp", f));
+                    }
+                    Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                    i.setType("message/rfc822");
+                    i.putExtra(Intent.EXTRA_EMAIL, new String[]{to});
+                    i.putExtra(Intent.EXTRA_SUBJECT, subject);
+                    i.putExtra(Intent.EXTRA_TEXT, body);
+                    i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, "Envoyer la sauvegarde par mail"));
+                } catch (Exception ignored) {
                 }
             });
         }
