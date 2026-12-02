@@ -198,6 +198,7 @@ function fresh(){
 var S=null;
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
 if(!S)S=fresh();
+if(S.price>0)PRICE=S.price;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -369,7 +370,7 @@ function rankText(){
 /* ---------- Historique ---------- */
 function archive(){
   if(!S.teams)return;var st=stats();if(!st.done)return;
-  S.hist.unshift({date:S.weekDate,joueurs:inscrits().length,payes:inscrits().filter(function(p){return p.p}).length,
+  S.hist.unshift({date:S.weekDate,joueurs:inscrits().length,payes:inscrits().filter(function(p){return p.p}).length,prix:PRICE,
     photos:JSON.parse(JSON.stringify(S.photos||{})),teams:st.arr.map(function(t){return {n:t.n,names:teamList(t.n).map(plain),v:t.v,pf:t.pf,pa:t.pa,ga:t.ga,rank:t.rank}})});
   if(S.hist.length>200)S.hist.pop();
   S.hist.forEach(function(x,i){if(i>=6)delete x.photos});
@@ -452,7 +453,7 @@ function payStats(){
 }
 function viewPay(){
   var ins=inscrits(),paid=ins.filter(function(p){return p.p}).length;
-  var h=where('pay')+'<div class="card"><div id="paystats">'+payStats()+'</div>'+
+  var h=where('pay')+'<div class="card"><label class="note" style="margin:0 0 4px;display:block">💵 Montant par joueur (THB) — modifiable</label><input id="price" type="number" inputmode="numeric" min="0" value="'+PRICE+'" style="text-align:center;font-weight:800;font-size:1.3rem"><div id="paystats">'+payStats()+'</div>'+
     '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
@@ -809,7 +810,7 @@ function moneyText(){
 /* ---------- Statistiques de la saison ---------- */
 function seasonStats(){
   var acc={},wed=S.hist.length,ply=0,money=0;
-  S.hist.forEach(function(h){ply+=h.joueurs;money+=(h.payes||0)*PRICE;h.teams.forEach(function(t){t.names.forEach(function(nm){var a=acc[nm]||(acc[nm]={n:nm,pres:0,v:0,ga:0,tit:0});a.pres++;a.v+=t.v;a.ga+=t.ga;if(t.rank===1)a.tit++})})});
+  S.hist.forEach(function(h){ply+=h.joueurs;money+=(h.payes||0)*(h.prix||50);h.teams.forEach(function(t){t.names.forEach(function(nm){var a=acc[nm]||(acc[nm]={n:nm,pres:0,v:0,ga:0,tit:0});a.pres++;a.v+=t.v;a.ga+=t.ga;if(t.rank===1)a.tit++})})});
   var arr=Object.keys(acc).map(function(k){return acc[k]});
   return {wed:wed,avg:wed?Math.round(ply/wed):0,money:money,pres:arr.slice().sort(function(a,b){return b.pres-a.pres||b.v-a.v}).slice(0,8),vic:arr.slice().sort(function(a,b){return b.v-a.v||b.ga-a.ga}).slice(0,8),tit:arr.filter(function(x){return x.tit>0}).sort(function(a,b){return b.tit-a.tit}).slice(0,8)};
 }
@@ -1058,6 +1059,7 @@ document.addEventListener('change',function(e){
   if(el.id==='alon'||el.id==='aldow'||el.id==='alhm'){alarmSave();return}
   if(el.id==='mailto'){S.mailTo=el.value.trim();save();return}
   if(el.id==='mailauto'){S.mailAuto=el.checked;save();return}
+  if(el.id==='price'){var v=Math.max(0,Math.round(+el.value||0));S.price=v;PRICE=v;save();render();toast('Montant : '+v+' THB par joueur');return}
   if(el.id==='balance'){S.balance=el.checked;save();render();return}
   if(el.getAttribute('data-k2')==='hideIntro'){S.hideIntro=el.checked;save();return}
   if(el.getAttribute('data-ph')){loadPhoto(+el.getAttribute('data-ph'),el.files&&el.files[0]);el.value='';return}
