@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PÉTANQUE MERCREDI</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{font-size:16px}
+html.fs1{font-size:18.5px}
+html.fs2{font-size:21px}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eaf1ec;color:#14231a;padding-bottom:6rem}
+body.sun{background:#fff;color:#000}
+button{font-family:inherit}
+header{background:#14532d;color:#fff;padding:.6rem .8rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30}
+.ht{font-size:.95rem;font-weight:800;white-space:nowrap}
+.hb{display:flex;flex-wrap:nowrap}.hb button{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.05rem;border-radius:.6rem;padding:.35rem .4rem;margin-left:.25rem;min-width:2.2rem}
+#upd{background:#ef6c00;color:#fff;padding:.7rem .8rem;font-weight:700;display:flex;gap:.6rem;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;font-size:.95rem}
+#upd button{border:0;background:#fff;color:#c75400;font-weight:800;border-radius:.6rem;padding:.6rem .8rem;font-size:.95rem}
+#steps{display:flex;gap:.35rem;padding:.5rem;position:sticky;top:2.9rem;background:#eaf1ec;z-index:20;overflow-x:auto}
+body.sun #steps{background:#fff}
+.st{flex:1;min-width:3.7rem;border:0;border-radius:.8rem;padding:.55rem .2rem;color:#fff;font-weight:800;opacity:.5;display:flex;flex-direction:column;align-items:center;gap:.1rem;font-size:.7rem}
+.st b{font-size:1.25rem;line-height:1}
+.st.on{opacity:1;box-shadow:0 3px 8px rgba(0,0,0,.35);transform:translateY(-1px)}
+.st.ok::after{content:"✔";font-size:.8rem}
+.s0{background:#6a1b9a}.s1{background:#00838f}.s2{background:#1565c0}.s3{background:#ef6c00}.s4{background:#2e7d32}.s5{background:#546e7a}
+main{padding:.2rem .6rem 1rem;max-width:760px;margin:0 auto}
+.card{background:#fff;border-radius:1rem;padding:.9rem;margin-bottom:.7rem;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+body.sun .card{border:2px solid #000;box-shadow:none}
+h2{margin:.2rem 0 .6rem;font-size:1.3rem;color:#14532d}
+body.sun h2{color:#000}
+p{line-height:1.4}
+.where{background:#fff;border-left:.5rem solid #1565c0;border-radius:.8rem;padding:.8rem .9rem;margin-bottom:.7rem;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+body.sun .where{border:2px solid #000;border-left-width:.6rem}
+.where .t{font-size:1.15rem;font-weight:800;margin-bottom:.3rem}
+.where .l{font-size:.95rem;margin:.15rem 0}
+.where .l.done{color:#2e7d32}
+.where .l.todo{color:#c75400;font-weight:700}
+body.sun .where .l.done,body.sun .where .l.todo{color:#000}
+.btn{display:block;width:100%;border:0;border-radius:.9rem;padding:1rem;font-size:1.1rem;font-weight:800;color:#fff;background:#2e7d32;margin-top:.6rem;min-height:3.4rem}
+.btn.b{background:#1565c0}.btn.o{background:#ef6c00}.btn.r{background:#c62828}.btn.g{background:#546e7a}.btn.p{background:#6a1b9a}
+.btn[disabled]{opacity:.4}
+.btn.sm{font-size:.95rem;padding:.7rem;min-height:2.6rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:.4rem}
+.stat{background:#eef3ef;border-radius:.7rem;padding:.5rem .1rem;text-align:center}
+.stat b{display:block;font-size:1.35rem;color:#14532d}
+.stat span{font-size:.7rem;color:#456}
+body.sun .stat{background:#fff;border:2px solid #000}
+.warn{background:#fff3e0;border-left:.4rem solid #ef6c00;padding:.6rem .7rem;border-radius:.5rem;font-size:.9rem;margin:.5rem 0}
+.good{background:#e8f5e9;border-left:.4rem solid #2e7d32;padding:.6rem .7rem;border-radius:.5rem;font-size:.95rem;margin:.5rem 0}
+.note{font-size:.85rem;color:#456;margin:.5rem 0 0}
+body.sun .note{color:#000}
+.chips{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}
+.chip{border:2px solid #14532d;background:#fff;color:#14532d;border-radius:2rem;padding:.5rem .8rem;font-weight:800;font-size:.9rem}
+.chip.on{background:#14532d;color:#fff}
+input[type=text],input[type=search],select,textarea{font-size:1rem;padding:.7rem;border:2px solid #9db3a5;border-radius:.7rem;width:100%;background:#fff;color:#000;font-family:inherit}
+textarea{height:6rem}
+.add{display:grid;grid-template-columns:1fr 7rem;gap:.4rem}
+.prow{display:grid;grid-template-columns:1fr 6.5rem 2.6rem 2.4rem;gap:.35rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #dde6e0}
+.prow.off{opacity:.45}
+.prow input[type=text]{padding:.55rem}
+.prow select{padding:.55rem .2rem;font-size:.9rem}
+.prow .x{border:0;background:#fde7e7;color:#c62828;border-radius:.6rem;font-size:1.1rem;padding:.55rem 0}
+.cb{width:1.8rem;height:1.8rem;accent-color:#2e7d32}
+.hd{display:grid;grid-template-columns:1fr 6.5rem 2.6rem 2.4rem;gap:.35rem;font-size:.7rem;color:#456;font-weight:800;text-align:center}
+.pay{display:grid;grid-template-columns:1fr 6.4rem;gap:.5rem;align-items:center;padding:.45rem 0;border-bottom:1px solid #dde6e0}
+.pay .nm{font-size:1.1rem;font-weight:700}
+.pay .nm small{display:block;font-weight:400;color:#567;font-size:.75rem}
+.pb{border:0;border-radius:.8rem;padding:.8rem .3rem;font-weight:800;font-size:.95rem;min-height:3rem}
+.pb.no{background:#ffe0b2;color:#a64400}
+.pb.yes{background:#2e7d32;color:#fff}
+.method{display:block;width:100%;text-align:left;border:0;border-radius:1rem;padding:1rem;margin-bottom:.6rem;color:#fff;font-size:1.15rem;font-weight:800}
+.method small{display:block;font-weight:500;font-size:.85rem;margin-top:.3rem;opacity:.95}
+.m1{background:#1565c0}.m2{background:#6a1b9a}.m3{background:#ef6c00}
+.tc{display:grid;grid-template-columns:3rem 1fr 2.6rem;gap:.5rem;align-items:center;padding:.6rem 0;border-bottom:1px solid #dde6e0}
+.tc .tb{background:#00838f;color:#fff;border-radius:.7rem;text-align:center;font-weight:800;font-size:1.4rem;padding:.7rem 0}
+.tc.nt .tb{background:#ef6c00}
+.tc .tl{font-size:1rem;line-height:1.35}
+.tc button{border:0;background:#eef3ef;border-radius:.6rem;font-size:1.1rem;padding:.6rem 0}
+.live .pl{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center;padding:.3rem 0}
+.live .pl button{border:0;border-radius:.8rem;padding:.9rem;font-size:1.05rem;font-weight:800;color:#fff;background:#1565c0;text-align:left}
+.live .pl button.d{background:#cfd8dc;color:#37474f}
+.live .pl button.lk{background:#eceff1;color:#90a4ae}
+.live .pl span{font-weight:800;color:#2e7d32;font-size:1.05rem}
+.big{font-size:5rem;font-weight:900;color:#2e7d32;text-align:center;line-height:1}
+.bar{height:1.1rem;border-radius:.6rem;background:#d5dfd8;overflow:hidden;margin:.4rem 0}
+.bar i{display:block;height:100%;width:0;background:#1565c0;transition:width .3s}
+.bar.done i{background:#2e7d32}
+.ptabs{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-bottom:.6rem}
+.pt{border:0;border-radius:.8rem;padding:.8rem .2rem;font-weight:800;font-size:1rem;color:#fff;opacity:.55}
+.pt.on{opacity:1;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.pt0{background:#1565c0}.pt1{background:#ef6c00}.pt2{background:#ad1457}
+.mc{background:#fff;border-radius:1rem;padding:.7rem;margin-bottom:.7rem;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+body.sun .mc{border:2px solid #000;box-shadow:none}
+.ct{background:#14532d;color:#fff;font-weight:800;border-radius:.6rem;padding:.35rem;text-align:center;margin-bottom:.5rem;letter-spacing:.06em}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.side{border:3px solid #cfdad2;border-radius:.9rem;padding:.5rem;text-align:center}
+.side.win{border-color:#2e7d32;background:#e8f5e9}
+body.sun .side.win{background:#fff;border-color:#000}
+.side .tn{font-weight:800;font-size:1rem}
+.side .pl{font-size:.72rem;color:#456;min-height:2.2em;line-height:1.2;margin-bottom:.2rem}
+body.sun .side .pl{color:#000}
+.side .num{font-size:3.2rem;font-weight:900;line-height:1.1}
+.side .bt{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;margin-top:.2rem}
+.side .bt button{border:0;border-radius:.7rem;font-size:1.8rem;font-weight:900;color:#fff;padding:.4rem 0;min-height:3.2rem}
+.side .bt .mi{background:#c62828}.side .bt .pl2{background:#2e7d32}
+.side .t13{width:100%;margin-top:.35rem;border:0;border-radius:.7rem;background:#1565c0;color:#fff;font-weight:800;font-size:1rem;padding:.7rem 0}
+.eq{outline:3px solid #ef6c00}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{background:#14532d;color:#fff;padding:.5rem .2rem;font-size:.75rem}
+td{padding:.55rem .2rem;text-align:center;border-bottom:1px solid #dde6e0}
+td.nm{text-align:left;font-weight:700}
+td.nm small{display:block;font-weight:400;color:#567;font-size:.72rem}
+tr.p1 td{background:#fff8d6}tr.p2 td{background:#eceff1}tr.p3 td{background:#fbe9dc}
+.rk{font-weight:900;font-size:1.1rem}
+.pos{color:#2e7d32;font-weight:800}.neg{color:#c62828;font-weight:800}
+.fin{background:#2e7d32;color:#fff;border-radius:1rem;padding:1rem;text-align:center;font-size:1.6rem;font-weight:900;margin-bottom:.7rem}
+.fin small{display:block;font-size:.95rem;font-weight:600;margin-top:.3rem}
+#board{position:fixed;inset:0;background:#0b3d22;color:#fff;z-index:60;overflow:auto;padding:.7rem}
+#board.sunb{background:#fff;color:#000}
+#board .bh{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem;position:sticky;top:0;background:inherit;padding-bottom:.4rem}
+#board .bh button{flex:1;border:0;border-radius:.7rem;padding:.8rem .4rem;font-weight:800;font-size:1rem;background:#2e7d32;color:#fff;min-width:4.5rem}
+#board .bh button.on{background:#ef6c00}
+#board .bh button.cl{background:#c62828;flex:0 0 auto}
+#board h2{color:#fff;font-size:2rem}
+#board.sunb h2{color:#000}
+#board .bm{display:grid;grid-template-columns:3.2rem 1fr auto 1fr;gap:.5rem;align-items:center;padding:.8rem 0;border-bottom:1px solid rgba(255,255,255,.25);font-size:1.5rem;font-weight:800}
+#board.sunb .bm{border-color:#000}
+#board .bm .sc{text-align:center;font-size:2rem}
+#board .bm small{display:block;font-size:.85rem;font-weight:500;opacity:.85}
+#board table{font-size:1.15rem}
+#board td{border-color:rgba(255,255,255,.25)}
+#board.sunb td{border-color:#000}
+#board tr.p1 td,#board tr.p2 td,#board tr.p3 td{color:#000}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem}
+#modal[hidden],#board[hidden],#upd[hidden],#toast[hidden]{display:none}
+#mbox{background:#fff;color:#000;border-radius:1.2rem;padding:1.2rem;max-width:25rem;width:100%;max-height:88vh;overflow:auto}
+#mbox h3{margin:.1rem 0 .5rem;font-size:1.3rem;color:#14532d}
+#mbox p{margin:.4rem 0;font-size:1rem}
+#toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:#14231a;color:#fff;padding:.8rem 1.2rem;border-radius:2rem;font-weight:700;z-index:90;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.hist{padding:.5rem 0;border-bottom:1px solid #dde6e0;font-size:.95rem}
+.dots{display:flex;justify-content:center;gap:.4rem;margin:.6rem 0}
+.dots i{width:.7rem;height:.7rem;border-radius:50%;background:#cfd8dc}
+.dots i.on{background:#2e7d32}
+</style>
+</head>
+<body>
+<div id="upd" hidden></div>
+<header><div class="ht">🎯 PÉTANQUE MERCREDI</div><div class="hb"><button id="bHelp" aria-label="Aide">?</button><button id="bSun" aria-label="Plein soleil">☀️</button><button id="bBoard" aria-label="Affichage">📺</button></div></header>
+<nav id="steps"></nav>
+<main id="view"></main>
+<div id="board" hidden></div>
+<div id="modal" hidden><div id="mbox"></div></div>
+<div id="toast" hidden></div>
+
+<script>
+var PRICE=50,MAXSC=13,KEY='petanque-mercredi-v3';
+var SEED=[["Germain",""],["Pascal","P"],["Nathalie",""],["André",""],["Hubert","P"],["Malika",""],["Eric (Deschamps)",""],["Jacques",""],["Alain Martin",""],["Manou",""],["Alain P",""],["Pim",""],["Daniel",""],["Suki",""],["Pierre",""],["Isidoro",""],["Eric Michel",""],["Denis Guizol",""],["Philippe",""],["Taina",""],["Patrick MP",""],["Patrick Rieu",""],["Martial",""],["Fabrice Dufrenne","P"],["Patrick Deverge","P"],["Bruno Lavieville","P"],["François",""],["Georges",""],["Jean-Pierre",""],["Stéphane",""],["Raynald",""],["Jean-Claude",""],["Jean-Louis",""],["Dominique (DOM)",""],["Michel",""],["Felix",""],["Eric (2)",""],["Lily","P"],["Patrick Malle","T"],["Dominique (2)",""],["Dao",""],["Richard",""],["Alain Chancerelle","P"],["Freddy",""],["Jimmy",""],["Koy",""],["JM",""]];
+function p2(n){return n<10?'0'+n:''+n}
+function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function nextWed(){var d=new Date();d.setDate(d.getDate()+((3-d.getDay()+7)%7));return iso(d)}
+function fresh(){
+  var pl=SEED.map(function(x,i){return {id:i+1,n:x[0],r:x[1],in:true,p:false}});
+  return {step:'ins',party:0,weekDate:nextWed(),players:pl,nextId:pl.length+1,teams:null,tnotes:{},scores:{},hist:[],lastPairs:{},undo:[],sun:false,fs:0,seenGuide:false,filter:'in',payFilter:'all',search:'',mode:'',live:null,paper:{},editTeam:0};
+}
+var S=null;
+try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
+if(!S)S=fresh();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function byId(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)return S.players[i];return null}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function weekLabel(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return S.weekDate}}
+function weekShort(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}catch(e){return S.weekDate}}
+function inscrits(){return S.players.filter(function(p){return p.in})}
+function T(){return S.teams?S.teams.length:0}
+function tname(n){return 'Équipe '+n}
+function pname(id){var p=byId(id);return p?p.n:''}
+function teamList(n){
+  if(S.tnotes[n]!==undefined&&S.tnotes[n]!=='')return S.tnotes[n].split(/\s*·\s*/);
+  var t=S.teams&&S.teams[n-1];if(!t)return [];
+  return t.map(function(id){var p=byId(id);return p?((p.r==='T'?'🎯 ':'')+p.n):''});
+}
+function tplayers(n){return teamList(n).join(' · ')}
+function plain(s){return s.replace(/^🎯\s*/,'')}
+function teamHasT(n){var t=S.teams&&S.teams[n-1];return !!t&&t.some(function(id){var p=byId(id);return p&&p.r==='T'})}
+function caps(n){var t=Math.ceil(n/3),d=3*t-n,c=[];for(var i=0;i<t;i++)c.push(i>=t-d?2:3);return c}
+function toast(m){var e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},2600)}
+function vib(ms){try{if(window.JMNative&&JMNative.vibrate)JMNative.vibrate(ms)}catch(e){}}
+function shareText(t){
+  try{if(window.JMNative&&JMNative.share){JMNative.share(t);return}}catch(e){}
+  if(navigator.share){navigator.share({text:t}).catch(function(){});return}
+  try{navigator.clipboard.writeText(t).then(function(){toast('Texte copié : collez-le dans LINE')},function(){fallbackCopy(t)})}catch(e){fallbackCopy(t)}
+}
+function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Texte copié : collez-le dans LINE')}catch(e){toast('Copie impossible')}document.body.removeChild(a)}
+
+/* ---------- Tirage automatique (évite les mêmes coéquipiers que la semaine passée) ---------- */
+function makeTeams(){
+  var ins=inscrits(),n=ins.length,t=Math.ceil(n/3),i,cap=caps(n);
+  var tir=shuffle(ins.filter(function(p){return p.r==='T'})),oth=shuffle(ins.filter(function(p){return p.r!=='T'}));
+  var teams=[];for(i=0;i<t;i++)teams.push([]);
+  for(i=0;i<t&&i<tir.length;i++)teams[i].push(tir[i].id);
+  var pool=tir.slice(t).concat(oth),ptr=0;
+  pool.forEach(function(p){var tries=0;while(teams[ptr%t].length>=cap[ptr%t]&&tries<t){ptr++;tries++}teams[ptr%t].push(p.id);ptr++});
+  return shuffle(teams);
+}
+function repeats(teams){var c=0;teams.forEach(function(tm){for(var a=0;a<tm.length;a++)for(var b=a+1;b<tm.length;b++){var k=Math.min(tm[a],tm[b])+'-'+Math.max(tm[a],tm[b]);if(S.lastPairs[k])c++}});return c}
+function setTeams(teams){S.teams=teams;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.party=0;save()}
+function doAutoDraw(){
+  var best=null,k;
+  for(k=0;k<400;k++){var t=makeTeams(),r=repeats(t);if(best===null||r<best.r){best={t:t,r:r};if(r===0)break}}
+  setTeams(best.t);S.lastRepeat=best.r;save();render();
+}
+/* ---------- Tirage en direct ---------- */
+function liveInfo(){
+  var ins=inscrits(),n=ins.length,t=Math.ceil(n/3),cap=caps(n),a=S.live.a,cnt=[],hasT=[],i;
+  for(i=0;i<t;i++){cnt.push(0);hasT.push(false)}
+  for(var id in a){cnt[a[id].team]++;if(a[id].bag==='T')hasT[a[id].team]=true}
+  var tirs=ins.filter(function(p){return p.r==='T'});
+  var tirsLeft=tirs.filter(function(p){return !a[p.id]}).length;
+  return {ins:ins,n:n,t:t,cap:cap,cnt:cnt,hasT:hasT,tirs:tirs,tirsLeft:tirsLeft,drawn:Object.keys(a).length};
+}
+function livePick(pid){
+  var I=liveInfo(),p=byId(pid),i,c=[],bag;
+  var tUsed=I.hasT.filter(function(x){return x}).length;
+  if(p.r==='T'&&tUsed<I.t){bag='T';for(i=0;i<I.t;i++)if(!I.hasT[i])c.push(i)}
+  else{
+    if(I.tirsLeft>0&&p.r!=='T'){toast('Les tireurs tirent d’abord');return}
+    bag='O';for(i=0;i<I.t;i++)for(var k=0;k<I.cap[i]-I.cnt[i];k++)c.push(i);
+  }
+  if(!c.length){toast('Plus de place');return}
+  var team=c[Math.floor(Math.random()*c.length)];
+  S.live.a[pid]={team:team,bag:bag};S.live.last=pid;save();
+  vib(60);
+  showReveal(pid,team);
+}
+function liveFinish(){
+  var I=liveInfo(),teams=[],i;for(i=0;i<I.t;i++)teams.push([]);
+  I.ins.forEach(function(p){var a=S.live.a[p.id];if(a)teams[a.team].push(p.id)});
+  setTeams(teams);S.mode='';render();toast('Équipes faites ✔');
+}
+function showReveal(pid,team){
+  var p=byId(pid);
+  openModal('<h3>'+esc(p.n)+'</h3><p>Votre numéro est le :</p><div class="big">'+(team+1)+'</div><p style="text-align:center;font-weight:800">ÉQUIPE '+(team+1)+'</p>'+
+    '<button class="btn" data-a="revok">OK, suivant</button><button class="btn g sm" data-a="revundo" data-id="'+pid+'">↩️ Annuler ce tirage</button>');
+}
+/* ---------- Programme ---------- */
+var SCH={};
+function schedule(t){
+  if(SCH[t])return SCH[t];
+  var N=t%2?t+1:t,m=N-1,R=[],r,i;
+  for(r=0;r<3;r++){
+    var f=r+1,s=(2*(r+1))%m,pairs=[];
+    for(i=1;i<=m;i++){var j=(((s-i)%m)+m)%m;if(j===0)j=m;if(j===i){if(i===f)pairs.push([i,N])}else if(i<j)pairs.push([i,j])}
+    var real=pairs.filter(function(p){return !(t%2&&p[1]===N)}),bye=pairs.filter(function(p){return t%2&&p[1]===N}).map(function(p){return p[0]});
+    real.sort(function(a,b){return a[0]-b[0]});R.push({real:real,bye:bye});
+  }
+  var C=Math.floor(t/2),best=null;
+  function rep(a,b){var sh=[0,a,b],use={},x=0;R.forEach(function(rd,r){rd.real.forEach(function(p,k){var c=(k+sh[r])%C;p.forEach(function(q){use[q]=use[q]||{};if(use[q][c])x++;use[q][c]=1})})});return x}
+  for(var a=0;a<C;a++)for(var b=0;b<C;b++){var x=rep(a,b);if(best===null||x<best.x)best={a:a,b:b,x:x}}
+  var sh=[0,best.a,best.b],out=[];
+  R.forEach(function(rd,r){var list=[];for(var k=0;k<C;k++)list.push(null);rd.real.forEach(function(p,k){list[(k+sh[r])%C]=p});out.push({matches:list,bye:rd.bye})});
+  SCH[t]=out;return out;
+}
+function sc(p,m,s){var v=(S.scores[p+'-'+m]||[])[s];return (v===undefined||v===null||v==='')?'':v}
+function partyComplete(p){return schedule(T())[p].matches.every(function(mt,m){return mt&&sc(p,m,0)!==''&&sc(p,m,1)!==''})}
+function stats(){
+  var t=T(),st={},i,total=0,done=0,sch=schedule(t);
+  for(i=1;i<=t;i++)st[i]={n:i,v:0,pf:0,pa:0,pts:[null,null,null]};
+  sch.forEach(function(rd,p){rd.matches.forEach(function(mt,m){
+    if(!mt)return;total++;var a=sc(p,m,0),b=sc(p,m,1);if(a===''||b==='')return;done++;
+    var A=st[mt[0]],B=st[mt[1]];A.pf+=a;A.pa+=b;B.pf+=b;B.pa+=a;A.pts[p]=a;B.pts[p]=b;if(a>b)A.v++;else if(b>a)B.v++;
+  })});
+  var arr=[];for(i=1;i<=t;i++){st[i].ga=st[i].pf-st[i].pa;arr.push(st[i])}
+  arr.sort(function(x,y){return y.v-x.v||y.ga-x.ga||y.pf-x.pf||x.n-y.n});
+  arr.forEach(function(q,idx){q.rank=idx+1});
+  var parties=0;for(i=0;i<3;i++)if(partyComplete(i))parties++;
+  return {arr:arr,total:total,done:done,parties:parties};
+}
+function changeScore(p,m,s,d){
+  var k=p+'-'+m,old=(S.scores[k]||['','']).slice(),cur=old[s];
+  var was=partyComplete(p);
+  var v=d==='13'?13:(cur===''?(d>0?1:0):cur+d);
+  v=Math.max(0,Math.min(MAXSC,v));
+  var a=S.scores[k]||['',''];a[s]=v;S.scores[k]=a;
+  S.undo.push({k:k,old:old});if(S.undo.length>60)S.undo.shift();
+  save();render();
+  if(!was&&partyComplete(p)){
+    vib(300);toast('Partie '+(p+1)+' terminée ✔');
+    setTimeout(function(){
+      if(S.step==='par'&&S.party===p&&partyComplete(p)){if(p<2){S.party=p+1}else{S.step='cla'}save();render();window.scrollTo(0,0)}
+    },1700);
+  }
+}
+function undoScore(){
+  var u=S.undo.pop();if(!u){toast('Rien à annuler');return}
+  S.scores[u.k]=u.old;save();render();toast('Dernier score annulé');
+}
+/* ---------- Textes à partager ---------- */
+function teamsText(){
+  var s='🎯 Équipes du '+weekShort()+'\n';
+  for(var n=1;n<=T();n++)s+='\nÉquipe '+n+' : '+tplayers(n);
+  return s;
+}
+function partyText(p){
+  var s='🎯 Partie '+(p+1)+' – '+weekShort()+'\n';
+  schedule(T())[p].matches.forEach(function(mt,m){
+    var a=sc(p,m,0),b=sc(p,m,1);
+    s+='\nTerrain '+(m+1)+' : Équipe '+mt[0]+' ('+teamList(mt[0]).map(plain).join(', ')+')  contre  Équipe '+mt[1]+' ('+teamList(mt[1]).map(plain).join(', ')+')'+(a!==''&&b!==''?'  →  '+a+' – '+b:'');
+  });
+  var by=schedule(T())[p].bye;if(by.length)s+='\nAu repos : Équipe '+by.join(', ');
+  return s;
+}
+function rankText(){
+  var st=stats(),s='🏆 Classement – '+weekShort()+(st.done===st.total?' (final)':' (en cours)')+'\n';
+  st.arr.forEach(function(t){
+    var med=t.rank===1?'🥇':t.rank===2?'🥈':t.rank===3?'🥉':t.rank+'.';
+    s+='\n'+med+' Équipe '+t.n+' : '+t.v+' victoire'+(t.v>1?'s':'')+', goal average '+(t.ga>0?'+':'')+t.ga+'\n    '+teamList(t.n).map(plain).join(', ');
+  });
+  return s;
+}
+/* ---------- Historique ---------- */
+function archive(){
+  if(!S.teams)return;var st=stats();if(!st.done)return;
+  S.hist.unshift({date:S.weekDate,joueurs:inscrits().length,payes:inscrits().filter(function(p){return p.p}).length,
+    teams:st.arr.map(function(t){return {n:t.n,names:teamList(t.n).map(plain),v:t.v,pf:t.pf,pa:t.pa,ga:t.ga,rank:t.rank}})});
+  if(S.hist.length>200)S.hist.pop();
+}
+function bestPlayers(){
+  var acc={};
+  S.hist.forEach(function(h){h.teams.forEach(function(t){t.names.forEach(function(nm){var a=acc[nm]||(acc[nm]={n:nm,v:0,ga:0,w:0});a.v+=t.v;a.ga+=t.ga;a.w++})})});
+  return Object.keys(acc).map(function(k){return acc[k]}).sort(function(x,y){return y.v-x.v||y.ga-x.ga}).slice(0,10);
+}
+function similar(){
+  var g={};inscrits().forEach(function(p){var k=p.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[\s(]/)[0];(g[k]=g[k]||[]).push(p.n)});
+  return Object.keys(g).filter(function(k){return g[k].length>1}).map(function(k){return g[k]});
+}
+/* ---------- Bandeau « Où j'en suis » ---------- */
+function where(step){
+  var ins=inscrits(),n=ins.length,paid=ins.filter(function(p){return p.p}).length,st=T()?stats():null;
+  var W={ins:{n:1,t:'Qui joue ce mercredi ?',d:[],r:[],x:'Cochez ceux qui viennent. Ajoutez les nouveaux. Pour chacun, indiquez s’il est 🎯 tireur ou pointeur.'},
+    pay:{n:2,t:'Encaisser les '+PRICE+' THB',d:[],r:[],x:'Touchez le bouton orange à côté du nom de chaque joueur qui a payé : il devient vert.'},
+    eq:{n:3,t:'Faire les équipes',d:[],r:[],x:'Choisissez une façon de tirer les équipes. Chaque équipe a un tireur et deux autres joueurs.'},
+    par:{n:4,t:'Jouer les 3 parties',d:[],r:[],x:'Pour chaque match, touchez + (ou 13) à côté de l’équipe qui marque. Le score se sauvegarde tout seul.'},
+    cla:{n:5,t:'Les résultats',d:[],r:[],x:'Le classement se calcule tout seul : victoires, puis goal average (points marqués moins points encaissés).'}}[step];
+  if(!W)return '';
+  W.d.push(n+' joueur'+(n>1?'s':'')+' inscrit'+(n>1?'s':''));
+  if(step==='ins'){W.r.push(n<18?'Il faut au moins 18 joueurs ('+(18-n)+' de plus)':'Vérifiez la liste, puis touchez « Suivant »')}
+  if(step==='pay'){W.d.push(paid+' payé'+(paid>1?'s':'')+' sur '+n);if(paid<n)W.r.push('Reste à encaisser : '+((n-paid)*PRICE)+' THB ('+(n-paid)+' joueur'+(n-paid>1?'s':'')+')');else W.d.push('Tout est encaissé : '+(paid*PRICE)+' THB')}
+  if(step==='eq'){if(S.teams){W.d.push(T()+' équipes faites');W.r.push('Touchez « Lancer la partie 1 »')}else{W.r.push('Choisir comment tirer les équipes')}}
+  if(step==='par'){if(!S.teams){W.r.push('Faire d’abord les équipes (étape 3)')}else{W.d.push(st.parties+' partie'+(st.parties>1?'s':'')+' terminée'+(st.parties>1?'s':'')+' sur 3');W.r.push(st.done+' match'+(st.done>1?'s':'')+' saisi'+(st.done>1?'s':'')+' sur '+st.total)}}
+  if(step==='cla'){if(!S.teams)W.r.push('Faire d’abord les équipes');else if(st.done<st.total)W.r.push('Il reste '+(st.total-st.done)+' match(s) à saisir');else W.d.push('Tous les matchs sont saisis')}
+  return '<div class="where"><div class="t">Étape '+W.n+' sur 5 – '+W.t+'</div><div class="l" style="margin-bottom:.4rem">'+W.x+'</div>'+
+    W.d.map(function(x){return '<div class="l done">✔ '+esc(x)+'</div>'}).join('')+
+    W.r.map(function(x){return '<div class="l todo">➜ '+esc(x)+'</div>'}).join('')+'</div>';
+}
+var HELP={
+  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>• Cochez la case <b>Inscr.</b> pour ceux qui viennent.<br>• Pour un nouveau : tapez son nom en haut, puis « Ajouter ».<br>• Choisissez 🎯 Tireur ou Pointeur. Si vous ne savez pas, laissez « ? ».<br>• Les noms restent pour le mercredi suivant.</p>',
+  pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>• Tapez quelques lettres du nom pour le trouver.<br>• Touchez le bouton orange : il devient vert « PAYÉ ».<br>• En haut, le total encaissé se met à jour.</p>',
+  eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>• <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>• <b>Tirage en direct</b> : chaque joueur touche son nom et découvre son numéro.<br>• <b>Papiers ou boules</b> : vous tirez pour de vrai, puis vous saisissez les numéros.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
+  par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>• Chaque carte est un match, avec son numéro de terrain.<br>• <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>• Quand les 3 parties sont finies, l’appli passe seule au classement.<br>• Une erreur ? Touchez « Annuler le dernier score ».</p>',
+  cla:'<p><b>Cette étape</b> montre le classement.</p><p>• On compare les victoires, puis le goal average (points marqués moins points encaissés).<br>• Le bouton vert envoie le classement dans LINE.<br>• Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
+  plus:'<p>Ici : historique des mercredis passés, sauvegarde, taille du texte, mode plein soleil et « Nouveau mercredi ».</p>'
+};
+/* ---------- Vues ---------- */
+function viewIns(){
+  var ins=inscrits(),n=ins.length,tir=ins.filter(function(p){return p.r==='T'}).length,poi=ins.filter(function(p){return p.r==='P'}).length;
+  var teams=Math.ceil(n/3),dbl=3*teams-n;
+  var h=where('ins')+'<div class="card"><div class="stats">'+
+    '<div class="stat"><b>'+n+'</b><span>inscrits</span></div><div class="stat"><b>'+tir+'</b><span>🎯 tireurs</span></div>'+
+    '<div class="stat"><b>'+poi+'</b><span>pointeurs</span></div><div class="stat"><b>'+(n-tir-poi)+'</b><span>à préciser</span></div></div>';
+  if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
+  if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
+  similar().forEach(function(g){h+='<div class="warn">Prénoms proches, vérifiez : '+g.map(esc).join(' / ')+'</div>'});
+  h+='<button class="btn" data-a="go" data-s="pay"'+(n<18?' disabled':'')+'>Suivant : encaisser →</button></div>';
+  h+='<div class="card"><h2>➕ Ajouter un joueur</h2><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
+    '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
+  var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
+  h+='<div class="card"><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
+    '<div class="hd"><span>Nom</span><span>Rôle</span><span>Inscr.</span><span></span></div>';
+  var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':true});
+  if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
+  list.forEach(function(p){
+    h+='<div class="prow'+(p.in?'':' off')+'"><input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'">'+
+      '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯 Tireur</option><option value="P"'+(p.r==='P'?' selected':'')+'>Pointeur</option></select>'+
+      '<input class="cb" type="checkbox" data-id="'+p.id+'" data-k="in"'+(p.in?' checked':'')+'><button class="x" data-a="del" data-id="'+p.id+'">✕</button></div>';
+  });
+  return h+'</div>';
+}
+function payList(){
+  var q=(S.search||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  var list=inscrits().filter(function(p){
+    if(S.payFilter==='no'&&p.p)return false;
+    return !q||p.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').indexOf(q)>=0});
+  if(!list.length)return '<p class="note">Personne dans cette liste.</p>';
+  return list.map(function(p){
+    return '<div class="pay"><div class="nm">'+esc(p.n)+'<small>'+(p.r==='T'?'🎯 tireur':p.r==='P'?'pointeur':'')+'</small></div>'+
+      '<button class="pb '+(p.p?'yes':'no')+'" data-a="pay" data-id="'+p.id+'">'+(p.p?'✔ PAYÉ':PRICE+' THB')+'</button></div>';
+  }).join('');
+}
+function payStats(){
+  var ins=inscrits(),n=ins.length,paid=ins.filter(function(p){return p.p}).length;
+  return '<div class="stats"><div class="stat"><b>'+paid+'/'+n+'</b><span>ont payé</span></div><div class="stat"><b style="color:#2e7d32">'+(paid*PRICE)+'</b><span>THB encaissés</span></div><div class="stat"><b style="color:#c62828">'+((n-paid)*PRICE)+'</b><span>THB à encaisser</span></div><div class="stat"><b>'+PRICE+'</b><span>THB par joueur</span></div></div>';
+}
+function viewPay(){
+  var ins=inscrits(),paid=ins.filter(function(p){return p.p}).length;
+  var h=where('pay')+'<div class="card"><div id="paystats">'+payStats()+'</div>'+
+    '<input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'">'+
+    '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
+    '<div id="paylist">'+payList()+'</div>'+
+    '<button class="btn" data-a="go" data-s="eq">Suivant : faire les équipes →</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
+  return h;
+}
+function viewEq(){
+  var ins=inscrits(),n=ins.length,h=where('eq');
+  if(S.teams)return h+viewTeamsDone();
+  if(n<18)return h+'<div class="card"><div class="warn">Il faut au moins 18 joueurs inscrits.</div><button class="btn" data-a="go" data-s="ins">← Retour aux inscrits</button></div>';
+  if(S.mode==='live'&&S.live)return h+viewLive();
+  if(S.mode==='paper')return h+viewPaper();
+  var t=Math.ceil(n/3),dbl=3*t-n,tir=ins.filter(function(p){return p.r==='T'}).length;
+  h+='<div class="card"><h2>'+n+' joueurs → '+t+' équipes</h2><p class="note" style="margin-top:0">'+(t-dbl)+' triplette'+(t-dbl>1?'s':'')+(dbl?' et '+dbl+' doublette'+(dbl>1?'s':''):'')+' · '+tir+' tireur'+(tir>1?'s':'')+'. Choisissez comment tirer :</p>'+
+    '<button class="method m1" data-a="auto">🎲 Tirage automatique<small>L’appli tire tout d’un coup. Le plus rapide. Évite de remettre ensemble les mêmes joueurs que la semaine passée.</small></button>'+
+    '<button class="method m2" data-a="startlive">🎟️ Tirage en direct<small>Chacun touche son nom et découvre son numéro d’équipe, comme dans un sac. Les tireurs tirent en premier.</small></button>'+
+    '<button class="method m3" data-a="startpaper">✍️ Papiers ou boules<small>Vous tirez de vrais papiers. Ensuite vous saisissez le numéro de chacun et l’appli vérifie tout.</small></button></div>';
+  return h;
+}
+function viewLive(){
+  var I=liveInfo(),h='<div class="card live"><h2>Tirage en direct</h2><div class="good">Les <b>tireurs</b> touchent leur nom en premier. Quand ils ont tous tiré, les autres peuvent tirer. Chacun découvre son numéro d’équipe.</div>'+
+    '<div class="bar'+(I.drawn===I.n?' done':'')+'"><i style="width:'+Math.round(100*I.drawn/I.n)+'%"></i></div><b>'+I.drawn+' / '+I.n+' ont tiré</b>';
+  var order=I.ins.slice().sort(function(a,b){return (a.r==='T'?0:1)-(b.r==='T'?0:1)});
+  order.forEach(function(p){
+    var a=S.live.a[p.id],lock=!a&&p.r!=='T'&&I.tirsLeft>0;
+    h+='<div class="pl"><button class="'+(a?'d':lock?'lk':'')+'" data-a="liveclick" data-id="'+p.id+'"'+(a?' disabled':'')+'>'+(p.r==='T'?'🎯 ':'')+esc(p.n)+'</button>'+(a?'<span>Éq. '+(a.team+1)+'</span>':'<span></span>')+'</div>';
+  });
+  h+='<button class="btn b sm" data-a="liveall">Tirer tout le reste automatiquement</button>';
+  if(I.drawn===I.n)h+='<button class="btn" data-a="livefin">✔ Valider les équipes</button>';
+  h+='<button class="btn g sm" data-a="cancelmode">Annuler et choisir une autre façon</button></div>';
+  return h;
+}
+function paperInfo(){
+  var ins=inscrits(),n=ins.length,t=Math.ceil(n/3),cap=caps(n),cnt=[],tc=[],i;
+  for(i=0;i<t;i++){cnt.push(0);tc.push(0)}
+  ins.forEach(function(p){var v=+S.paper[p.id];if(v>=1&&v<=t){cnt[v-1]++;if(p.r==='T')tc[v-1]++}});
+  var set=ins.filter(function(p){return +S.paper[p.id]>=1}).length;
+  var over=[],miss=[],noT=[];
+  for(i=0;i<t;i++){if(cnt[i]>cap[i])over.push(i+1);if(set===n&&cnt[i]<cap[i])miss.push(i+1);if(set===n&&tc[i]===0)noT.push(i+1);if(tc[i]>1)noT.push(-(i+1))}
+  return {ins:ins,n:n,t:t,cap:cap,cnt:cnt,tc:tc,set:set,over:over,miss:miss,noT:noT};
+}
+function viewPaper(){
+  var I=paperInfo(),h='<div class="card"><h2>Papiers ou boules</h2>'+
+    '<div class="good"><b>À préparer :</b><br>• Un sac « <b>tireurs</b> » : les numéros <b>1 à '+I.t+'</b>, un papier de chaque.<br>• Un sac « <b>autres</b> » : chaque numéro en <b>'+(I.cap[0]-1)+' exemplaires</b>'+(I.cap[I.t-1]<3?' (sauf les numéros <b>'+(I.cap.indexOf(2)+1)+' à '+I.t+'</b> : 1 seul)':'')+'.<br>• Les tireurs tirent dans le premier sac, les autres dans le second.</div>'+
+    '<p><b>Ensuite :</b> choisissez le numéro tiré à côté de chaque nom.</p><div class="bar'+(I.set===I.n?' done':'')+'"><i style="width:'+Math.round(100*I.set/I.n)+'%"></i></div><b>'+I.set+' / '+I.n+' numéros saisis</b>';
+  I.ins.slice().sort(function(a,b){return (a.r==='T'?0:1)-(b.r==='T'?0:1)}).forEach(function(p){
+    var v=+S.paper[p.id]||0,opts='<option value="0">N° ?</option>';
+    for(var i=1;i<=I.t;i++)opts+='<option value="'+i+'"'+(v===i?' selected':'')+'>'+i+'</option>';
+    h+='<div class="prow" style="grid-template-columns:1fr 5.5rem"><div style="font-weight:700">'+(p.r==='T'?'🎯 ':'')+esc(p.n)+'</div><select data-a2="paper" data-id="'+p.id+'">'+opts+'</select></div>';
+  });
+  h+='<div class="chips" style="margin-top:.6rem">';
+  for(var i=0;i<I.t;i++){var bad=I.cnt[i]>I.cap[i];h+='<span class="chip'+(I.cnt[i]===I.cap[i]?' on':'')+'" style="'+(bad?'border-color:#c62828;color:#c62828':'')+'">'+(i+1)+' : '+I.cnt[i]+'/'+I.cap[i]+(I.tc[i]?' 🎯':'')+'</span>'}
+  h+='</div>';
+  if(I.over.length)h+='<div class="warn">Trop de joueurs dans l’équipe '+I.over.join(', ')+'. Vérifiez les numéros.</div>';
+  if(I.miss.length)h+='<div class="warn">Équipe '+I.miss.join(', ')+' incomplète.</div>';
+  var sans=I.noT.filter(function(x){return x>0}),dbl=I.noT.filter(function(x){return x<0}).map(function(x){return -x});
+  if(sans.length)h+='<div class="warn">Pas de tireur dans l’équipe '+sans.join(', ')+'.</div>';
+  if(dbl.length)h+='<div class="warn">Deux tireurs dans l’équipe '+dbl.join(', ')+'.</div>';
+  var ok=I.set===I.n&&!I.over.length&&!I.miss.length;
+  h+='<button class="btn" data-a="paperfin"'+(ok?'':' disabled')+'>✔ Valider les équipes</button><button class="btn g sm" data-a="cancelmode">Annuler et choisir une autre façon</button></div>';
+  return h;
+}
+function viewTeamsDone(){
+  var h='<div class="card"><h2>Les '+T()+' équipes</h2>';
+  if(S.lastRepeat===0)h+='<div class="good">Personne n’est avec ses coéquipiers de la semaine passée.</div>';
+  var sans=0;
+  for(var n=1;n<=T();n++){
+    var hasT=teamHasT(n);if(!hasT)sans++;
+    if(S.editTeam===n)h+='<div class="tc"><div class="tb">'+n+'</div><input type="text" data-tn="'+n+'" value="'+esc(tplayers(n))+'"><button data-a="editteam" data-n="0">✔</button></div>';
+    else h+='<div class="tc'+(hasT?'':' nt')+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(esc).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
+  }
+  if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
+  h+='<button class="btn" data-a="startparty">▶ Lancer la partie 1</button><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button></div>';
+  return h;
+}
+function matchCard(p,m,mt){
+  var a=sc(p,m,0),b=sc(p,m,1),eq=(a!==''&&b!==''&&a===b),wa=(a!==''&&b!==''&&a>b),wb=(a!==''&&b!==''&&b>a);
+  function side(tm,s,v,w){
+    return '<div class="side'+(w?' win':'')+(eq?' eq':'')+'"><div class="tn">'+esc(tname(tm))+'</div><div class="pl">'+teamList(tm).map(function(x){return esc(plain(x))}).join(', ')+'</div><div class="num">'+(v===''?'–':v)+'</div>'+
+      '<div class="bt"><button class="mi" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="-1">−</button><button class="pl2" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="1">+</button></div>'+
+      '<button class="t13" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="13">13</button></div>';
+  }
+  return '<div class="mc"><div class="ct">TERRAIN '+(m+1)+'</div><div class="sides">'+side(mt[0],0,a,wa)+side(mt[1],1,b,wb)+'</div>'+(eq?'<div class="warn" style="margin:.5rem 0 0">Égalité : impossible à la pétanque, vérifiez les scores.</div>':'')+'</div>';
+}
+function progressCard(){
+  var s=stats(),pct=s.total?Math.round(100*s.done/s.total):0;
+  return '<div class="card"><b>'+s.done+' matchs saisis sur '+s.total+' ('+pct+' %)</b><div class="bar'+(pct===100?' done':'')+'"><i style="width:'+pct+'%"></i></div>'+(pct===100?'<b style="color:#2e7d32">TERMINÉ ✔</b>':'')+'</div>';
+}
+function viewParty(){
+  if(!S.teams)return where('par')+'<div class="card"><button class="btn" data-a="go" data-s="eq">← Faire d’abord les équipes</button></div>';
+  var p=S.party,sch=schedule(T())[p];
+  var h=where('par')+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard();
+  sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
+  if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
+  h+='<div class="row2"><button class="btn o sm" data-a="undo">↩️ Annuler le dernier score</button><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button></div>';
+  if(partyComplete(p))h+=p<2?'<button class="btn" data-a="party" data-p="'+(p+1)+'">▶ Partie '+(p+2)+'</button>':'<button class="btn" data-a="go" data-s="cla">🏆 Voir le classement</button>';
+  return h;
+}
+function rankTable(){
+  var s=stats(),h='<div style="overflow-x:auto"><table><tr><th>Rang</th><th style="text-align:left">Équipe</th><th>V</th><th>P1</th><th>P2</th><th>P3</th><th>Marqués</th><th>Encaiss.</th><th>Goal avg</th></tr>';
+  s.arr.forEach(function(t){
+    var cls=s.done>0&&t.rank<=3?' class="p'+t.rank+'"':'';var med=t.rank===1?'🥇':t.rank===2?'🥈':t.rank===3?'🥉':t.rank;
+    h+='<tr'+cls+'><td class="rk">'+med+'</td><td class="nm">'+esc(tname(t.n))+'<small>'+teamList(t.n).map(function(x){return esc(plain(x))}).join(', ')+'</small></td><td><b>'+t.v+'</b></td>'+
+      t.pts.map(function(x){return '<td>'+(x===null?'–':x)+'</td>'}).join('')+'<td>'+t.pf+'</td><td>'+t.pa+'</td><td class="'+(t.ga>0?'pos':t.ga<0?'neg':'')+'">'+(t.ga>0?'+':'')+t.ga+'</td></tr>';
+  });
+  return h+'</table></div>';
+}
+function viewRank(){
+  if(!S.teams)return where('cla')+'<div class="card"><button class="btn" data-a="go" data-s="eq">← Faire d’abord les équipes</button></div>';
+  var s=stats(),h=where('cla');
+  if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).map(plain).join(', ')+'</small></div>'}
+  h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
+    '<button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
+  if(s.done===s.total&&s.total)h+='<button class="btn o" data-a="go" data-s="plus">Terminer : préparer le prochain mercredi →</button>';
+  return h;
+}
+function viewPlus(){
+  var h='<div class="card"><h2>Réglages</h2><div class="row2"><button class="btn b sm" data-a="sun">'+(S.sun?'☀️ Plein soleil : OUI':'☀️ Plein soleil : non')+'</button><button class="btn g sm" data-a="board">📺 Affichage grand écran</button></div>'+
+    '<p class="note">Taille du texte :</p><div class="row2" style="grid-template-columns:repeat(3,1fr)">'+['Normal','Grand','Très grand'].map(function(x,i){return '<button class="chip'+(S.fs===i?' on':'')+'" data-a="fs" data-i="'+i+'">'+x+'</button>'}).join('')+'</div></div>';
+  h+='<div class="card"><h2>📅 Nouveau mercredi</h2><p>Garde tous les noms. Remet à zéro les inscriptions, paiements, équipes et scores. Le résultat de ce mercredi est gardé dans l’historique.</p><button class="btn o" data-a="newweek">Préparer le prochain mercredi</button></div>';
+  var bp=bestPlayers();
+  h+='<div class="card"><h2>🏅 Historique</h2>';
+  if(!S.hist.length)h+='<p class="note">Rien pour l’instant : l’historique se remplit quand vous terminez un mercredi.</p>';
+  else{
+    h+=S.hist.slice(0,8).map(function(x){var w=x.teams.filter(function(t){return t.rank===1})[0];var d=new Date(x.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+      return '<div class="hist"><b>'+d+'</b> · '+x.joueurs+' joueurs<br>🥇 Équipe '+w.n+' : '+esc(w.names.join(', '))+' ('+w.v+' V, '+(w.ga>0?'+':'')+w.ga+')</div>'}).join('');
+    h+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b>'+esc(x.n)+'</b> : '+x.v+' victoires en '+x.w+' mercredi'+(x.w>1?'s':'')+', goal average '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
+  }
+  h+='</div><div class="card"><h2>💾 Sauvegarde</h2><p>Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="backup">Envoyer la sauvegarde (texte)</button><textarea id="rest" placeholder="Pour restaurer : collez ici le texte de la sauvegarde" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="restore">Restaurer</button></div>';
+  h+='<div class="card"><h2>ℹ️ L’appli</h2><p>Version <b id="ver">'+(window.JMNative&&JMNative.version?esc(JMNative.version()):'web')+'</b></p><button class="btn b sm" data-a="chkupd">Chercher une mise à jour</button><button class="btn g sm" data-a="guide">Revoir le guide de démarrage</button><button class="btn r sm" data-a="reset">Tout effacer</button></div>';
+  return h;
+}
+/* ---------- Affichage grand écran ---------- */
+var BM='cla';
+function boardHtml(){
+  var h='<div class="bh"><button class="'+(BM==='eq'?'on':'')+'" data-a="bm" data-m="eq">Équipes</button>'+[0,1,2].map(function(i){return '<button class="'+(BM==='p'+i?'on':'')+'" data-a="bm" data-m="p'+i+'">Partie '+(i+1)+'</button>'}).join('')+'<button class="'+(BM==='cla'?'on':'')+'" data-a="bm" data-m="cla">Classement</button><button class="cl" data-a="closeboard">✕</button></div>';
+  if(!S.teams)return h+'<h2>Les équipes ne sont pas encore faites</h2>';
+  if(BM==='eq'){h+='<h2>Les équipes</h2>';for(var n=1;n<=T();n++)h+='<div class="bm" style="grid-template-columns:3.2rem 1fr"><span>'+n+'</span><span>'+teamList(n).map(esc).join(' · ')+'</span></div>'}
+  else if(BM==='cla'){h+='<h2>Classement</h2>'+rankTable()}
+  else{var p=+BM.charAt(1);h+='<h2>Partie '+(p+1)+'</h2>';schedule(T())[p].matches.forEach(function(mt,m){var a=sc(p,m,0),b=sc(p,m,1);
+    h+='<div class="bm"><span>T'+(m+1)+'</span><span>Équipe '+mt[0]+'<small>'+teamList(mt[0]).map(function(x){return esc(plain(x))}).join(', ')+'</small></span><span class="sc">'+(a===''?'–':a)+' : '+(b===''?'–':b)+'</span><span>Équipe '+mt[1]+'<small>'+teamList(mt[1]).map(function(x){return esc(plain(x))}).join(', ')+'</small></span></div>'})}
+  return h;
+}
+function openBoard(){var b=$('board');b.className=S.sun?'sunb':'';b.innerHTML=boardHtml();b.hidden=false}
+/* ---------- Fenêtres ---------- */
+function openModal(html){$('mbox').innerHTML=html;$('modal').hidden=false}
+function closeModal(){$('modal').hidden=true}
+function ask(msg,cb){ASK=cb;openModal('<p style="font-size:1.1rem">'+msg+'</p><button class="btn r" data-a="askyes">Oui</button><button class="btn g" data-a="askno">Annuler</button>')}
+var ASK=null;
+var GUIDE=[
+  ['Bienvenue 🎯','<p>Cette appli organise le <b>tournoi de pétanque du mercredi</b> : inscrits, paiements, équipes, scores et classement.</p><p>Tout se fait en <b>5 étapes</b>, dans l’ordre. En haut de chaque écran, un cadre dit où vous en êtes et ce qu’il reste à faire.</p>'],
+  ['Étapes 1 et 2','<p><b>1. Inscrits</b> : cochez ceux qui jouent, ajoutez les nouveaux, indiquez 🎯 tireur ou pointeur.</p><p><b>2. Paiement</b> : touchez le bouton orange de ceux qui ont payé '+PRICE+' THB.</p>'],
+  ['Étapes 3 et 4','<p><b>3. Équipes</b> : tirage automatique, tirage en direct (chacun découvre son numéro) ou papiers.</p><p><b>4. Parties</b> : touchez + à côté de l’équipe qui marque. Quand une partie est finie, l’appli passe seule à la suivante.</p>'],
+  ['Étape 5 et la suite','<p><b>5. Classement</b> : il se calcule tout seul. Envoyez-le dans LINE d’un bouton.</p><p>Chaque semaine, utilisez <b>Plus → Nouveau mercredi</b>. Les noms sont gardés. Le bouton <b>?</b> en haut explique chaque écran.</p>']
+];
+function showGuide(i){
+  var g=GUIDE[i];
+  openModal('<h3>'+g[0]+'</h3>'+g[1]+'<div class="dots">'+GUIDE.map(function(x,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('')+'</div>'+
+    (i<GUIDE.length-1?'<button class="btn" data-a="gnext" data-i="'+(i+1)+'">Suivant →</button>':'<button class="btn" data-a="gend">C’est parti !</button>')+(i>0?'<button class="btn g sm" data-a="gnext" data-i="'+(i-1)+'">← Précédent</button>':''));
+}
+/* ---------- Affichage principal ---------- */
+var STEPS=[['ins','1','Inscrits'],['pay','2','Paiement'],['eq','3','Équipes'],['par','4','Parties'],['cla','5','Résultats'],['plus','⋯','Plus']];
+function stepDone(k){
+  var ins=inscrits();
+  if(k==='ins')return ins.length>=18;if(k==='pay')return ins.length>0&&ins.every(function(p){return p.p});
+  if(k==='eq')return !!S.teams;if(k==='par'){if(!S.teams)return false;var s=stats();return s.done===s.total}
+  if(k==='cla'){if(!S.teams)return false;var s2=stats();return s2.done===s2.total}return false;
+}
+function render(){
+  document.documentElement.className=S.fs?'fs'+S.fs:'';
+  document.body.className=S.sun?'sun':'';
+  $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('');
+  var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():viewPlus();
+  $('view').innerHTML=v;
+  if(!$('board').hidden){$('board').className=S.sun?'sunb':'';$('board').innerHTML=boardHtml()}
+}
+function go(step){S.step=step;save();render();window.scrollTo(0,0)}
+/* ---------- Actions ---------- */
+document.addEventListener('click',function(e){
+  var el=e.target.closest('[data-a]');if(!el)return;
+  var a=el.getAttribute('data-a'),id=+el.getAttribute('data-id');
+  switch(a){
+    case 'go':go(el.getAttribute('data-s'));break;
+    case 'party':S.party=+el.getAttribute('data-p');S.step='par';save();render();window.scrollTo(0,0);break;
+    case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
+    case 'undo':undoScore();break;
+    case 'filter':S.filter=el.getAttribute('data-f');save();render();break;
+    case 'pf':S.payFilter=el.getAttribute('data-f');save();render();break;
+    case 'pay':{var p=byId(id);p.p=!p.p;save();$('paylist').innerHTML=payList();$('paystats').innerHTML=payStats();var w=document.querySelector('.where');if(w)w.outerHTML=where('pay');$('steps').querySelector('.s1').classList.toggle('ok',stepDone('pay'));break}
+    case 'del':{var q=byId(id);ask('Supprimer <b>'+esc(q.n)+'</b> de la liste ?',function(){S.players=S.players.filter(function(x){return x.id!==id});save();render()});break}
+    case 'addone':{var nm=($('newn').value||'').trim();if(!nm){toast('Écrivez un nom');break}S.players.push({id:S.nextId++,n:nm,r:$('newr').value,in:true,p:false});S.filter='in';save();render();toast(nm+' ajouté');break}
+    case 'addbulk':{var c=0;$('bulk').value.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x){S.players.push({id:S.nextId++,n:x,r:'',in:true,p:false});c++}});save();render();toast(c+' joueur(s) ajouté(s)');break}
+    case 'auto':doAutoDraw();toast('Tirage fait ✔');window.scrollTo(0,0);break;
+    case 'startlive':S.mode='live';S.live={a:{}};save();render();break;
+    case 'startpaper':S.mode='paper';S.paper={};save();render();break;
+    case 'cancelmode':S.mode='';S.live=null;S.paper={};save();render();break;
+    case 'liveclick':livePick(id);break;
+    case 'revok':closeModal();render();break;
+    case 'revundo':delete S.live.a[id];save();closeModal();render();toast('Tirage annulé : la personne peut retirer');break;
+    case 'liveall':{var I=liveInfo();var rest=I.ins.filter(function(p){return !S.live.a[p.id]});rest.sort(function(x,y){return (x.r==='T'?0:1)-(y.r==='T'?0:1)});
+      var oldM=window.showReveal;window.showReveal=function(){};rest.forEach(function(p){livePick(p.id)});window.showReveal=oldM;render();break}
+    case 'livefin':liveFinish();break;
+    case 'paperfin':{var I2=paperInfo(),teams=[],i;for(i=0;i<I2.t;i++)teams.push([]);I2.ins.forEach(function(p){teams[+S.paper[p.id]-1].push(p.id)});setTeams(teams);render();toast('Équipes faites ✔');break}
+    case 'editteam':S.editTeam=+el.getAttribute('data-n');save();render();break;
+    case 'redraw':ask('Refaire le tirage <b>efface les équipes et les scores</b>. Continuer ?',function(){S.teams=null;S.mode='';S.scores={};S.tnotes={};save();render()});break;
+    case 'startparty':S.party=0;S.step='par';save();render();window.scrollTo(0,0);break;
+    case 'shareq':shareText(teamsText());break;
+    case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
+    case 'sharec':shareText(rankText());break;
+    case 'sun':S.sun=!S.sun;save();render();break;
+    case 'fs':S.fs=+el.getAttribute('data-i');save();render();break;
+    case 'board':openBoard();break;
+    case 'bm':BM=el.getAttribute('data-m');openBoard();break;
+    case 'closeboard':$('board').hidden=true;break;
+    case 'newweek':ask('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.',function(){
+      archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
+      var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d);
+      S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
+    case 'reset':ask('<b>Tout effacer ?</b> La liste, les paiements, les scores et l’historique seront perdus.',function(){var g=S.seenGuide;S=fresh();S.players=[];S.nextId=1;S.seenGuide=g;S.filter='all';save();render()});break;
+    case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
+    case 'restore':{var t=($('rest').value||'').trim().replace(/^SAUVEGARDE-PETANQUE\s*/,'');try{var o=JSON.parse(t);if(!o||!o.players)throw 0;ask('Remplacer toutes les données par la sauvegarde ?',function(){S=fresh();for(var k in o)S[k]=o[k];save();render();toast('Sauvegarde restaurée ✔')})}catch(er){toast('Texte de sauvegarde non reconnu')}break}
+    case 'chkupd':if(window.JMNative&&JMNative.checkUpdate){toast('Vérification…');JMNative.checkUpdate(true)}else toast('Disponible dans l’appli Android');break;
+    case 'updgo':if(window.JMNative&&JMNative.openUpdate)JMNative.openUpdate();break;
+    case 'guide':showGuide(0);break;
+    case 'gnext':showGuide(+el.getAttribute('data-i'));break;
+    case 'gend':S.seenGuide=true;save();closeModal();break;
+    case 'askyes':closeModal();if(ASK){var f=ASK;ASK=null;f()}break;
+    case 'askno':ASK=null;closeModal();break;
+  }
+});
+document.addEventListener('change',function(e){
+  var el=e.target;
+  if(el.getAttribute('data-k')){var p=byId(+el.getAttribute('data-id'));if(!p)return;var k=el.getAttribute('data-k');
+    if(k==='in')p.in=el.checked;else if(k==='n'){var v=el.value.trim();if(v)p.n=v}else p[k]=el.value;save();render();return}
+  if(el.getAttribute('data-a2')==='paper'){S.paper[el.getAttribute('data-id')]=+el.value;save();render();return}
+  if(el.getAttribute('data-tn')){S.tnotes[el.getAttribute('data-tn')]=el.value;save()}
+});
+document.addEventListener('input',function(e){if(e.target.id==='search'){S.search=e.target.value;$('paylist').innerHTML=payList()}});
+$('bHelp').onclick=function(){openModal('<h3>Aide</h3>'+(HELP[S.step]||'')+'<button class="btn g" data-a="askno">Fermer</button>')};
+$('bSun').onclick=function(){S.sun=!S.sun;save();render()};
+$('bBoard').onclick=openBoard;
+$('modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!document.querySelector('#mbox [data-a=revok]'))closeModal()});
+window.__jmBack=function(){
+  if(!$('modal').hidden){closeModal();return 1}
+  if(!$('board').hidden){$('board').hidden=true;return 1}
+  if(S.step==='plus'){go('ins');return 1}
+  return 0;
+};
+window.__jmUpdate=function(s){
+  var j={};try{j=JSON.parse(s)}catch(e){}
+  var u=$('upd');u.innerHTML='<span>🟠 Nouvelle version '+esc(j.versionName||'')+' disponible</span><button data-a="updgo">Télécharger</button>';u.hidden=false;
+  $('steps').style.top=(u.offsetHeight+46)+'px';
+};
+window.__jmNoUpdate=function(){toast('Vous avez la dernière version ✔')};
+window.__jmUpdateErr=function(){toast('Vérification impossible (pas de connexion ?)')};
+render();
+if(!S.seenGuide)showGuide(0);
+if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
+</script>
+</body>
+</html>
