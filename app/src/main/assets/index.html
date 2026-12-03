@@ -406,7 +406,7 @@ function where(step){
 var HELP={
   ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>• Cochez la case <b>Inscr.</b> pour ceux qui viennent.<br>• Pour un nouveau : tapez son nom en haut, puis « Ajouter ».<br>• Choisissez 🎯 Tireur ou Pointeur. Si vous ne savez pas, laissez « ? ».<br>• Les noms restent pour le mercredi suivant.</p>',
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>• Tapez quelques lettres du nom pour le trouver.<br>• Touchez le bouton orange : il devient vert « PAYÉ ».<br>• En haut, le total encaissé se met à jour.</p>',
-  eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>• <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>• <b>Tirage en direct</b> : chaque joueur touche son nom et découvre son numéro.<br>• <b>Papiers ou boules</b> : vous tirez pour de vrai, puis vous saisissez les numéros.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
+  eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>• <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>• <b>Papiers ou boules</b> : vous tirez pour de vrai, puis vous saisissez les numéros.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>• Chaque carte est un match, avec son numéro de terrain.<br>• <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>• Quand les 3 parties sont finies, l’appli passe seule au classement.<br>• Une erreur ? Touchez « Annuler le dernier score ».</p>',
   cla:'<p><b>Cette étape</b> montre le classement.</p><p>• On compare les victoires, puis le goal average (points marqués moins points encaissés).<br>• Ajoutez la photo des équipes gagnantes.<br>• Le bouton violet crée le PDF des résultats.<br>• Le bouton vert envoie le classement dans LINE.<br>• Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
   plus:'<p>Ici : historique des mercredis passés, sauvegarde, taille du texte, mode plein soleil et « Nouveau mercredi ».</p>'
@@ -464,14 +464,13 @@ function viewEq(){
   var ins=inscrits(),n=ins.length,h=where('eq');
   if(S.teams)return h+viewTeamsDone();
   if(n<18)return h+'<div class="card"><div class="warn">Il faut au moins 18 joueurs inscrits.</div><button class="btn" data-a="go" data-s="ins">← Retour aux inscrits</button></div>';
-  if(S.mode==='live'&&S.live)return h+viewLive();
+  if(S.mode==='live'){S.mode='';S.live=null}
   if(S.mode==='paper')return h+viewPaper();
   var t=Math.ceil(n/3),dbl=3*t-n,tir=ins.filter(function(p){return p.r==='T'}).length;
   h+='<div class="card"><h2>'+n+' joueurs → '+t+' équipes</h2><p class="note" style="margin-top:0">'+(t-dbl)+' triplette'+(t-dbl>1?'s':'')+(dbl?' et '+dbl+' doublette'+(dbl>1?'s':''):'')+' · '+tir+' tireur'+(tir>1?'s':'')+'. Choisissez comment tirer :</p>'+
     '<label class="hide-intro"><input type="checkbox" id="balance"'+(S.balance!==false?' checked':'')+'><span><b>⚖️ Équilibrer les niveaux</b> (selon l’historique des mercredis)</span></label>'+
     '<button class="method m1" data-a="auto">🎲 Tirage automatique<small>L’appli tire tout d’un coup. Le plus rapide. Évite de remettre ensemble les mêmes joueurs que la semaine passée.</small></button>'+
-    '<button class="method m2" data-a="startlive">🎟️ Tirage en direct<small>Chacun touche son nom et découvre son numéro d’équipe, comme dans un sac. Les tireurs tirent en premier.</small></button>'+
-    '<button class="method m3" data-a="startpaper">✍️ Papiers ou boules<small>Vous tirez de vrais papiers. Ensuite vous saisissez le numéro de chacun et l’appli vérifie tout.</small></button></div>';
+    '<button class="method m2" data-a="startpaper">✍️ Papiers ou boules<small>Vous tirez de vrais papiers. Ensuite vous saisissez le numéro de chacun et l’appli vérifie tout.</small></button></div>';
   return h;
 }
 function viewLive(){
@@ -619,7 +618,7 @@ var ASK=null;
 var GUIDE=[
   ['Bienvenue 🎯','<p>Cette appli organise le <b>tournoi de pétanque du mercredi</b> : inscrits, paiements, équipes, scores et classement.</p><p>Tout se fait en <b>5 étapes</b>, dans l’ordre. En haut de chaque écran, un cadre dit où vous en êtes et ce qu’il reste à faire.</p>'],
   ['Étapes 1 et 2','<p><b>1. Inscrits</b> : cochez ceux qui jouent, ajoutez les nouveaux, indiquez 🎯 tireur ou pointeur.</p><p><b>2. Paiement</b> : touchez le bouton orange de ceux qui ont payé '+PRICE+' THB.</p>'],
-  ['Étapes 3 et 4','<p><b>3. Équipes</b> : tirage automatique, tirage en direct (chacun découvre son numéro) ou papiers.</p><p><b>4. Parties</b> : touchez + à côté de l’équipe qui marque. Quand une partie est finie, l’appli passe seule à la suivante.</p>'],
+  ['Étapes 3 et 4','<p><b>3. Équipes</b> : tirage automatique ou papiers.</p><p><b>4. Parties</b> : touchez + à côté de l’équipe qui marque. Quand une partie est finie, l’appli passe seule à la suivante.</p>'],
   ['Étape 5 et la suite','<p><b>5. Classement</b> : il se calcule tout seul. Envoyez-le dans LINE d’un bouton.</p><p>À la fin : <b>photo des équipes gagnantes</b> et <b>PDF des résultats</b>.</p><p>Chaque semaine, utilisez <b>Plus → Nouveau mercredi</b>. Les noms sont gardés. Le bouton <b>?</b> en haut explique chaque écran. La présentation se rouvre dans Plus.</p>']
 ];
 function showGuide(i){
