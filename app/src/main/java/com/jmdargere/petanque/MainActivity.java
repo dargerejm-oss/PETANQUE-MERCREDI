@@ -38,9 +38,9 @@ public class MainActivity extends Activity {
 
     static final String HOME = "https://appassets.androidplatform.net/assets/index.html";
     static final String VERSION_URL =
-            "https://github.com/dargerejm-oss/PETANQUE-MERCREDI/releases/latest/download/version.json";
+            "https://github.com/dargerejm-oss/PETANQUE-MERCREDI/releases/download/simple/version.json";
     static final String APK_URL =
-            "https://github.com/dargerejm-oss/PETANQUE-MERCREDI/releases/latest/download/PETANQUE_MERCREDI.apk";
+            "https://github.com/dargerejm-oss/PETANQUE-MERCREDI/releases/download/simple/PETANQUE_SIMPLIFIEE.apk";
 
     private WebView web;
     private ValueCallback<Uri[]> fileCb;

@@ -528,7 +528,7 @@ function viewTeamsDone(){
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
   h+='<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>';
-  h+='<button class="btn" data-a="startparty">▶ Lancer la partie 1</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button></div>';
+  h+='<button class="btn" data-a="startparty">▶ Lancer la partie 1</button><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn p" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button></div>';
   return h;
 }
 function matchCard(p,m,mt){

@@ -36,7 +36,7 @@ jobs:
         run: gradle assembleDebug --no-daemon
 
       - name: Renommer l'APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk PETANQUE_MERCREDI.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk PETANQUE_SIMPLIFIEE.apk
 
       - name: Fichier de version (pour le bandeau orange de mise a jour dans l'appli)
         run: |
@@ -45,14 +45,14 @@ jobs:
           echo "{\"versionCode\": $VC, \"versionName\": \"$VN\"}" > version.json
           cat version.json
 
-      - name: Publier l'APK
+      - name: Publier l'APK (version simplifiee, ne touche jamais a la version Mercredi)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ (github.ref_name == 'main' || github.ref_name == 'master') && format('apk-{0}', github.run_number) || format('test-{0}', github.run_number) }}
-          name: ${{ (github.ref_name == 'main' || github.ref_name == 'master') && format('PETANQUE MERCREDI (version {0})', github.run_number) || format('PETANQUE MERCREDI TEST (essai {0})', github.run_number) }}
+          tag_name: simple
+          name: PETANQUE SIMPLIFIEE (derniere version)
           target_commitish: ${{ github.sha }}
-          prerelease: ${{ github.ref_name != 'main' && github.ref_name != 'master' }}
-          make_latest: ${{ github.ref_name == 'main' || github.ref_name == 'master' }}
+          prerelease: true
+          make_latest: false
           files: |
-            PETANQUE_MERCREDI.apk
+            PETANQUE_SIMPLIFIEE.apk
             version.json
