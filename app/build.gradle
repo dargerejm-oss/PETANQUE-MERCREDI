@@ -7,11 +7,11 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.jmdargere.petanque"
+        applicationId "com.jmdargere.petanque.simple"
         minSdk 26
         targetSdk 36
-        versionCode 11
-        versionName "2.0"
+        versionCode 1
+        versionName "1.0"
     }
 
     // Cle de signature PRIVEE : fournie par GitHub (secrets), jamais dans le depot.

@@ -46,7 +46,7 @@ public class AlarmReceiver extends BroadcastReceiver {
 
     static PendingIntent pending(Context c) {
         Intent i = new Intent(c, AlarmReceiver.class);
-        i.setAction("com.jmdargere.petanque.RAPPEL");
+        i.setAction("com.jmdargere.petanque.simple.RAPPEL");
         return PendingIntent.getBroadcast(c, 0, i,
                 PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
