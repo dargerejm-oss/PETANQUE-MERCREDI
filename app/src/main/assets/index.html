@@ -424,7 +424,7 @@ function viewIns(){
   var teams=Math.ceil(n/3),dbl=3*teams-n;
   var h=where('ins')+'<div class="card"><div class="stats">'+
     '<div class="stat"><b>'+n+'</b><span>inscrits</span></div><div class="stat"><b>'+tir+'</b><span>🎯 tireurs</span></div>'+
-    '<div class="stat"><b>'+poi+'</b><span>pointeurs</span></div><div class="stat"><b>'+(n-tir-poi)+'</b><span>à préciser</span></div></div>';
+    '<div class="stat"><b>'+poi+'</b><span>pointeurs</span></div><div class="stat"><b>'+(n-tir-poi)+'</b><span>à préciser</span></div></div>'+discret();
   if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
   if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
   similar().forEach(function(g){h+='<div class="warn">Prénoms proches, vérifiez : '+g.map(esc).join(' / ')+'</div>'});
@@ -528,7 +528,7 @@ function viewPaper(){
   return h;
 }
 function viewTeamsDone(){
-  var h='<div class="card"><h2>Les '+T()+' équipes</h2>';
+  var h='<div class="card"><h2>Les '+T()+' équipes</h2>'+discret();
   if(S.lastRepeat===0)h+='<div class="good">Personne n’est avec ses coéquipiers de la semaine passée.</div>';
   var sans=0;
   for(var n=1;n<=T();n++){
@@ -996,6 +996,7 @@ function lateList(){
   openModal(h+'<button class="btn r sm" data-a="askno">Fermer</button>');
 }
 function oneFOn(){return S.oneF!==false}
+function discret(){var ins=inscrits();return '<div style="text-align:right;font-size:.78rem;color:#6b7c72;margin:.1rem 0 .4rem">🎯 '+ins.filter(function(p){return p.r==='T'}).length+' tireur(s) · ♀ '+ins.filter(function(p){return p.f}).length+' femme(s)</div>'}
 function nbF(tm){return tm.filter(function(x){return byId(x).f}).length}
 function addLate(id){
   var p=byId(id),best=-1,bs=99;
