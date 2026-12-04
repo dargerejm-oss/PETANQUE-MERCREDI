@@ -215,7 +215,7 @@ function pname(id){var p=byId(id);return p?p.n:''}
 function teamList(n){
   if(S.tnotes[n]!==undefined&&S.tnotes[n]!=='')return S.tnotes[n].split(/\s*·\s*/);
   var t=S.teams&&S.teams[n-1];if(!t)return [];
-  return t.map(function(id){var p=byId(id);return p?((p.r==='T'?'🎯 ':'')+p.n):''});
+  return t.map(function(id){var p=byId(id);return p?((p.r==='T'?'🎯 ':'')+p.n+(p.f?' ♀':'')):''});
 }
 function tplayers(n){return teamList(n).join(' · ')}
 function plain(s){return s.replace(/^🎯\s*/,'')}
@@ -957,7 +957,7 @@ window.__jmVoice=function(txt){
   toast('Entendu : '+txt);
 };
 /* ---------- Lecture à voix haute ---------- */
-function speakText(t){
+function speakText(t){t=String(t).replace(/\s*♀/g,'');
   try{if(window.JMNative&&JMNative.speak){JMNative.speak(t);return}}catch(e){}
   try{var u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){toast('Voix non disponible')}
 }
