@@ -527,6 +527,17 @@ function viewPaper(){
   h+='<button class="btn" data-a="paperfin"'+(ok?'':' disabled')+'>✔ Valider les équipes</button><button class="btn g sm" data-a="cancelmode">Annuler et choisir une autre façon</button></div>';
   return h;
 }
+function controleEq(){
+  var no=[],two=[],nf=[],twof=[],allF=0,tm=S.teams||[];
+  tm.forEach(function(t,i){var tn=t.filter(function(id){return byId(id).r==='T'}).length,fn=t.filter(function(id){return byId(id).f}).length;allF+=fn;
+    if(tn===0)no.push(i+1);else if(tn>1)two.push(i+1);
+    if(fn===0)nf.push(i+1);else if(fn>1)twof.push(i+1)});
+  var h='<div class="card" style="padding:.5rem .7rem;margin:.4rem 0;background:#f4f8f5"><b style="font-size:.9rem">Contrôle des équipes</b>';
+  function line(ok,txt){return '<div style="font-size:.88rem;margin-top:.2rem;color:'+(ok?'#1b5e20':'#b34700')+'">'+(ok?'✅ ':'⚠️ ')+txt+'</div>'}
+  h+=line(!no.length&&!two.length,(!no.length&&!two.length)?'Un tireur dans chaque équipe.':(no.length?'Pas de tireur : équipe'+(no.length>1?'s':'')+' '+no.join(', ')+'. ':'')+(two.length?'Deux tireurs : équipe'+(two.length>1?'s':'')+' '+two.join(', ')+'.':''));
+  if(allF>0||S.oneF!==false&&S.players.some(function(p){return p.f})){
+    h+=line(!nf.length&&!twof.length,(!nf.length&&!twof.length)?'Une femme dans chaque équipe.':(nf.length?'Pas de femme : équipe'+(nf.length>1?'s':'')+' '+nf.join(', ')+'. ':'')+(twof.length?'Deux femmes ou plus : équipe'+(twof.length>1?'s':'')+' '+twof.join(', ')+'.':''))}
+  return h+'</div>'}
 function viewTeamsDone(){
   var h='<div class="card"><h2>Les '+T()+' équipes</h2>'+discret();
   if(S.lastRepeat===0)h+='<div class="good">Personne n’est avec ses coéquipiers de la semaine passée.</div>';
@@ -537,6 +548,7 @@ function viewTeamsDone(){
     else h+='<div class="tc'+(hasT?'':' nt')+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(esc).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
   }
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
+  h+=controleEq();
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
   h+='<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>';
   h+='<button class="btn" data-a="startparty">▶ Lancer la partie 1</button><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn p" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button></div>';
