@@ -9,7 +9,7 @@
 html{font-size:16px}
 html.fs1{font-size:18.5px}
 html.fs2{font-size:21px}
-body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eaf1ec;color:#14231a;padding-bottom:6rem}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eaf1ec;color:#14231a;padding-bottom:7.5rem}
 body.sun{background:#fff;color:#000}
 button{font-family:inherit}
 header{background:#14532d;color:#fff;padding:.6rem .8rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30}
@@ -142,7 +142,7 @@ tr.p1 td{background:#fff8d6}tr.p2 td{background:#eceff1}tr.p3 td{background:#fbe
 #mbox{background:#fff;color:#000;border-radius:1.2rem;padding:1.2rem;max-width:25rem;width:100%;max-height:88vh;overflow:auto}
 #mbox h3{margin:.1rem 0 .5rem;font-size:1.3rem;color:#14532d}
 #mbox p{margin:.4rem 0;font-size:1rem}
-#toast{position:fixed;left:50%;bottom:1.5rem;transform:translateX(-50%);background:#14231a;color:#fff;padding:.8rem 1.2rem;border-radius:2rem;font-weight:700;z-index:90;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#toast{position:fixed;left:50%;bottom:6.2rem;transform:translateX(-50%);background:#14231a;color:#fff;padding:.8rem 1.2rem;border-radius:2rem;font-weight:700;z-index:90;max-width:90%;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .hist{padding:.5rem 0;border-bottom:1px solid #dde6e0;font-size:.95rem}
 #pa{display:none}
 .pho{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin:.5rem 0}
@@ -177,6 +177,18 @@ tr.p1 td{background:#fff8d6}tr.p2 td{background:#eceff1}tr.p3 td{background:#fbe
 .dots{display:flex;justify-content:center;gap:.4rem;margin:.6rem 0}
 .dots i{width:.7rem;height:.7rem;border-radius:50%;background:#cfd8dc}
 .dots i.on{background:#2e7d32}
+
+/* ---- v2.9 : bandeau d'état, gros bouton, code couleur ---- */
+.band{border-radius:1rem;padding:.7rem .9rem;margin-bottom:.7rem;color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.band.ok{background:#2e7d32}.band.wn{background:#ef6c00}.band.er{background:#c62828}
+.band .bt{font-size:1.35rem;font-weight:900}
+.band .bl{font-size:.98rem;font-weight:700;margin-top:.2rem}
+body.sun .band{border:3px solid #000}
+#mainbar{position:fixed;left:0;right:0;bottom:0;padding:.5rem .6rem calc(.5rem + env(safe-area-inset-bottom));background:rgba(234,241,236,.97);z-index:25;box-shadow:0 -2px 8px rgba(0,0,0,.25)}
+body.sun #mainbar{background:#fff;border-top:3px solid #000}
+#mainbar .btn{margin:0;font-size:1.3rem;min-height:4rem;max-width:760px;margin:0 auto}
+.tc.ok .tb{background:#2e7d32}
+.morebox{border:2px dashed #9db3a5;border-radius:1rem;padding:.4rem .6rem .8rem;margin-top:.5rem}
 </style>
 </head>
 <body>
@@ -184,6 +196,7 @@ tr.p1 td{background:#fff8d6}tr.p2 td{background:#eceff1}tr.p3 td{background:#fbe
 <header><div class="ht">🎯 PÉTANQUE MERCREDI</div><div class="hb"><button id="bHelp" aria-label="Aide">?</button><button id="bSun" aria-label="Plein soleil">☀️</button><button id="bBoard" aria-label="Affichage">📺</button></div></header>
 <nav id="steps"></nav>
 <main id="view"></main>
+<div id="mainbar" hidden></div>
 <div id="board" hidden></div>
 <div id="modal" hidden><div id="mbox"></div></div>
 <div id="toast" hidden></div>
@@ -393,6 +406,94 @@ function similar(){
   var g={};inscrits().forEach(function(p){var k=p.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[\s(]/)[0];(g[k]=g[k]||[]).push(p.n)});
   return Object.keys(g).filter(function(k){return g[k].length>1}).map(function(k){return g[k]});
 }
+
+/* ---------- v2.9 : bandeau d'état, gros bouton, Tout envoyer, Je gère tout ---------- */
+var MORE=false,LASTSTEP='',AUTOBUSY=false,AUTOGO=false;
+function teamProblems(){
+  var r=[],tm=S.teams||[],t=tm.length,fem=inscrits().filter(function(p){return p.f}).length,no=[],two=[],twof=[],nof=[];
+  tm.forEach(function(x,i){var tn=x.filter(function(id){return byId(id).r==='T'}).length,fn=nbF(x);
+    if(tn===0)no.push(i+1);else if(tn>1)two.push(i+1);
+    if(oneFOn()){if(fn>1)twof.push(i+1);else if(fn===0&&fem>0)nof.push(i+1)}});
+  function L(a,txt){return txt+(a.length>1?'s':'')+' '+a.join(', ')}
+  if(twof.length)r.push({l:'er',x:'Deux femmes ensemble : '+L(twof,'équipe')});
+  if(no.length)r.push({l:'wn',x:'Pas de tireur : '+L(no,'équipe')});
+  if(two.length)r.push({l:'wn',x:'Deux tireurs : '+L(two,'équipe')});
+  if(nof.length)r.push({l:fem>=t?'wn':'in',x:'Pas de femme : '+L(nof,'équipe')+(fem>=t?'':' ('+fem+' femme'+(fem>1?'s':'')+' pour '+t+' équipes)')});
+  return r;
+}
+function statusItems(){
+  var st=S.step,ins=inscrits(),n=ins.length,t=Math.ceil(n/3),tir=ins.filter(function(p){return p.r==='T'}).length,fem=ins.filter(function(p){return p.f}).length,
+      paid=ins.filter(function(p){return p.p}).length,it=[];
+  function add(l,x){it.push({l:l,x:x})}
+  if(st==='ins'){
+    if(n<18)add('wn','Il faut au moins 18 joueurs : il en manque '+(18-n));else add('ok',n+' joueurs inscrits');
+    if(n>=18){
+      if(tir<t)add('wn',(t-tir)+' équipe'+(t-tir>1?'s':'')+' sans tireur : choisissez 🎯 pour '+(t-tir)+' joueur'+(t-tir>1?'s':'')+' de plus');
+      else if(tir>t)add('wn',tir+' tireurs pour '+t+' équipes : deux tireurs dans une équipe possible');
+      else add('ok','Un tireur par équipe ('+tir+')');
+      if(oneFOn()&&fem>0){if(fem>t)add('er',fem+' femmes pour '+t+' équipes : deux femmes ensemble inévitable');else if(fem<t)add('in',fem+' femme'+(fem>1?'s':'')+' pour '+t+' équipes');else add('ok','Une femme par équipe ('+fem+')')}
+    }
+  }else if(st==='pay'){
+    if(!n)add('wn','Aucun joueur inscrit');
+    else if(paid<n)add('wn',(n-paid)+' joueur'+(n-paid>1?'s':'')+' n’'+(n-paid>1?'ont':'a')+' pas payé : '+((n-paid)*PRICE)+' THB à encaisser');
+    else add('ok','Tout est encaissé : '+(paid*PRICE)+' THB');
+  }else if(st==='eq'){
+    if(!S.teams)add('wn',S.mode==='paper'?'Saisissez les numéros tirés':'Les équipes ne sont pas encore faites');
+    else{var pr=teamProblems();if(!pr.length){add('ok','Un tireur dans chaque équipe');if(oneFOn()&&fem>0)add('ok','Pas de femmes ensemble')}else pr.forEach(function(x){it.push(x)})}
+  }else if(st==='par'){
+    if(!S.teams)add('wn','Faites d’abord les équipes');
+    else{var s2=stats(),eg=0;schedule(T()).forEach(function(rd,p){rd.matches.forEach(function(mt,m){var a=sc(p,m,0),b=sc(p,m,1);if(a!==''&&b!==''&&a===b)eg++})});
+      if(eg)add('er',eg+' égalité'+(eg>1?'s':'')+' : impossible à la pétanque, vérifiez les scores');
+      if(s2.done<s2.total)add('wn',(s2.total-s2.done)+' match'+(s2.total-s2.done>1?'s':'')+' à saisir sur '+s2.total);else if(!eg)add('ok','Tous les matchs sont saisis')}
+  }else if(st==='cla'){
+    if(!S.teams)add('wn','Faites d’abord les équipes');
+    else{var s3=stats();if(s3.done<s3.total)add('wn','Il reste '+(s3.total-s3.done)+' match(s) à saisir');else add('ok','Tournoi terminé : classement final')}
+  }else return null;
+  return it;
+}
+function bandHtml(){
+  var it=statusItems();if(!it||!it.length)return '';
+  var lv=it.some(function(e){return e.l==='er'})?'er':it.some(function(e){return e.l==='wn'})?'wn':'ok',ic={ok:'✅',wn:'⚠️',er:'⛔','in':'ℹ️'};
+  return '<div class="band '+lv+'"><div class="bt">'+ic[lv]+' '+(lv==='ok'?'Tout est bon':lv==='wn'?'À vérifier':'Problème à corriger')+'</div>'+it.map(function(e){return '<div class="bl">'+ic[e.l]+' '+esc(e.x)+'</div>'}).join('')+'</div>';
+}
+function mainBarHtml(){
+  var st=S.step,n=inscrits().length;
+  function b(c,a,x,txt,dis){return '<button class="btn'+(c?' '+c:'')+'" data-a="'+a+'"'+(x||'')+(dis?' disabled':'')+'>'+txt+'</button>'}
+  if(st==='ins')return b('','go',' data-s="pay"','Suivant : encaisser →',n<18);
+  if(st==='pay')return b('','go',' data-s="eq"','Suivant : faire les équipes →',false);
+  if(st==='eq'){
+    if(S.teams)return b('','startparty','','▶ Lancer la partie 1',false);
+    if(S.mode==='paper'){var I=paperInfo();return b('','paperfin','','✔ Valider les équipes',!(I.set===I.n&&!I.over.length&&!I.miss.length))}
+    return b('','auto','','🎲 Faire le tirage automatique',n<18);
+  }
+  if(st==='par'){
+    if(!S.teams)return b('','go',' data-s="eq"','← Faire d’abord les équipes',false);
+    var p=S.party;
+    if(partyComplete(p))return p<2?b('','party',' data-p="'+(p+1)+'"','▶ Partie '+(p+2),false):b('','go',' data-s="cla"','🏆 Voir le classement',false);
+    var left=0;schedule(T())[p].matches.forEach(function(mt,m){if(sc(p,m,0)===''||sc(p,m,1)==='')left++});
+    return b('g','noop','','Il reste '+left+' match'+(left>1?'s':'')+' à saisir',true);
+  }
+  if(st==='cla'){
+    if(!S.teams)return b('','go',' data-s="eq"','← Faire d’abord les équipes',false);
+    var s=stats();
+    return s.done===s.total?b('o','go',' data-s="plus"','🏁 Terminer : préparer le prochain mercredi →',false):b('g','noop','','Il reste '+(s.total-s.done)+' match(s) à saisir',true);
+  }
+  return '';
+}
+function moreBox(inner){return '<button class="btn g sm" data-a="more">'+(MORE?'▲ Moins d’actions':'⋯ Plus d’actions')+'</button>'+(MORE?'<div class="morebox">'+inner+'</div>':'')}
+function allText(){return teamsText()+'\n\n'+progText()}
+function autoStep(){
+  if(!S.auto||AUTOBUSY)return;
+  var ins=inscrits(),n=ins.length;
+  if(n<18||!$('modal').hidden)return;
+  if(S.step==='pay'&&ins.every(function(p){return p.p})){AUTOBUSY=true;toast('✅ Tout est encaissé : on passe aux équipes');setTimeout(function(){AUTOBUSY=false;if(S.auto&&S.step==='pay'){go('eq')}},1500);return}
+  if(S.step==='eq'&&!S.teams&&S.mode===''){AUTOBUSY=true;AUTOGO=true;setTimeout(function(){AUTOBUSY=false;if(S.auto&&S.step==='eq'&&!S.teams&&S.mode===''){doAutoDraw();window.scrollTo(0,0)}},900);return}
+  if(S.step==='eq'&&S.teams&&AUTOGO){
+    if(teamProblems().some(function(x){return x.l!=='in'})){AUTOGO=false;toast('⚠️ Regardez le bandeau avant de lancer la partie 1',6000);return}
+    AUTOBUSY=true;toast('✅ Équipes bonnes : partie 1 dans un instant',2800);
+    setTimeout(function(){AUTOBUSY=false;if(S.auto&&AUTOGO&&S.step==='eq'&&S.teams){AUTOGO=false;S.party=0;S.step='par';save();render();window.scrollTo(0,0)}},2800);
+  }
+}
 /* ---------- Bandeau « Où j'en suis » ---------- */
 function where(step){
   var ins=inscrits(),n=ins.length,paid=ins.filter(function(p){return p.p}).length,st=T()?stats():null;
@@ -430,7 +531,7 @@ function viewIns(){
   if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
   if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
   similar().forEach(function(g){h+='<div class="warn">Prénoms proches, vérifiez : '+g.map(esc).join(' / ')+'</div>'});
-  h+='<button class="btn" data-a="go" data-s="pay"'+(n<18?' disabled':'')+'>Suivant : encaisser →</button></div>';
+  h+='<label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label></div>';
   h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
@@ -466,7 +567,7 @@ function viewPay(){
     '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
-    '<button class="btn o sm" data-a="sharemoney">💰 Récapitulation d’argent (PDF)</button><button class="btn" data-a="go" data-s="eq">Suivant : faire les équipes →</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
+    '<button class="btn o sm" data-a="sharemoney">💰 Récapitulation d’argent (PDF)</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
   return h;
 }
 function viewEq(){
@@ -479,7 +580,7 @@ function viewEq(){
   h+='<div class="card"><h2>'+n+' joueurs → '+t+' équipes</h2><p class="note" style="margin-top:0">'+(t-dbl)+' triplette'+(t-dbl>1?'s':'')+(dbl?' et '+dbl+' doublette'+(dbl>1?'s':''):'')+' · '+tir+' tireur'+(tir>1?'s':'')+'. Choisissez comment tirer :</p>'+
     '<label class="hide-intro"><input type="checkbox" id="onef"'+(oneFOn()?' checked':'')+'><span><b>👩 Une seule femme par équipe</b> ('+ins.filter(function(p){return p.f}).length+' femme(s) cochée(s) ♀ pour '+t+' équipes)</span></label>'+
     '<label class="hide-intro"><input type="checkbox" id="balance"'+(S.balance!==false?' checked':'')+'><span><b>⚖️ Équilibrer les niveaux</b> (selon l’historique des mercredis)</span></label>'+
-    '<button class="method m1" data-a="auto">🎲 Tirage automatique<small>L’appli tire tout d’un coup. Le plus rapide. Évite de remettre ensemble les mêmes joueurs que la semaine passée.</small></button>'+
+    '<div class="good">🎲 <b>Tirage automatique</b> : l’appli tire tout d’un coup. Touchez le gros bouton vert en bas de l’écran.</div>'+
     '<button class="method m2" data-a="startpaper">✍️ Papiers ou boules<small>Vous tirez de vrais papiers. Ensuite vous saisissez le numéro de chacun et l’appli vérifie tout.</small></button></div>';
   return h;
 }
@@ -526,7 +627,7 @@ function viewPaper(){
     if(two.length)h+='<div class="warn">👩 Deux femmes (ou plus) dans l’équipe '+two.join(', ')+'. Changez le numéro d’une d’entre elles, ou décochez « Une seule femme par équipe » à l’étape 3.</div>';
     else if(I.set===I.n)h+='<div class="good">👩 Une seule femme par équipe : c’est bon.</div>'}
   var ok=I.set===I.n&&!I.over.length&&!I.miss.length;
-  h+='<button class="btn" data-a="paperfin"'+(ok?'':' disabled')+'>✔ Valider les équipes</button><button class="btn g sm" data-a="cancelmode">Annuler et choisir une autre façon</button></div>';
+  h+='<button class="btn g sm" data-a="cancelmode">Annuler et choisir une autre façon</button></div>';
   return h;
 }
 function equipesDeuxF(){var r=[];(S.teams||[]).forEach(function(t,i){if(nbF(t)>1)r.push(i+1)});return r}
@@ -550,13 +651,13 @@ function viewTeamsDone(){
   for(var n=1;n<=T();n++){
     var hasT=teamHasT(n);if(!hasT)sans++;
     if(S.editTeam===n)h+='<div class="tc"><div class="tb">'+n+'</div><input type="text" data-tn="'+n+'" value="'+esc(tplayers(n))+'"><button data-a="editteam" data-n="0">✔</button></div>';
-    else h+='<div class="tc'+(hasT?'':' nt')+(oneFOn()&&nbF(S.teams[n-1]||[])>1?' nw':'')+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(esc).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
+    else h+='<div class="tc'+(hasT?'':' nt')+(oneFOn()&&nbF(S.teams[n-1]||[])>1?' nw':(hasT?' ok':''))+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(esc).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
   }
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
   h+=controleEq();
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
-  h+='<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>';
-  h+='<button class="btn" data-a="startparty">▶ Lancer la partie 1</button><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn p" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button></div>';
+  h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button>';
+  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn p sm" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
   return h;
 }
 function matchCard(p,m,mt){
@@ -578,9 +679,8 @@ function viewParty(){
   var h=where('par')+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard();
   sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
-  h+='<div class="row2"><button class="btn p sm" data-a="sayparty" data-p="'+p+'">🔊 Annoncer les terrains</button><button class="btn g sm" data-a="saystop">⏹ Stop</button></div><div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div>';
   h+='<div class="row2"><button class="btn o sm" data-a="undo">↩️ Annuler le dernier score</button><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button></div>';
-  if(partyComplete(p))h+=p<2?'<button class="btn" data-a="party" data-p="'+(p+1)+'">▶ Partie '+(p+2)+'</button>':'<button class="btn" data-a="go" data-s="cla">🏆 Voir le classement</button>';
+  h+=moreBox('<div class="row2"><button class="btn p sm" data-a="sayparty" data-p="'+p+'">🔊 Annoncer les terrains</button><button class="btn g sm" data-a="saystop">⏹ Stop</button></div><div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div>');
   return h;
 }
 function rankTable(){
@@ -598,7 +698,6 @@ function viewRank(){
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).map(plain).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
     photoCard()+'<button class="btn p" data-a="sharepdf">📄 PDF des résultats → LINE</button><button class="btn b" data-a="shareimg">🖼️ Image du podium → LINE</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores. Le bouton ouvre le partage : choisissez LINE.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button><button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
-  if(s.done===s.total&&s.total)h+='<button class="btn o" data-a="go" data-s="plus">Terminer : préparer le prochain mercredi →</button>';
   return h;
 }
 function viewPlus(){
@@ -667,9 +766,12 @@ function render(){
   document.body.className=S.sun?'sun':'';
   $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('');
   var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():viewPlus();
-  $('view').innerHTML=v+'<div class="cred">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
+  if(LASTSTEP!==S.step){MORE=false;LASTSTEP=S.step}
+  var mb=mainBarHtml();$('mainbar').innerHTML=mb;$('mainbar').hidden=!mb;
+  $('view').innerHTML=bandHtml()+v+'<div class="cred">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   if(!$('board').hidden){$('board').className=S.sun?'sunb':'';$('board').innerHTML=boardHtml()}
   if(S.step==='cla')setTimeout(maybeAskMail,600);
+  setTimeout(autoStep,700);
 }
 function go(step){S.step=step;save();render();window.scrollTo(0,0)}
 /* ---------- Photos des équipes gagnantes ---------- */
@@ -1109,6 +1211,10 @@ document.addEventListener('click',function(e){
     case 'redraw':ask('Refaire le tirage <b>efface les équipes et les scores</b>. Continuer ?',function(){S.teams=null;S.mode='';S.scores={};S.tnotes={};save();render()});break;
     case 'startparty':S.party=0;S.step='par';save();render();window.scrollTo(0,0);break;
     case 'shareq':shareText(teamsText());break;
+    case 'more':MORE=!MORE;render();break;
+    case 'noop':break;
+    case 'sendall':openModal('<h3>📤 Tout envoyer dans LINE</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé en un seul message :</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:.5rem;border-radius:.5rem">'+esc(allText())+'</pre><button class="btn" data-a="sendallgo">📤 Envoyer dans LINE</button><button class="btn g sm" data-a="askno">Annuler</button>');break;
+    case 'sendallgo':closeModal();shareText(allText());break;
     case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
     case 'sharec':shareText(rankText());break;
     case 'sun':S.sun=!S.sun;save();render();break;
@@ -1142,6 +1248,7 @@ document.addEventListener('change',function(e){
   if(el.id==='mailauto'){S.mailAuto=el.checked;save();return}
   if(el.id==='price'){var v=Math.max(0,Math.round(+el.value||0));S.price=v;PRICE=v;save();render();toast('Montant : '+v+' THB par joueur');return}
   if(el.id==='balance'){S.balance=el.checked;save();render();return}
+  if(el.id==='autoall'){S.auto=el.checked;AUTOGO=false;save();render();toast(el.checked?'🤖 Je gère tout : activé':'Je gère tout : arrêté');return}
   if(el.id==='onef'){S.oneF=el.checked;save();render();return}
   if(el.getAttribute('data-k2')==='hideIntro'){S.hideIntro=el.checked;save();return}
   if(el.getAttribute('data-ph')){loadPhoto(+el.getAttribute('data-ph'),el.files&&el.files[0]);el.value='';return}
