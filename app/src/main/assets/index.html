@@ -510,7 +510,7 @@ function viewPaper(){
   I.ins.slice().sort(function(a,b){return (a.r==='T'?0:1)-(b.r==='T'?0:1)}).forEach(function(p){
     var v=+S.paper[p.id]||0,opts='<option value="0">N° ?</option>';
     for(var i=1;i<=I.t;i++)opts+='<option value="'+i+'"'+(v===i?' selected':'')+'>'+i+'</option>';
-    h+='<div class="prow" style="grid-template-columns:1fr 5.5rem"><div style="font-weight:700">'+(p.r==='T'?'🎯 ':'')+esc(p.n)+'</div><select data-a2="paper" data-id="'+p.id+'">'+opts+'</select></div>';
+    h+='<div class="prow" style="grid-template-columns:1fr 5.5rem"><div style="font-weight:700">'+(p.r==='T'?'🎯 ':'')+(p.f?'<span style="color:#c2185b">♀ </span>':'')+esc(p.n)+'</div><select data-a2="paper" data-id="'+p.id+'">'+opts+'</select></div>';
   });
   h+='<div class="chips" style="margin-top:.6rem">';
   for(var i=0;i<I.t;i++){var bad=I.cnt[i]>I.cap[i];h+='<span class="chip'+(I.cnt[i]===I.cap[i]?' on':'')+'" style="'+(bad?'border-color:#c62828;color:#c62828':'')+'">'+(i+1)+' : '+I.cnt[i]+'/'+I.cap[i]+(I.tc[i]?' 🎯':'')+'</span>'}
@@ -520,6 +520,9 @@ function viewPaper(){
   var sans=I.noT.filter(function(x){return x>0}),dbl=I.noT.filter(function(x){return x<0}).map(function(x){return -x});
   if(sans.length)h+='<div class="warn">Pas de tireur dans l’équipe '+sans.join(', ')+'.</div>';
   if(dbl.length)h+='<div class="warn">Deux tireurs dans l’équipe '+dbl.join(', ')+'.</div>';
+  if(oneFOn()){var wf=[];I.ins.forEach(function(p){var v=+S.paper[p.id];if(p.f&&v>=1)wf[v]=(wf[v]||0)+1});var two=[];wf.forEach(function(c,k){if(c>1)two.push(k)});
+    if(two.length)h+='<div class="warn">👩 Deux femmes (ou plus) dans l’équipe '+two.join(', ')+'. Changez le numéro d’une d’entre elles, ou décochez « Une seule femme par équipe » à l’étape 3.</div>';
+    else if(I.set===I.n)h+='<div class="good">👩 Une seule femme par équipe : c’est bon.</div>'}
   var ok=I.set===I.n&&!I.over.length&&!I.miss.length;
   h+='<button class="btn" data-a="paperfin"'+(ok?'':' disabled')+'>✔ Valider les équipes</button><button class="btn g sm" data-a="cancelmode">Annuler et choisir une autre façon</button></div>';
   return h;
