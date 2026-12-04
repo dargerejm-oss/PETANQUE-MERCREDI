@@ -78,6 +78,8 @@ textarea{height:6rem}
 .tc{display:grid;grid-template-columns:3rem 1fr 2.6rem;gap:.5rem;align-items:center;padding:.6rem 0;border-bottom:1px solid #dde6e0}
 .tc .tb{background:#00838f;color:#fff;border-radius:.7rem;text-align:center;font-weight:800;font-size:1.4rem;padding:.7rem 0}
 .tc.nt .tb{background:#ef6c00}
+.tc.nw{outline:3px solid #c62828;outline-offset:-2px;border-radius:.6rem}
+.tc.nw .tb{background:#c62828}
 .tc .tl{font-size:1rem;line-height:1.35}
 .tc button{border:0;background:#eef3ef;border-radius:.6rem;font-size:1.1rem;padding:.6rem 0}
 .live .pl{display:grid;grid-template-columns:1fr auto;gap:.5rem;align-items:center;padding:.3rem 0}
@@ -221,7 +223,7 @@ function tplayers(n){return teamList(n).join(' · ')}
 function plain(s){return s.replace(/^🎯\s*/,'')}
 function teamHasT(n){var t=S.teams&&S.teams[n-1];return !!t&&t.some(function(id){var p=byId(id);return p&&p.r==='T'})}
 function caps(n){var t=Math.ceil(n/3),d=3*t-n,c=[];for(var i=0;i<t;i++)c.push(i>=t-d?2:3);return c}
-function toast(m){var e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},2600)}
+function toast(m,d){var e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},d||2600)}
 function vib(ms){try{if(window.JMNative&&JMNative.vibrate)JMNative.vibrate(ms)}catch(e){}}
 function shareText(t){
   try{if(window.JMNative&&JMNative.share){JMNative.share(t);return}}catch(e){}
@@ -264,7 +266,7 @@ function setTeams(teams){S.teams=teams;S.tnotes={};S.scores={};S.undo=[];S.mode=
 function doAutoDraw(){
   var best=null,k;
   for(k=0;k<250;k++){var t=makeTeams(),r=repeats(t),sp=S.balance!==false?spreadOf(t):0,q=r*3+sp*25+multiF(t)*60;if(best===null||q<best.q){best={t:t,r:r,q:q,sp:sp};if(r===0&&sp<0.03&&multiF(t)===0)break}}
-  setTeams(best.t);S.lastRepeat=best.r;S.lastSpread=best.sp;save();render();
+  setTeams(best.t);S.lastRepeat=best.r;S.lastSpread=best.sp;save();render();apresTirage();
 }
 /* ---------- Tirage en direct ---------- */
 function liveInfo(){
@@ -527,6 +529,9 @@ function viewPaper(){
   h+='<button class="btn" data-a="paperfin"'+(ok?'':' disabled')+'>✔ Valider les équipes</button><button class="btn g sm" data-a="cancelmode">Annuler et choisir une autre façon</button></div>';
   return h;
 }
+function equipesDeuxF(){var r=[];(S.teams||[]).forEach(function(t,i){if(nbF(t)>1)r.push(i+1)});return r}
+function alerteF(){if(!oneFOn())return '';var r=equipesDeuxF();return r.length?'<div class="warn" style="font-weight:800;border:2px solid #c62828">⚠️ Deux femmes ensemble dans l’équipe '+r.join(', ')+'. Utilisez « Refaire le tirage » ou modifiez l’équipe (✏️).</div>':''}
+function apresTirage(){if(!oneFOn()||!S.players.some(function(p){return p.f&&p.in}))return;var r=equipesDeuxF();toast(r.length?'⚠️ Deux femmes ensemble dans l’équipe '+r.join(', '):'✅ Aucune équipe avec deux femmes',r.length?8000:3500)}
 function controleEq(){
   var no=[],two=[],nf=[],twof=[],allF=0,tm=S.teams||[];
   tm.forEach(function(t,i){var tn=t.filter(function(id){return byId(id).r==='T'}).length,fn=t.filter(function(id){return byId(id).f}).length;allF+=fn;
@@ -539,13 +544,13 @@ function controleEq(){
     h+=line(!nf.length&&!twof.length,(!nf.length&&!twof.length)?'Une femme dans chaque équipe.':(nf.length?'Pas de femme : équipe'+(nf.length>1?'s':'')+' '+nf.join(', ')+'. ':'')+(twof.length?'Deux femmes ou plus : équipe'+(twof.length>1?'s':'')+' '+twof.join(', ')+'.':''))}
   return h+'</div>'}
 function viewTeamsDone(){
-  var h='<div class="card"><h2>Les '+T()+' équipes</h2>'+discret();
+  var h='<div class="card"><h2>Les '+T()+' équipes</h2>'+discret()+alerteF();
   if(S.lastRepeat===0)h+='<div class="good">Personne n’est avec ses coéquipiers de la semaine passée.</div>';
   var sans=0;
   for(var n=1;n<=T();n++){
     var hasT=teamHasT(n);if(!hasT)sans++;
     if(S.editTeam===n)h+='<div class="tc"><div class="tb">'+n+'</div><input type="text" data-tn="'+n+'" value="'+esc(tplayers(n))+'"><button data-a="editteam" data-n="0">✔</button></div>';
-    else h+='<div class="tc'+(hasT?'':' nt')+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(esc).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
+    else h+='<div class="tc'+(hasT?'':' nt')+(oneFOn()&&nbF(S.teams[n-1]||[])>1?' nw':'')+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(esc).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
   }
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
   h+=controleEq();
@@ -1099,7 +1104,7 @@ document.addEventListener('click',function(e){
     case 'liveall':{var I=liveInfo();var rest=I.ins.filter(function(p){return !S.live.a[p.id]});rest.sort(function(x,y){return (x.r==='T'?0:1)-(y.r==='T'?0:1)});
       var oldM=window.showReveal;window.showReveal=function(){};rest.forEach(function(p){livePick(p.id)});window.showReveal=oldM;render();break}
     case 'livefin':liveFinish();break;
-    case 'paperfin':{var I2=paperInfo(),teams=[],i;for(i=0;i<I2.t;i++)teams.push([]);I2.ins.forEach(function(p){teams[+S.paper[p.id]-1].push(p.id)});setTeams(teams);render();toast('Équipes faites ✔');break}
+    case 'paperfin':{var I2=paperInfo(),teams=[],i;for(i=0;i<I2.t;i++)teams.push([]);I2.ins.forEach(function(p){teams[+S.paper[p.id]-1].push(p.id)});setTeams(teams);render();toast('Équipes faites ✔');setTimeout(apresTirage,1500);break}
     case 'editteam':S.editTeam=+el.getAttribute('data-n');save();render();break;
     case 'redraw':ask('Refaire le tirage <b>efface les équipes et les scores</b>. Continuer ?',function(){S.teams=null;S.mode='';S.scores={};S.tnotes={};save();render()});break;
     case 'startparty':S.party=0;S.step='par';save();render();window.scrollTo(0,0);break;
