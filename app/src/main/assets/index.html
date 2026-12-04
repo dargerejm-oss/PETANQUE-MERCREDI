@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>PÉTANQUE SIMPLIFIÉE</title>
+<title>PÉTANQUE MERCREDI</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{font-size:16px}
@@ -193,7 +193,7 @@ body.sun #mainbar{background:#fff;border-top:3px solid #000}
 </head>
 <body>
 <div id="upd" hidden></div>
-<header><div class="ht">🎯 PÉTANQUE SIMPLIFIÉE</div><div class="hb"><button id="bHelp" aria-label="Aide">?</button><button id="bSun" aria-label="Plein soleil">☀️</button><button id="bBoard" aria-label="Affichage">📺</button></div></header>
+<header><div class="ht">🎯 PÉTANQUE MERCREDI</div><div class="hb"><button id="bHelp" aria-label="Aide">?</button><button id="bSun" aria-label="Plein soleil">☀️</button><button id="bBoard" aria-label="Affichage">📺</button></div></header>
 <nav id="steps"></nav>
 <main id="view"></main>
 <div id="mainbar" hidden></div>
@@ -241,9 +241,9 @@ function vib(ms){try{if(window.JMNative&&JMNative.vibrate)JMNative.vibrate(ms)}c
 function shareText(t){
   try{if(window.JMNative&&JMNative.share){JMNative.share(t);return}}catch(e){}
   if(navigator.share){navigator.share({text:t}).catch(function(){});return}
-  try{navigator.clipboard.writeText(t).then(function(){toast('Texte copié')},function(){fallbackCopy(t)})}catch(e){fallbackCopy(t)}
+  try{navigator.clipboard.writeText(t).then(function(){toast('Texte copié : collez-le dans LINE')},function(){fallbackCopy(t)})}catch(e){fallbackCopy(t)}
 }
-function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Texte copié')}catch(e){toast('Copie impossible')}document.body.removeChild(a)}
+function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Texte copié : collez-le dans LINE')}catch(e){toast('Copie impossible')}document.body.removeChild(a)}
 
 /* ---------- Tirage automatique (évite les mêmes coéquipiers que la semaine passée) ---------- */
 function levelMap(){
@@ -518,7 +518,7 @@ var HELP={
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>• Tapez quelques lettres du nom pour le trouver.<br>• Touchez le bouton orange : il devient vert « PAYÉ ».<br>• En haut, le total encaissé se met à jour.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>• <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>• <b>Papiers ou boules</b> : vous tirez pour de vrai, puis vous saisissez les numéros.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>• Chaque carte est un match, avec son numéro de terrain.<br>• <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>• Quand les 3 parties sont finies, l’appli passe seule au classement.<br>• Une erreur ? Touchez « Annuler le dernier score ».</p>',
-  cla:'<p><b>Cette étape</b> montre le classement.</p><p>• On compare les victoires, puis le goal average (points marqués moins points encaissés).<br>• Ajoutez la photo des équipes gagnantes.<br>• Le bouton violet crée le PDF des résultats.<br>• Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
+  cla:'<p><b>Cette étape</b> montre le classement.</p><p>• On compare les victoires, puis le goal average (points marqués moins points encaissés).<br>• Ajoutez la photo des équipes gagnantes.<br>• Le bouton violet crée le PDF des résultats.<br>• Le bouton vert envoie le classement dans LINE.<br>• Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
   plus:'<p>Ici : historique des mercredis passés, sauvegarde, taille du texte, mode plein soleil et « Nouveau mercredi ».</p>'
 };
 /* ---------- Vues ---------- */
@@ -531,13 +531,8 @@ function viewIns(){
   if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
   if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
   similar().forEach(function(g){h+='<div class="warn">Prénoms proches, vérifiez : '+g.map(esc).join(' / ')+'</div>'});
-<<<<<<< HEAD
-  h+='<button class="btn" data-a="go" data-s="pay"'+(n<18?' disabled':'')+'>Suivant : encaisser →</button></div>';
-  h+='<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
-=======
   h+='<label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label></div>';
   h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
->>>>>>> a62575c (v2.9 : bandeau vert/orange/rouge, gros bouton unique par étape, Tout envoyer dans LINE, Je gère tout)
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
   h+='<div class="card"><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
@@ -572,11 +567,7 @@ function viewPay(){
     '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
-<<<<<<< HEAD
-    '<button class="btn" data-a="go" data-s="eq">Suivant : faire les équipes →</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
-=======
     '<button class="btn o sm" data-a="sharemoney">💰 Récapitulation d’argent (PDF)</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
->>>>>>> a62575c (v2.9 : bandeau vert/orange/rouge, gros bouton unique par étape, Tout envoyer dans LINE, Je gère tout)
   return h;
 }
 function viewEq(){
@@ -706,12 +697,7 @@ function viewRank(){
   var s=stats(),h=where('cla');
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).map(plain).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
-<<<<<<< HEAD
-    photoCard()+'<div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button>';
-  if(s.done===s.total&&s.total)h+='<button class="btn o" data-a="go" data-s="plus">Terminer : préparer le prochain mercredi →</button>';
-=======
     photoCard()+'<button class="btn p" data-a="sharepdf">📄 PDF des résultats → LINE</button><button class="btn b" data-a="shareimg">🖼️ Image du podium → LINE</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores. Le bouton ouvre le partage : choisissez LINE.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button><button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
->>>>>>> a62575c (v2.9 : bandeau vert/orange/rouge, gros bouton unique par étape, Tout envoyer dans LINE, Je gère tout)
   return h;
 }
 function viewPlus(){
@@ -760,7 +746,7 @@ var GUIDE=[
   ['Bienvenue 🎯','<p>Cette appli organise le <b>tournoi de pétanque du mercredi</b> : inscrits, paiements, équipes, scores et classement.</p><p>Tout se fait en <b>5 étapes</b>, dans l’ordre. En haut de chaque écran, un cadre dit où vous en êtes et ce qu’il reste à faire.</p>'],
   ['Étapes 1 et 2','<p><b>1. Inscrits</b> : cochez ceux qui jouent, ajoutez les nouveaux, indiquez 🎯 tireur ou pointeur.</p><p><b>2. Paiement</b> : touchez le bouton orange de ceux qui ont payé '+PRICE+' THB.</p>'],
   ['Étapes 3 et 4','<p><b>3. Équipes</b> : tirage automatique ou papiers.</p><p><b>4. Parties</b> : touchez + à côté de l’équipe qui marque. Quand une partie est finie, l’appli passe seule à la suivante.</p>'],
-  ['Étape 5 et la suite','<p><b>5. Classement</b> : il se calcule tout seul. Il s’affiche en grand.</p><p>À la fin : <b>photo des équipes gagnantes</b> et <b>PDF des résultats</b>.</p><p>Chaque semaine, utilisez <b>Plus → Nouveau mercredi</b>. Les noms sont gardés. Le bouton <b>?</b> en haut explique chaque écran. La présentation se rouvre dans Plus.</p>']
+  ['Étape 5 et la suite','<p><b>5. Classement</b> : il se calcule tout seul. Envoyez-le dans LINE d’un bouton.</p><p>À la fin : <b>photo des équipes gagnantes</b> et <b>PDF des résultats</b>.</p><p>Chaque semaine, utilisez <b>Plus → Nouveau mercredi</b>. Les noms sont gardés. Le bouton <b>?</b> en haut explique chaque écran. La présentation se rouvre dans Plus.</p>']
 ];
 function showGuide(i){
   var g=GUIDE[i];
@@ -811,7 +797,7 @@ function photoCard(){
   return h+'</div></div>';
 }
 function buildPdf(){
-  var s=stats(),h='<h1>🎯 PÉTANQUE SIMPLIFIÉE</h1><div class="sub">'+esc(weekLabel())+' · '+inscrits().length+' joueurs · '+T()+' équipes'+(s.done<s.total?' · <b>résultats provisoires</b>':'')+'</div>';
+  var s=stats(),h='<h1>🎯 PÉTANQUE MERCREDI</h1><div class="sub">'+esc(weekLabel())+' · '+inscrits().length+' joueurs · '+T()+' équipes'+(s.done<s.total?' · <b>résultats provisoires</b>':'')+'</div>';
   for(var r=1;r<=3;r++){var t=s.arr[r-1];if(!t)continue;
     h+='<div class="pod">'+(S.photos[r]?'<img src="'+S.photos[r]+'">':'<div class="nophoto">pas de photo</div>')+
       '<div class="tx"><h2>'+(r===1?'🥇 1re place':r===2?'🥈 2e place':'🥉 3e place')+' — Équipe '+t.n+'</h2><div class="pl">'+teamList(t.n).map(function(x){return esc(plain(x))}).join(', ')+'</div>'+
@@ -852,7 +838,7 @@ function newPage(title,sub){
 }
 async function makePages(){
   var st=stats(),sub=weekLabel()+' · '+inscrits().length+' joueurs · '+T()+' équipes'+(st.done<st.total?' · résultats provisoires':'');
-  var P1=newPage('PÉTANQUE SIMPLIFIÉE – Les gagnants',sub),c=P1.c,cols=['#c9a227','#8d99a3','#b06a3b'],lab=['1re place','2e place','3e place'];
+  var P1=newPage('PÉTANQUE MERCREDI – Les gagnants',sub),c=P1.c,cols=['#c9a227','#8d99a3','#b06a3b'],lab=['1re place','2e place','3e place'];
   for(var r=1;r<=3;r++){
     var t=st.arr[r-1];if(!t)continue;var y=180+(r-1)*500;
     c.strokeStyle='#14532d';c.lineWidth=5;rrect(c,40,y,PW-80,470,28);c.stroke();
@@ -1063,7 +1049,7 @@ function lineCard(){
     var ok=false;try{ok=JMNative.lineAllowed()}catch(e){}
     var cnt=0;try{cnt=readLine().length}catch(e){}
     h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+' du lundi 6 h au mardi 19 h.</div>':
-      '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE SIMPLIFIÉE</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
+      '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
     h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+
       '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>';
     h+='<div class="chips"><button class="chip'+(S.lineAll?' on':'')+'" data-a="lineall">Tous les messages reçus</button><button class="chip" data-a="lineclear">Vider la mémoire</button></div>';
@@ -1140,19 +1126,19 @@ function addLate(id){
 /* ---------- Rappel du mercredi (alarme) ---------- */
 var DAYN={1:'dimanche',2:'lundi',3:'mardi',4:'mercredi',5:'jeudi',6:'vendredi',7:'samedi'};
 function alarmCard(){
-  if(!(window.JMNative&&JMNative.alarmGet))return '<div class="card"><h2>⏰ Rappel du mercredi</h2><p class="note" style="margin-top:0">Disponible dans l’appli installée sur le téléphone : une alarme chaque mercredi à 6 h, qui ouvre l’appli.</p></div>';
+  if(!(window.JMNative&&JMNative.alarmGet))return '<div class="card"><h2>⏰ Rappel des inscriptions</h2><p class="note" style="margin-top:0">Disponible dans l’appli installée sur le téléphone : une alarme chaque mercredi à 6 h, qui ouvre l’appli et récupère les inscriptions LINE toute seule.</p></div>';
   var a=(JMNative.alarmGet()||'0|4|6|0').split('|'),on=a[0]==='1',dow=+a[1],hh=+a[2],mm=+a[3];
-  return '<div class="card"><h2>⏰ Rappel du mercredi</h2><p>Une alarme sonne, <b>ouvre l’appli</b> pour préparer la liste des joueurs</b> toute seule.</p>'+
+  return '<div class="card"><h2>⏰ Rappel des inscriptions</h2><p>Une alarme sonne, <b>ouvre l’appli</b> et <b>récupère les inscriptions LINE</b> toute seule.</p>'+
     '<label class="hide-intro"><input type="checkbox" id="alon"'+(on?' checked':'')+'><span><b>Activer le rappel chaque semaine</b></span></label>'+
     '<div class="row2"><select id="aldow">'+[2,3,4,5,6,7,1].map(function(d){return '<option value="'+d+'"'+(dow===d?' selected':'')+'>'+DAYN[d]+'</option>'}).join('')+'</select><input type="text" id="alhm" value="'+p2(hh)+':'+p2(mm)+'" inputmode="numeric" style="text-align:center"></div>'+
-    '<p class="note">Par défaut : mercredi 06:00.</p></div>';
+    '<p class="note">Par défaut : mercredi 06:00. Il faut avoir autorisé l’accès aux notifications LINE (étape 1).</p></div>';
 }
 function alarmSave(){
   var on=$('alon').checked,dow=+$('aldow').value,hm=($('alhm').value||'06:00').split(/[:hH]/),h=Math.min(23,Math.max(0,+hm[0]||0)),m=Math.min(59,Math.max(0,+hm[1]||0));
   try{JMNative.alarmSet(on,dow,h,m)}catch(e){}
   toast(on?'Rappel réglé : '+DAYN[dow]+' '+p2(h)+':'+p2(m):'Rappel désactivé');
 }
-window.__jmAutoFetch=function(){go('ins');toast('Rappel : préparez la liste des joueurs')};
+window.__jmAutoFetch=function(){go('ins');setTimeout(function(){try{lineFetch()}catch(e){}toast('Rappel : inscriptions récupérées')},900)};
 /* ---------- Sauvegarde par mail ---------- */
 async function mailBackup(){
   toast('Préparation du mail…');
