@@ -1346,7 +1346,12 @@ function cropPhoto(pid,f){var r=new FileReader();r.onload=function(){var im=new 
   z.addEventListener('input',function(){var c=CR,nz=+z.value,cx=(CC/2-c.ox)/c.sc,cy=(CC/2-c.oy)/c.sc;c.z=nz;c.sc=c.s0*nz;c.ox=CC/2-cx*c.sc;c.oy=CC/2-cy*c.sc;applyCrop()});
  };im.src=r.result};r.readAsDataURL(f)}
 function applyCrop(){var c=CR,w=c.im.width,h=c.im.height;c.ox=Math.min(0,Math.max(CC-w*c.sc,c.ox));c.oy=Math.min(0,Math.max(CC-h*c.sc,c.oy));var i=document.getElementById('cimg');if(!i)return;i.style.width=(w*c.sc)+'px';i.style.height=(h*c.sc)+'px';i.style.left=c.ox+'px';i.style.top=c.oy+'px'}
-function cropOk(){var c=CR,cv=document.createElement('canvas');cv.width=cv.height=80;cv.getContext('2d').drawImage(c.im,-c.ox/c.sc,-c.oy/c.sc,CC/c.sc,CC/c.sc,0,0,80,80);AVM[c.pid]=cv.toDataURL('image/jpeg',0.8);AVH[c.pid]=1;saveAVH();try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){toast('Photo trop lourde')}closeModal();render();toast('Photo enregistrée')}
+function cropOk(){var c=CR,ok=0,done=0,steps=[[300,0.85],[200,0.75],[100,0.7]];
+  for(var i=0;i<steps.length&&!ok;i++){var s=steps[i][0],cv=document.createElement('canvas');cv.width=cv.height=s;cv.getContext('2d').drawImage(c.im,-c.ox/c.sc,-c.oy/c.sc,CC/c.sc,CC/c.sc,0,0,s,s);
+    var old=AVM[c.pid];AVM[c.pid]=cv.toDataURL('image/jpeg',steps[i][1]);
+    try{localStorage.setItem(AVK,JSON.stringify(AVM));ok=1;done=s}catch(e){if(old)AVM[c.pid]=old;else delete AVM[c.pid]}}
+  if(!ok){toast('Mémoire pleine : photo non gardée');return}
+  AVH[c.pid]=1;saveAVH();closeModal();render();toast(done<300?'Photo enregistrée en qualité réduite ('+done+' px)':'Photo enregistrée')}
 function pickPhoto(pid,cam){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(cam)inp.setAttribute('capture','environment');inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;cropPhoto(pid,f)};inp.click()}
 function delPhoto(pid){delete AVM[pid];delete AVH[pid];saveAVH();try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}closeModal();render();toast('Photo supprimée')}
 function openPhoto(pid){var u=AVM[pid],p=S.players.filter(function(x){return x.id===pid})[0];
