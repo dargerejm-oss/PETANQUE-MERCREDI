@@ -591,6 +591,7 @@ function viewIns(){
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
   h+='<div class="card"><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
+    '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
     '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span>♀</span><span>Inscr.</span><span></span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':true});
   if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
@@ -1248,6 +1249,9 @@ document.addEventListener('click',function(e){
     case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
     case 'undo':undoScore();break;
     case 'filter':S.filter=el.getAttribute('data-f');save();render();break;
+    case 'allin':{var v=el.getAttribute('data-v')==='1',ff=S.filter||'in';
+      S.players.forEach(function(p){if(ff==='tir'?p.r==='T':true)p.in=v});
+      save();render();toast(v?'Tous les joueurs de la liste sont inscrits':'Tous les joueurs de la liste sont désinscrits');break}
     case 'pf':S.payFilter=el.getAttribute('data-f');save();render();break;
     case 'pay':{var p=byId(id);p.p=!p.p;save();$('paylist').innerHTML=payList();$('paystats').innerHTML=payStats();var w=document.querySelector('.where');if(w)w.outerHTML=where('pay');$('steps').querySelector('.s1').classList.toggle('ok',stepDone('pay'));break}
     case 'del':{var q=byId(id);ask('Supprimer <b>'+esc(q.n)+'</b> de la liste ?',function(){S.players=S.players.filter(function(x){return x.id!==id});save();render()});break}
