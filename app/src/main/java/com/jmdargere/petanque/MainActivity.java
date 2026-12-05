@@ -131,9 +131,15 @@ public class MainActivity extends Activity {
                 try {
                     Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
                     pick.addCategory(Intent.CATEGORY_OPENABLE);
-                    pick.setType("image/*");
-                    Intent ch = Intent.createChooser(pick, "Photo des equipes");
+                    String[] acc = params == null ? null : params.getAcceptTypes();
+                    boolean isImg = acc == null || acc.length == 0 || acc[0] == null
+                            || acc[0].isEmpty() || acc[0].startsWith("image");
+                    pick.setType(isImg ? "image/*" : "*/*");
+                    Intent ch = Intent.createChooser(pick, isImg ? "Photo des equipes" : "Fichier");
                     try {
+                        if (!isImg) {
+                            throw new Exception("pas de camera");
+                        }
                         java.io.File f = new java.io.File(getCacheDir(), "photos");
                         f.mkdirs();
                         f = new java.io.File(f, "cam_" + System.currentTimeMillis() + ".jpg");

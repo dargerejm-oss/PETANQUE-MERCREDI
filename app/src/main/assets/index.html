@@ -510,6 +510,42 @@ function syncAvatars(force){
   return c;
 }
 function avHtml(p){var u=AVM[p.id];return u?'<img class="av" src="'+u+'" alt="">':'<span class="av ph">'+esc((p.n||'?').charAt(0).toUpperCase())+'</span>'}
+/* ---------- Annexe : membres du groupe LINE (liste à part, avec photos) ---------- */
+var ANK='petanque-annex',ANX=[];
+try{ANX=JSON.parse(localStorage.getItem(ANK)||'[]')}catch(e){ANX=[]}
+function importAnnex(file){
+  if(!file)return;var fr=new FileReader();
+  fr.onload=function(){try{
+    var o=JSON.parse(fr.result),L=o.membres||[];if(!L.length)throw 0;
+    ANX=L.map(function(x){return {n:String(x.n||'').trim(),a:x.a||''}}).filter(function(x){return x.n});
+    try{localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : liste non gardée');return}
+    var m=o.liens||{},c=0;
+    S.players.forEach(function(p){var f=null;
+      if(m[p.n])f=ANX.filter(function(x){return x.n===m[p.n]&&x.a})[0];
+      else{var mm=ANX.filter(function(x){return x.a&&nrm(x.n)===nrm(p.n)});if(mm.length===1)f=mm[0]}
+      if(f){AVM[p.id]=f.a;c++}});
+    try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}
+    save();render();toast(ANX.length+' membres importés · '+c+' photo(s) associée(s) aux joueurs',5000);
+  }catch(e){toast('Fichier illisible')}};
+  fr.readAsText(file);
+}
+function anxList(){
+  var q=nrm(S.anxq||''),h='',n=0,tot=0;
+  ANX.forEach(function(x,i){
+    if(q&&nrm(x.n).indexOf(q)<0)return;tot++;if(n>=80)return;n++;
+    var ex=S.players.filter(function(p){return nrm(p.n)===nrm(x.n)})[0],on=ex&&ex.in;
+    h+='<div class="pay"><div class="nm">'+(x.a?'<img class="av" src="'+x.a+'" alt="">':'<span class="av ph">'+esc(x.n.charAt(0).toUpperCase())+'</span>')+esc(x.n)+(ex?'<small>'+(on?'inscrit cette semaine':'dans votre liste de joueurs')+'</small>':'')+'</div>'+
+      '<button class="pb '+(on?'yes':'no')+'" data-a="anxadd" data-i="'+i+'">'+(on?'✔ Inscrit':ex?'➕ Inscrire':'➕ Ajouter')+'</button></div>';
+  });
+  if(!n)h='<p class="note">Personne ne correspond.</p>';
+  else if(tot>n)h+='<p class="note">'+n+' affichés sur '+tot+' : tapez un nom pour affiner.</p>';
+  return h;
+}
+function viewAnnex(){
+  var h='<div class="card"><h2>📇 Annexe : membres du groupe</h2><p class="note" style="margin-top:0">'+ANX.length+' membres. Touchez ➕ pour en faire un joueur de cette semaine.</p>';
+  if(!ANX.length)return h+'<div class="warn">Aucune liste importée. Allez dans « Plus », puis « Importer les membres ».</div><button class="btn g" data-a="go" data-s="plus">← Retour</button></div>';
+  return h+'<input id="anxq" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.anxq||'')+'"><div id="anxlist">'+anxList()+'</div><button class="btn g sm" data-a="go" data-s="plus">← Retour</button></div>';
+}
 /* ---------- Bandeau « Où j'en suis » ---------- */
 function where(step){
   var ins=inscrits(),n=ins.length,paid=ins.filter(function(p){return p.p}).length,st=T()?stats():null;
@@ -719,6 +755,7 @@ function viewRank(){
 function viewPlus(){
   var h='<div class="card"><h2>Réglages</h2><div class="row2"><button class="btn b sm" data-a="sun">'+(S.sun?'☀️ Plein soleil : OUI':'☀️ Plein soleil : non')+'</button><button class="btn g sm" data-a="board">📺 Affichage grand écran</button></div>'+
     '<p class="note">Taille du texte :</p><div class="row2" style="grid-template-columns:repeat(3,1fr)">'+['Normal','Grand','Très grand'].map(function(x,i){return '<button class="chip'+(S.fs===i?' on':'')+'" data-a="fs" data-i="'+i+'">'+x+'</button>'}).join('')+'</div></div>';
+  h+='<div class="card"><h2>📇 Annexe : membres du groupe</h2><p class="note" style="margin-top:0">'+(ANX.length?ANX.length+' membres avec leur photo.':'Liste à part des membres du groupe LINE, avec leurs photos.')+'</p><button class="btn b sm" data-a="go" data-s="annex">Ouvrir l’annexe</button><input type="file" accept=".json,application/json" id="anxfile" style="display:none"><button class="btn g sm" data-a="anxpick">Importer les membres (fichier)</button></div>';
   h+=alarmCard()+'<div class="card"><h2>📅 Nouveau mercredi</h2><p>Garde tous les noms. Remet à zéro les inscriptions, paiements, équipes et scores. Le résultat de ce mercredi est gardé dans l’historique.</p><button class="btn o" data-a="newweek">Préparer le prochain mercredi</button></div>';
   var ss=seasonStats(),bp=bestPlayers();
   h+='<div class="card"><h2>📊 Statistiques de la saison</h2>';
@@ -782,7 +819,7 @@ function render(){
   document.documentElement.className=S.fs?'fs'+S.fs:'';
   document.body.className=S.sun?'sun':'';
   $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('');
-  var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():viewPlus();
+  var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():S.step==='annex'?viewAnnex():viewPlus();
   if(LASTSTEP!==S.step){MORE=false;LASTSTEP=S.step}
   var mb=mainBarHtml();$('mainbar').innerHTML=mb;$('mainbar').hidden=!mb;
   $('view').innerHTML=bandHtml()+v+'<div class="cred">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
@@ -1229,6 +1266,11 @@ document.addEventListener('click',function(e){
     case 'startparty':S.party=0;S.step='par';save();render();window.scrollTo(0,0);break;
     case 'shareq':shareText(teamsText());break;
     case 'more':MORE=!MORE;render();break;
+    case 'anxpick':$('anxfile').click();break;
+    case 'anxadd':{var ax=ANX[+el.getAttribute('data-i')];if(!ax)break;var ep=S.players.filter(function(p){return nrm(p.n)===nrm(ax.n)})[0];
+      if(ep){ep.in=true}else{ep={id:S.nextId++,n:ax.n,r:'',in:true,p:false};S.players.push(ep)}
+      if(ax.a){AVM[ep.id]=ax.a;try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}}
+      save();$('anxlist').innerHTML=anxList();toast(ax.n+' ajouté aux inscrits');break}
     case 'noop':break;
     case 'sendall':openModal('<h3>📤 Tout envoyer dans LINE</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé en un seul message :</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:.5rem;border-radius:.5rem">'+esc(allText())+'</pre><button class="btn" data-a="sendallgo">📤 Envoyer dans LINE</button><button class="btn g sm" data-a="askno">Annuler</button>');break;
     case 'sendallgo':closeModal();shareText(allText());break;
@@ -1265,6 +1307,7 @@ document.addEventListener('change',function(e){
   if(el.id==='mailauto'){S.mailAuto=el.checked;save();return}
   if(el.id==='price'){var v=Math.max(0,Math.round(+el.value||0));S.price=v;PRICE=v;save();render();toast('Montant : '+v+' THB par joueur');return}
   if(el.id==='balance'){S.balance=el.checked;save();render();return}
+  if(el.id==='anxfile'){importAnnex(el.files&&el.files[0]);el.value='';return}
   if(el.id==='autoall'){S.auto=el.checked;AUTOGO=false;save();render();toast(el.checked?'🤖 Je gère tout : activé':'Je gère tout : arrêté');return}
   if(el.id==='onef'){S.oneF=el.checked;save();render();return}
   if(el.getAttribute('data-k2')==='hideIntro'){S.hideIntro=el.checked;save();return}
@@ -1274,7 +1317,7 @@ document.addEventListener('change',function(e){
   if(el.getAttribute('data-a2')==='paper'){S.paper[el.getAttribute('data-id')]=+el.value;save();render();return}
   if(el.getAttribute('data-tn')){S.tnotes[el.getAttribute('data-tn')]=el.value;save()}
 });
-document.addEventListener('input',function(e){if(e.target.id==='search'){S.search=e.target.value;$('paylist').innerHTML=payList()}});
+document.addEventListener('input',function(e){if(e.target.id==='anxq'){S.anxq=e.target.value;$('anxlist').innerHTML=anxList();return}if(e.target.id==='search'){S.search=e.target.value;$('paylist').innerHTML=payList()}});
 $('bHelp').onclick=function(){openModal('<h3>Aide</h3>'+(HELP[S.step]||'')+'<button class="btn g" data-a="askno">Fermer</button>')};
 $('bSun').onclick=function(){S.sun=!S.sun;save();render()};
 $('bBoard').onclick=openBoard;
@@ -1282,6 +1325,7 @@ $('modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!docum
 window.__jmBack=function(){
   if(!$('modal').hidden){closeModal();return 1}
   if(!$('board').hidden){$('board').hidden=true;return 1}
+  if(S.step==='annex'){go('plus');return 1}
   if(S.step==='plus'){go('ins');return 1}
   return 0;
 };
