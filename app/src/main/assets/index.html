@@ -1453,6 +1453,8 @@ function pickPhoto(pid,cam){var inp=document.createElement('input');inp.type='fi
 function dropPhotos(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH();try{localStorage.setItem(AVK,JSON.stringify(AVM));localStorage.setItem(AVSK,JSON.stringify(AVS))}catch(e){}}
 // Garde aussi la photo dans l'annexe, classée par nom, pour la réimporter plus tard
 function annexPut(pid,u){var pl=byId(pid);if(!pl||!u)return;var i=ANX.findIndex(function(x){return x.n===pl.n});if(i>=0)ANX[i].a=u;else ANX.push({n:pl.n,a:u});try{localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : photo non gardée dans l’annexe')}}
+// Ajoute une personne de la liste à l'annexe (avec sa photo si elle en a une)
+function annexAdd(pid){var pl=byId(pid);if(!pl)return;if(ANX.findIndex(function(x){return x.n===pl.n})>=0){toast('Déjà dans l’annexe');return}ANX.push({n:pl.n,a:AVM[pid]||''});try{localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){ANX.pop();toast('Mémoire pleine : non ajouté');return}toast(pl.n+' ajouté à l’annexe');openPhoto(pid)}
 function delPhoto(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH();try{localStorage.setItem(AVSK,JSON.stringify(AVS))}catch(e){}try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}closeModal();render();toast('Photo supprimée')}
 function openPhoto(pid){var u=AVM[pid],p=S.players.filter(function(x){return x.id===pid})[0];
   openModal((u?'<img src="'+u+'" alt="" style="'+BIGIMG+'">':'<p class="note" style="text-align:center">Pas encore de photo</p>')+
@@ -1460,6 +1462,7 @@ function openPhoto(pid){var u=AVM[pid],p=S.players.filter(function(x){return x.i
   '<button class="btn g" onclick="pickPhoto('+pid+',true)">📷 Prendre une photo</button>'+
   '<button class="btn g" onclick="pickPhoto('+pid+',false)">🖼 Choisir dans la galerie</button>'+
   (u?'<button class="btn g" onclick="delPhoto('+pid+')">Supprimer la photo</button>':'')+
+  (p&&ANX.findIndex(function(x){return x.n===p.n})<0?'<button class="btn b" onclick="annexAdd('+pid+')">➕ Ajouter à l’annexe des membres</button>':'')+
   '<button class="btn g sm" onclick="closeModal()">Fermer</button>')}
 function openZoom(u){var was=!$('modal').hidden,prev=$('mbox').innerHTML;openModal('<img src="'+u+'" alt="" style="'+BIGIMG+'"><button class="btn g sm" onclick="zoomBack()">Fermer</button>');ZSTACK=was?prev:null}
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('av'))return;e.stopPropagation();e.preventDefault();var pid=t.getAttribute('data-pid');if(pid!==null)openPhoto(+pid);else if(t.getAttribute('src'))openZoom(t.getAttribute('src'))},true);
