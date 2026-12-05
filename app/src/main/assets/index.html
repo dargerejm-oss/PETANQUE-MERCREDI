@@ -1322,6 +1322,8 @@ $('bHelp').onclick=function(){openModal('<h3>Aide</h3>'+(HELP[S.step]||'')+'<but
 $('bSun').onclick=function(){S.sun=!S.sun;save();render()};
 $('bBoard').onclick=openBoard;
 $('modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!document.querySelector('#mbox [data-a=revok]'))closeModal()});
+// Tap on a small player photo: show it enlarged
+document.addEventListener('click',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')&&t.getAttribute('src')){e.stopPropagation();e.preventDefault();openModal('<img src="'+t.getAttribute('src')+'" alt="" style="display:block;margin:0 auto;width:min(80vw,320px);height:min(80vw,320px);object-fit:cover;border-radius:50%"><p class="note" style="text-align:center">Photo agrandie</p><button class="btn g sm" onclick="closeModal()">Fermer</button>')}},true);
 window.__jmBack=function(){
   if(!$('modal').hidden){closeModal();return 1}
   if(!$('board').hidden){$('board').hidden=true;return 1}
