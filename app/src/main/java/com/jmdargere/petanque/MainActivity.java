@@ -390,7 +390,36 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void lineClear() {
-            getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("q", "[]").apply();
+            getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("q", "[]").putString("av", "{}").apply();
+        }
+
+        /* photos LINE des joueurs : {nom: "data:image/jpeg;base64,..."} ; on ignore une photo
+           vue chez 3 noms differents ou plus (c'est alors la photo du groupe, pas d'une personne) */
+        @JavascriptInterface
+        public String lineAvatars() {
+            try {
+                org.json.JSONObject av = new org.json.JSONObject(
+                        getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).getString("av", "{}"));
+                java.util.HashMap<String, Integer> cnt = new java.util.HashMap<>();
+                java.util.Iterator<String> it = av.keys();
+                while (it.hasNext()) {
+                    String h = av.getJSONObject(it.next()).optString("h");
+                    Integer n = cnt.get(h);
+                    cnt.put(h, n == null ? 1 : n + 1);
+                }
+                org.json.JSONObject out = new org.json.JSONObject();
+                it = av.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    org.json.JSONObject o = av.getJSONObject(k);
+                    if (cnt.get(o.optString("h")) < 3) {
+                        out.put(k, "data:image/jpeg;base64," + o.optString("b"));
+                    }
+                }
+                return out.toString();
+            } catch (Exception e) {
+                return "{}";
+            }
         }
 
         @JavascriptInterface

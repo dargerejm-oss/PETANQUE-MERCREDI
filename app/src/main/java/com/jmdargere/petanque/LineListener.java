@@ -3,14 +3,24 @@ package com.jmdargere.petanque;
 import android.app.Notification;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Parcelable;
+import android.util.Base64;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.text.Normalizer;
+import java.util.Arrays;
 
 /**
  * Lit les notifications de LINE, mais NE GARDE QUE celles du groupe petanque
@@ -52,6 +62,10 @@ public class LineListener extends NotificationListenerService {
             if (!grp.isEmpty() && !all.contains(grp)) {
                 return; // autre conversation : on ignore et on ne garde rien
             }
+            try {
+                saveAvatars(sbn, e, tx, sp);
+            } catch (Throwable ignored) {
+            }
             JSONArray q = new JSONArray(sp.getString("q", "[]"));
             long now = System.currentTimeMillis();
             if (q.length() > 0) {
@@ -72,6 +86,98 @@ public class LineListener extends NotificationListenerService {
             }
             sp.edit().putString("q", out.toString()).apply();
         } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * Garde la petite photo LINE de chaque personne qui ecrit dans le groupe
+     * (photo de la notification). Tout reste sur le telephone.
+     */
+    private void saveAvatars(StatusBarNotification sbn, Bundle e, String tx, SharedPreferences sp) throws Exception {
+        JSONObject av = new JSONObject(sp.getString("av", "{}"));
+        boolean changed = false;
+        boolean done = false;
+        if (Build.VERSION.SDK_INT >= 28) {
+            Parcelable[] ms = e.getParcelableArray("android.messages");
+            if (ms != null) {
+                for (Parcelable m : ms) {
+                    if (!(m instanceof Bundle)) {
+                        continue;
+                    }
+                    Bundle b = (Bundle) m;
+                    Parcelable pp = b.getParcelable("sender_person");
+                    CharSequence nm = b.getCharSequence("sender");
+                    if (pp instanceof android.app.Person) {
+                        android.app.Person per = (android.app.Person) pp;
+                        if (nm == null) {
+                            nm = per.getName();
+                        }
+                        Icon ic = per.getIcon();
+                        if (ic != null && nm != null && putAvatar(av, nm.toString(), ic)) {
+                            changed = true;
+                            done = true;
+                        }
+                    }
+                }
+            }
+        }
+        if (!done) {
+            Icon big = sbn.getNotification().getLargeIcon();
+            int i = tx.indexOf(": ");
+            if (big != null && i > 0 && i < 40) {
+                if (putAvatar(av, tx.substring(0, i), big)) {
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            while (av.length() > 150) {
+                String oldest = null;
+                long ot = Long.MAX_VALUE;
+                java.util.Iterator<String> it = av.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    long t = av.getJSONObject(k).optLong("t");
+                    if (t < ot) {
+                        ot = t;
+                        oldest = k;
+                    }
+                }
+                if (oldest == null) {
+                    break;
+                }
+                av.remove(oldest);
+            }
+            sp.edit().putString("av", av.toString()).apply();
+        }
+    }
+
+    private boolean putAvatar(JSONObject av, String name, Icon ic) {
+        try {
+            name = name.trim();
+            if (name.isEmpty()) {
+                return false;
+            }
+            Drawable d = ic.loadDrawable(this);
+            if (d == null) {
+                return false;
+            }
+            Bitmap bm = Bitmap.createBitmap(80, 80, Bitmap.Config.ARGB_8888);
+            Canvas c = new Canvas(bm);
+            c.drawColor(Color.WHITE);
+            d.setBounds(0, 0, 80, 80);
+            d.draw(c);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            bm.compress(Bitmap.CompressFormat.JPEG, 78, bo);
+            byte[] by = bo.toByteArray();
+            JSONObject o = new JSONObject();
+            o.put("h", Arrays.hashCode(by));
+            o.put("b", Base64.encodeToString(by, Base64.NO_WRAP));
+            o.put("t", System.currentTimeMillis());
+            av.put(name, o);
+            return true;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
