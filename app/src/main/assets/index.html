@@ -501,15 +501,18 @@ function autoStep(){
 /* ---------- Photos LINE des joueurs (vues dans les notifications) ---------- */
 var AVK='petanque-av',AVM={},AVT=0;
 try{AVM=JSON.parse(localStorage.getItem(AVK)||'{}')}catch(e){AVM={}}
+var AVHK='petanque-avhand',AVH={};
+try{AVH=JSON.parse(localStorage.getItem(AVHK)||'{}')}catch(e){AVH={}}
+function saveAVH(){try{localStorage.setItem(AVHK,JSON.stringify(AVH))}catch(e){}}
 function syncAvatars(force){
   var now=Date.now();if(!force&&now-AVT<8000)return 0;AVT=now;
   if(!(window.JMNative&&JMNative.lineAvatars))return 0;
   var A={};try{A=JSON.parse(JMNative.lineAvatars())}catch(e){return 0}
-  var c=0;Object.keys(A).forEach(function(nm){var m=matchPlayers(nm);if(m.length===1&&AVM[m[0].id]!==A[nm]){AVM[m[0].id]=A[nm];c++}});
+  var c=0;Object.keys(A).forEach(function(nm){var m=matchPlayers(nm);if(m.length===1&&!AVH[m[0].id]&&AVM[m[0].id]!==A[nm]){AVM[m[0].id]=A[nm];c++}});
   if(c){try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}}
   return c;
 }
-function avHtml(p){var u=AVM[p.id];return u?'<img class="av" src="'+u+'" alt="">':'<span class="av ph">'+esc((p.n||'?').charAt(0).toUpperCase())+'</span>'}
+function avHtml(p){var u=AVM[p.id];return u?'<img class="av" data-pid="'+p.id+'" src="'+u+'" alt="">':'<span class="av ph" data-pid="'+p.id+'">'+esc((p.n||'?').charAt(0).toUpperCase())+'</span>'}
 /* ---------- Annexe : membres du groupe LINE (liste à part, avec photos) ---------- */
 var ANK='petanque-annex',ANX=[];
 try{ANX=JSON.parse(localStorage.getItem(ANK)||'[]')}catch(e){ANX=[]}
@@ -523,7 +526,7 @@ function importAnnex(file){
     S.players.forEach(function(p){var f=null;
       if(m[p.n])f=ANX.filter(function(x){return x.n===m[p.n]&&x.a})[0];
       else{var mm=ANX.filter(function(x){return x.a&&nrm(x.n)===nrm(p.n)});if(mm.length===1)f=mm[0]}
-      if(f){AVM[p.id]=f.a;c++}});
+      if(f&&!AVH[p.id]){AVM[p.id]=f.a;c++}});
     try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}
     save();render();toast(ANX.length+' membres importés · '+c+' photo(s) associée(s) aux joueurs',5000);
   }catch(e){toast('Fichier illisible')}};
@@ -1269,7 +1272,7 @@ document.addEventListener('click',function(e){
     case 'anxpick':$('anxfile').click();break;
     case 'anxadd':{var ax=ANX[+el.getAttribute('data-i')];if(!ax)break;var ep=S.players.filter(function(p){return nrm(p.n)===nrm(ax.n)})[0];
       if(ep){ep.in=true}else{ep={id:S.nextId++,n:ax.n,r:'',in:true,p:false};S.players.push(ep)}
-      if(ax.a){AVM[ep.id]=ax.a;try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}}
+      if(ax.a&&!AVH[ep.id]){AVM[ep.id]=ax.a;try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}}
       save();$('anxlist').innerHTML=anxList();toast(ax.n+' ajouté aux inscrits');break}
     case 'noop':break;
     case 'sendall':openModal('<h3>📤 Tout envoyer dans LINE</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé en un seul message :</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:.5rem;border-radius:.5rem">'+esc(allText())+'</pre><button class="btn" data-a="sendallgo">📤 Envoyer dans LINE</button><button class="btn g sm" data-a="askno">Annuler</button>');break;
@@ -1322,8 +1325,35 @@ $('bHelp').onclick=function(){openModal('<h3>Aide</h3>'+(HELP[S.step]||'')+'<but
 $('bSun').onclick=function(){S.sun=!S.sun;save();render()};
 $('bBoard').onclick=openBoard;
 $('modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!document.querySelector('#mbox [data-a=revok]'))closeModal()});
-// Tap on a small player photo: show it enlarged
-document.addEventListener('click',function(e){var t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')&&t.getAttribute('src')){e.stopPropagation();e.preventDefault();openModal('<img src="'+t.getAttribute('src')+'" alt="" style="display:block;margin:0 auto;width:min(80vw,320px);height:min(80vw,320px);object-fit:cover;border-radius:50%"><p class="note" style="text-align:center">Photo agrandie</p><button class="btn g sm" onclick="closeModal()">Fermer</button>')}},true);
+// Photo d'un joueur : agrandir, prendre ou choisir une photo, supprimer
+var BIGIMG='display:block;margin:0 auto;width:min(80vw,320px);height:min(80vw,320px);object-fit:cover;border-radius:50%';
+// Écran de recadrage : le visage se met dans le rond, puis on valide
+var CR={},CC=260;
+function cropPhoto(pid,f){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s0=Math.max(CC/im.width,CC/im.height);CR={pid:pid,im:im,s0:s0,z:1,sc:s0,ox:(CC-im.width*s0)/2,oy:(CC-im.height*s0)/2};
+  openModal('<p class="note" style="text-align:center">Glissez la photo avec le doigt pour mettre le visage dans le rond, puis réglez la taille.</p>'+
+  '<div id="crop" style="position:relative;width:'+CC+'px;height:'+CC+'px;margin:0 auto;overflow:hidden;background:#222;touch-action:none;border-radius:8px"><img id="cimg" src="'+r.result+'" alt="" draggable="false" style="position:absolute;left:0;top:0;user-select:none;pointer-events:none"><div style="position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55);pointer-events:none"></div></div>'+
+  '<label style="display:block;text-align:center;font-weight:700;margin:.6rem 0">Taille <input id="cz" type="range" min="1" max="3" step="0.01" value="1" style="width:70%"></label>'+
+  '<button class="btn" onclick="cropOk()">✔ Valider le cadrage</button><button class="btn g sm" onclick="closeModal()">Annuler</button>');
+  var box=document.getElementById('crop'),z=document.getElementById('cz'),drag=null;applyCrop();
+  box.addEventListener('pointerdown',function(e){drag={x:e.clientX-CR.ox,y:e.clientY-CR.oy};box.setPointerCapture(e.pointerId)});
+  box.addEventListener('pointermove',function(e){if(!drag)return;CR.ox=e.clientX-drag.x;CR.oy=e.clientY-drag.y;applyCrop()});
+  box.addEventListener('pointerup',function(){drag=null});
+  box.addEventListener('pointercancel',function(){drag=null});
+  z.addEventListener('input',function(){var c=CR,nz=+z.value,cx=(CC/2-c.ox)/c.sc,cy=(CC/2-c.oy)/c.sc;c.z=nz;c.sc=c.s0*nz;c.ox=CC/2-cx*c.sc;c.oy=CC/2-cy*c.sc;applyCrop()});
+ };im.src=r.result};r.readAsDataURL(f)}
+function applyCrop(){var c=CR,w=c.im.width,h=c.im.height;c.ox=Math.min(0,Math.max(CC-w*c.sc,c.ox));c.oy=Math.min(0,Math.max(CC-h*c.sc,c.oy));var i=document.getElementById('cimg');if(!i)return;i.style.width=(w*c.sc)+'px';i.style.height=(h*c.sc)+'px';i.style.left=c.ox+'px';i.style.top=c.oy+'px'}
+function cropOk(){var c=CR,cv=document.createElement('canvas');cv.width=cv.height=80;cv.getContext('2d').drawImage(c.im,-c.ox/c.sc,-c.oy/c.sc,CC/c.sc,CC/c.sc,0,0,80,80);AVM[c.pid]=cv.toDataURL('image/jpeg',0.8);AVH[c.pid]=1;saveAVH();try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){toast('Photo trop lourde')}closeModal();render();toast('Photo enregistrée')}
+function pickPhoto(pid,cam){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(cam)inp.setAttribute('capture','environment');inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;cropPhoto(pid,f)};inp.click()}
+function delPhoto(pid){delete AVM[pid];delete AVH[pid];saveAVH();try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}closeModal();render();toast('Photo supprimée')}
+function openPhoto(pid){var u=AVM[pid],p=S.players.filter(function(x){return x.id===pid})[0];
+  openModal((u?'<img src="'+u+'" alt="" style="'+BIGIMG+'">':'<p class="note" style="text-align:center">Pas encore de photo</p>')+
+  '<p style="text-align:center;font-weight:700">'+esc(p?p.n:'')+'</p>'+
+  '<button class="btn g" onclick="pickPhoto('+pid+',true)">📷 Prendre une photo</button>'+
+  '<button class="btn g" onclick="pickPhoto('+pid+',false)">🖼 Choisir dans la galerie</button>'+
+  (u?'<button class="btn g" onclick="delPhoto('+pid+')">Supprimer la photo</button>':'')+
+  '<button class="btn g sm" onclick="closeModal()">Fermer</button>')}
+function openZoom(u){openModal('<img src="'+u+'" alt="" style="'+BIGIMG+'"><button class="btn g sm" onclick="closeModal()">Fermer</button>')}
+document.addEventListener('click',function(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('av'))return;e.stopPropagation();e.preventDefault();var pid=t.getAttribute('data-pid');if(pid!==null)openPhoto(+pid);else if(t.getAttribute('src'))openZoom(t.getAttribute('src'))},true);
 window.__jmBack=function(){
   if(!$('modal').hidden){closeModal();return 1}
   if(!$('board').hidden){$('board').hidden=true;return 1}
