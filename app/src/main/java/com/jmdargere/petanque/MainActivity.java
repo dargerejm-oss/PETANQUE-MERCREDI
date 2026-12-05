@@ -348,6 +348,35 @@ public class MainActivity extends Activity {
             }
         }
 
+        /* partage plusieurs images d'un coup (JSON : [{name,mime,b64}]) vers LINE, WhatsApp... */
+        @JavascriptInterface
+        public void shareFiles(final String filesJson, final String mime) {
+            runOnUiThread(() -> {
+                try {
+                    org.json.JSONArray a = new org.json.JSONArray(filesJson);
+                    java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+                    java.io.File dir = new java.io.File(getCacheDir(), "photos");
+                    dir.mkdirs();
+                    for (int k = 0; k < a.length(); k++) {
+                        org.json.JSONObject o = a.getJSONObject(k);
+                        byte[] data = android.util.Base64.decode(o.getString("b64"), android.util.Base64.DEFAULT);
+                        java.io.File f = new java.io.File(dir, o.getString("name").replaceAll("[^A-Za-z0-9._-]", "_"));
+                        try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+                            out.write(data);
+                        }
+                        uris.add(androidx.core.content.FileProvider.getUriForFile(
+                                MainActivity.this, getPackageName() + ".fp", f));
+                    }
+                    Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                    i.setType(mime);
+                    i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(Intent.createChooser(i, "Envoyer vers..."));
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
         /* partage un fichier (PDF, image) fourni en base64 vers LINE, WhatsApp, mail... */
         @JavascriptInterface
         public void shareFile(final String b64, final String name, final String mime) {

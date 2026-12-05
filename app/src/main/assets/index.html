@@ -580,7 +580,7 @@ function where(step){
 var HELP={
   ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter ».<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b>. Vous voyez d’abord un aperçu, puis vous cochez ce qui est juste avant de valider.</p>',
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Touchez le bouton orange : il devient vert « PAYÉ ».<br>3. En haut, le total encaissé se met à jour.</p>',
-  eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Choisissez <b>Modèle simple</b> (terrains et noms d’équipes, très lisible) ou <b>Modèle détaillé</b> (avec les photos).<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b>.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
+  eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».</p>',
   cla:'<p><b>Cette étape</b> montre le classement.</p><p>1. On compare les victoires, puis le goal average (points marqués moins points encaissés).<br>2. Ajoutez la photo des équipes gagnantes.<br>3. Le bouton violet crée le PDF des résultats.<br>4. Le bouton vert envoie le classement dans LINE.<br>5. Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
   plus:'<p><b>Cette étape</b> regroupe les réglages et les sauvegardes.</p><p>1. <b>Annexe</b> : liste de tous les membres du groupe LINE, avec leurs photos. Touchez un nom pour l’ajouter comme joueur.<br>2. <b>Importer les membres (fichier)</b> : à faire une fois sur chaque téléphone.<br>3. <b>Sauvegarde par mail</b> : envoie le PDF et une sauvegarde complète.<br>4. <b>♻️ Restaurer une sauvegarde</b> : pour remettre vos données sur un nouveau téléphone. Cela remplace les données actuelles.<br>5. <b>Nouveau mercredi</b> : pour recommencer la semaine. Les noms sont gardés.</p>'
@@ -979,65 +979,72 @@ function rcHead(c,W,title,sub){c.fillStyle='#14532d';c.fillRect(0,0,W,130);c.fil
 function rcMatch(p,t){var sch=schedule(T())[p],r={rest:sch.bye.indexOf(t)>=0,m:-1,opp:0};sch.matches.forEach(function(mt,m){if(!mt)return;if(mt[0]===t){r.m=m;r.opp=mt[1]}else if(mt[1]===t){r.m=m;r.opp=mt[0]}});return r}
 function rcScore(p,m){var a=sc(p,m,0),b=sc(p,m,1);return (a!==''&&b!=='')?'  '+a+' – '+b:''}
 async function rcLoadPhotos(){var ids=[];(S.teams||[]).forEach(function(t){t.forEach(function(id){ids.push(id)})});var list=await Promise.all(ids.map(function(id){var u=AVS[id]||AVM[id];return u?loadImg(u):Promise.resolve(null)}));var m={};ids.forEach(function(id,i){m[id]=list[i]});return m}
-// Modèle 2 (simple) : 3 colonnes (une par partie), terrains, noms des équipes
-function rcSimple(){
-  var n=T(),sch=schedule(n),W=1080,top=150,colH=80,rowH=180,rows=sch[0].matches.length,hasBye=sch.some(function(r){return r.bye.length}),H=top+colH+rows*rowH+(hasBye?120:40)+40;
-  var cv=rcMk(W,H),c=cv.getContext('2d');rcHead(c,W,'Parties de mercredi',weekLabel()+' · '+n+' équipes');
-  var cw=(W-60)/3;
-  for(var p=0;p<3;p++){var x=30+p*cw;
-    c.fillStyle='#2e7d4f';c.fillRect(x+6,top,cw-12,colH-12);c.fillStyle='#fff';rcText(c,'Partie '+(p+1),x+cw/2,top+46,cw-30,40,1);
-    sch[p].matches.forEach(function(mt,m){if(!mt)return;var y=top+colH+m*rowH;
-      c.fillStyle='#f4f8f5';c.fillRect(x+6,y,cw-12,rowH-14);c.fillStyle='#456';rcText(c,'Terrain '+(m+1)+rcScore(p,m),x+cw/2,y+38,cw-30,26,0);
-      c.fillStyle='#111';rcText(c,'Équipe '+mt[0],x+cw/2,y+96,cw-30,40,1);rcText(c,'contre Équipe '+mt[1],x+cw/2,y+142,cw-30,30,0)});
-    if(sch[p].bye.length){c.fillStyle='#456';rcText(c,'Au repos : Équipe '+sch[p].bye.join(', '),x+cw/2,top+colH+rows*rowH+40,cw-20,28,0)}
+// Une image par équipe : ses joueurs, puis ses 3 parties et ses adversaires (avec photos ou seulement les noms)
+function rcTeamCanvas(t,withPhotos,IM){
+  var n=T(),W=1080,mem=(S.teams[t-1]||[]),memH=withPhotos?400:320,partyH=withPhotos?500:360,top=200,H=top+memH+3*partyH+70;
+  var cv=rcMk(W,H),c=cv.getContext('2d');
+  c.fillStyle='#14532d';c.fillRect(0,0,W,200);c.fillStyle='#fff';rcText(c,'Équipe '+t,W/2,110,W-80,92,1);rcText(c,weekLabel(),W/2,170,W-80,40,0);
+  c.fillStyle='#111';
+  if(withPhotos){var slot=W/Math.max(3,mem.length);mem.forEach(function(id,i){var q=byId(id),nm=q?q.n:'';rcCircle(c,IM[id],i*slot+(slot-230)/2,top+20,230,nm);rcText(c,nm,i*slot+slot/2,top+320,slot-10,56,1)})}
+  else{mem.forEach(function(id,i){var q=byId(id);rcText(c,(q?q.n:''),W/2,top+90+i*80,W-80,64,1)})}
+  for(var p=0;p<3;p++){var py=top+memH+p*partyH,r=rcMatch(p,t);
+    c.fillStyle='#f4f8f5';c.fillRect(30,py,W-60,partyH-24);c.fillStyle='#2e7d4f';c.fillRect(30,py,14,partyH-24);
+    if(r.m<0){c.fillStyle='#14532d';rcText(c,'Partie '+(p+1)+' : au repos',W/2,py+100,W-100,60,1);continue}
+    c.fillStyle='#14532d';rcText(c,'Partie '+(p+1)+' · terrain '+(r.m+1)+rcScore(p,r.m),W/2,py+70,W-100,54,1);
+    c.fillStyle='#111';rcText(c,'contre Équipe '+r.opp,W/2,py+150,W-100,70,1);
+    var om=S.teams[r.opp-1]||[];
+    if(withPhotos){var os=(W-60)/Math.max(3,om.length);om.forEach(function(id,i){var q=byId(id),nm=q?q.n:'';rcCircle(c,IM[id],30+i*os+(os-170)/2,py+200,170,nm);c.fillStyle='#111';rcText(c,nm,30+i*os+os/2,py+420,os-10,44,0)})}
+    else{om.forEach(function(id,i){var q=byId(id);rcText(c,(q?q.n:''),W/2,py+215+i*44,W-100,44,0)})}
   }
-  c.fillStyle='#456';c.font='22px sans-serif';c.textAlign='center';c.fillText(CREDIT,W/2,H-16);c.textAlign='left';
-  return cv}
-// Modèle 1 (détaillé) : chaque équipe avec ses photos, puis ses 3 parties et les photos des adversaires
-async function rcFull(){
-  var n=T(),W=1080,blockH=740,rows=Math.ceil(n/2),top=150,H=top+rows*blockH+60,IM=await rcLoadPhotos();
-  var cv=rcMk(W,H),c=cv.getContext('2d');rcHead(c,W,'Équipes et parties',weekLabel()+' · '+n+' équipes');
-  for(var t=1;t<=n;t++){var col=(t-1)%2,row=Math.floor((t-1)/2),x=30+col*525,y=top+row*blockH,w=495;
-    c.fillStyle='#f4f8f5';c.fillRect(x,y,w,blockH-30);c.fillStyle='#14532d';c.fillRect(x,y,w,56);c.fillStyle='#fff';rcText(c,'Équipe '+t,x+w/2,y+40,w-20,34,1);
-    var mem=S.teams[t-1]||[],slot=w/Math.max(3,mem.length);
-    mem.forEach(function(id,i){var q=byId(id),nm=q?q.n:'',sx=x+i*slot+(slot-110)/2;rcCircle(c,IM[id],sx,y+74,110,nm);c.fillStyle='#111';rcText(c,nm,x+i*slot+slot/2,y+215,slot-8,24,0)});
-    for(var p=0;p<3;p++){var py=y+270+p*140,r=rcMatch(p,t);c.fillStyle='#111';
-      if(r.m<0){rcText(c,'P'+(p+1)+' · au repos',x+w/2,py+30,w-20,27,1);continue}
-      rcText(c,'P'+(p+1)+' · terrain '+(r.m+1)+' contre Équipe '+r.opp+rcScore(p,r.m),x+w/2,py+30,w-20,27,1);
-      var om=S.teams[r.opp-1]||[],os=w/Math.max(3,om.length);
-      om.forEach(function(id,i){var q=byId(id),nm=q?q.n:'',sx=x+i*os+(os-64)/2;rcCircle(c,IM[id],sx,py+44,64,nm);c.fillStyle='#333';rcText(c,nm,x+i*os+os/2,py+130,os-6,20,0)});
-    }
-  }
-  c.fillStyle='#456';c.font='22px sans-serif';c.textAlign='center';c.fillText(CREDIT,W/2,H-16);c.textAlign='left';
-  return cv}
+  c.fillStyle='#456';c.font='26px sans-serif';c.textAlign='center';c.fillText(CREDIT,W/2,H-22);c.textAlign='left';
+  return cv;
+}
+async function rcTeamImages(withPhotos){var n=T(),IM=withPhotos?await rcLoadPhotos():{},out=[];for(var t=1;t<=n;t++)out.push(rcTeamCanvas(t,withPhotos,IM));return out}
+// Envoi de plusieurs images d'un coup (LINE, WhatsApp) ou par mail
+function rcFiles(cvs,prefix){return cvs.map(function(cv,i){return {name:prefix+'_'+(i+1)+'.jpg',mime:'image/jpeg',b64:cv.toDataURL('image/jpeg',0.92).split(',')[1]}})}
+function rcSendAll(cvs,prefix,mail){
+  if(!cvs||!cvs.length){toast('Patientez, images en cours…');return}
+  var files=rcFiles(cvs,prefix);
+  if(mail){try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Pétanque du '+weekShort(),'Images du tournoi du '+weekShort()+' ('+files.length+').',JSON.stringify(files));return}}catch(e){}}
+  else{try{if(window.JMNative&&JMNative.shareFiles){JMNative.shareFiles(JSON.stringify(files),'image/jpeg');return}}catch(e){}}
+  files.forEach(function(f){sendFile(f.b64,f.name,f.mime)});
+}
+function rcPreview(el,cvs){if(el)el.innerHTML=cvs.map(function(cv){return '<img src="'+cv.toDataURL('image/jpeg',0.6)+'" alt="" style="width:100%;margin-bottom:10px;border:1px solid #ccc;border-radius:6px">'}).join('')}
 function openRecap(){
   if(!S.teams){toast('Faites d’abord les équipes');return}
-  openModal('<h3>Recap pour LINE ou WhatsApp</h3>'+
-    '<label class="hide-intro"><input type="radio" name="rcm" value="simple"'+(RC.model==='simple'?' checked':'')+'><span><b>Modèle 2 · simple</b> : terrains et noms des équipes, très lisible</span></label>'+
-    '<label class="hide-intro"><input type="radio" name="rcm" value="full"'+(RC.model==='full'?' checked':'')+'><span><b>Modèle 1 · détaillé</b> : chaque équipe avec ses photos, ses parties et les photos des adversaires</span></label>'+
-    '<p class="note" id="rcwait">Création de l’image…</p><img id="rcprev" alt="" style="width:100%;border:1px solid #ccc;display:none">'+
+  RC.model='full';
+  openModal('<h3>Recap des équipes et parties</h3>'+
+    '<p class="note">Une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les 3 joueurs de l’équipe adverse. Touchez une photo pour l’agrandir.</p>'+
+    '<p class="note" id="rcwait">Création des images…</p><div id="rcprev"></div>'+
     '<button class="btn b" data-a="rcsend">📤 Envoyer (LINE, WhatsApp…)</button><button class="btn p" data-a="rcmail">📧 Envoyer par mail</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');
-  rcShow(RC.model);
+  rcShow('full');
+}
+// Aperçu détaillé en HTML : chaque photo se touche pour l'agrandir
+function rcHtmlTeams(){
+  var n=T(),h='';
+  function av(id,d){var q=byId(id),nm=q?q.n:'',u=AVS[id]||AVM[id],sty='width:'+d+'px;height:'+d+'px;margin:0 auto;display:block;border-radius:50%';
+    return (u?'<img class="av" src="'+u+'" alt="" style="'+sty+';object-fit:cover">':'<span class="av ph" style="'+sty+';display:flex;align-items:center;justify-content:center;font-size:'+Math.round(d*.45)+'px">'+esc(nm.charAt(0).toUpperCase())+'</span>')+
+      '<div style="text-align:center;font-weight:700;font-size:15px;margin-top:4px">'+esc(nm)+'</div>'}
+  for(var t=1;t<=n;t++){
+    h+='<div style="border:2px solid #14532d;border-radius:10px;margin-bottom:12px;overflow:hidden"><div style="background:#14532d;color:#fff;font-weight:800;font-size:20px;padding:8px;text-align:center">Équipe '+t+'</div><div style="display:flex;padding:8px">'+(S.teams[t-1]||[]).map(function(id){return '<div style="flex:1">'+av(id,80)+'</div>'}).join('')+'</div>';
+    for(var p=0;p<3;p++){var r=rcMatch(p,t);
+      if(r.m<0){h+='<div style="background:#f4f8f5;padding:8px;font-weight:700;text-align:center">Partie '+(p+1)+' : au repos</div>';continue}
+      h+='<div style="background:#f4f8f5;padding:8px"><div style="font-weight:800;color:#14532d;text-align:center">Partie '+(p+1)+' · terrain '+(r.m+1)+rcScore(p,r.m)+'</div><div style="font-weight:800;font-size:18px;text-align:center;margin:4px 0 8px">contre Équipe '+r.opp+'</div><div style="display:flex">'+(S.teams[r.opp-1]||[]).map(function(id){return '<div style="flex:1">'+av(id,64)+'</div>'}).join('')+'</div></div>';
+    }
+    h+='</div>';
+  }
+  return h;
 }
 async function rcShow(model){
-  RC.model=model;RC.cv=null;var tok=++RC.tok,w=document.getElementById('rcwait'),im=document.getElementById('rcprev');
-  if(w){w.style.display='';w.textContent='Création de l’image…'}if(im)im.style.display='none';
-  var cv=model==='full'?await rcFull():rcSimple();
-  if(tok!==RC.tok)return;RC.cv=cv;
-  im=document.getElementById('rcprev');if(im){im.src=cv.toDataURL('image/jpeg',0.85);im.style.display=''}
-  w=document.getElementById('rcwait');if(w)w.textContent='Image prête : '+(model==='full'?'modèle détaillé':'modèle simple')+' · touchez l’image pour la voir en entier.';
+  RC.model=model;RC.cvs=null;var tok=++RC.tok,w=document.getElementById('rcwait'),pv=document.getElementById('rcprev');
+  if(w){w.style.display='';w.textContent='Création des images…'}if(pv)pv.innerHTML='';
+  var cvs=await rcTeamImages(true);
+  if(tok!==RC.tok)return;RC.cvs=cvs;
+  pv=document.getElementById('rcprev');if(pv)pv.innerHTML=rcHtmlTeams();
+  w=document.getElementById('rcwait');if(w)w.textContent=cvs.length+' image(s) prête(s). Elles seront envoyées ensemble.';
 }
-function rcMail(){
-  if(!RC.cv){toast('Patientez, image en cours…');return}
-  var name='Recap_petanque_'+(RC.model==='full'?'detaille':'simple')+'_'+S.weekDate+'.jpg',b64=RC.cv.toDataURL('image/jpeg',0.9).split(',')[1];
-  try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Pétanque du '+weekShort(),'Équipes et parties du '+weekShort()+'.',JSON.stringify([{name:name,mime:'image/jpeg',b64:b64}]));return}}catch(e){}
-  sendFile(b64,name,'image/jpeg');
-}
-function rcSend(){
-  if(!RC.cv){toast('Patientez, image en cours…');return}
-  sendFile(RC.cv.toDataURL('image/jpeg',0.9).split(',')[1],'Recap_petanque_'+(RC.model==='full'?'detaille':'simple')+'_'+S.weekDate+'.jpg','image/jpeg');
-}
-
+function rcSend(){rcSendAll(RC.cvs,'Recap_petanque_equipes_'+S.weekDate,false)}
+function rcMail(){rcSendAll(RC.cvs,'Recap_petanque_equipes_'+S.weekDate,true)}
 /* ---------- Programme complet (toutes les parties, toutes les équipes) ---------- */
 function progOf(n){
   var sch=schedule(T()),out=[];
@@ -1076,14 +1083,12 @@ function progPages(){
   }
   return pages;
 }
-var PROG=null;
+var PROGS=null;
 async function progShare(){
-  toast('Création du programme…');
-  var cv=progPages();
-  if(cv.length===1)PROG={b64:cv[0].toDataURL('image/jpeg',0.9).split(',')[1],name:'Programme_petanque_'+S.weekDate+'.jpg',mime:'image/jpeg'};
-  else PROG={b64:bytesToB64(jpegsToPdf(cv.map(function(x){return b64ToBytes(x.toDataURL('image/jpeg',0.88).split(',')[1])}))),name:'Programme_petanque_'+S.weekDate+'.pdf',mime:'application/pdf'};
-  var pv=cv[0].toDataURL('image/jpeg',0.6);
-  openModal('<h3>📋 Programme complet</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé'+(cv.length>1?' (page 1 sur '+cv.length+')':'')+' :</p><img src="'+pv+'" style="width:100%;border:2px solid #14532d;border-radius:8px;margin-bottom:8px"><p>Pour chaque équipe : ses 3 parties, son terrain et son adversaire. Choisissez le format, puis LINE et le groupe.</p><button class="btn b" data-a="progimg">'+(cv.length===1?'🖼️ Envoyer l’image':'📄 Envoyer le PDF')+'</button><button class="btn g" data-a="progtxt">📝 Envoyer en texte</button><button class="btn r sm" data-a="askno">Fermer</button>');
+  toast('Création du programme…');PROGS=await rcTeamImages(false);
+  openModal('<h3>📋 Programme complet</h3><p class="note" id="progn">'+PROGS.length+' image(s), une par équipe. Elles seront envoyées ensemble.</p><div id="progprev"></div>'+
+    '<button class="btn b" data-a="progsend">📤 Envoyer (LINE, WhatsApp…)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');
+  rcPreview(document.getElementById('progprev'),PROGS);
 }
 /* ---------- Récapitulation d'argent (PDF) ---------- */
 var MONEY_PDF=null;
@@ -1320,7 +1325,7 @@ document.addEventListener('click',function(e){
     case 'shareimg':shareImage();break;
     case 'sharemoney':moneyPdf();break;
     case 'progall':progShare();break;
-    case 'progimg':if(PROG)sendFile(PROG.b64,PROG.name,PROG.mime);break;
+    case 'progimg':case 'progsend':rcSendAll(PROGS,'Programme_petanque_'+S.weekDate,false);break;
     case 'progtxt':closeModal();shareText(progText());break;
     case 'moneysend':if(MONEY_PDF)sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf');break;
     case 'moneymail':if(MONEY_PDF){closeModal();var mf=[{name:MONEY_PDF.name,mime:'application/pdf',b64:MONEY_PDF.b64}],mb='Récapitulation d’argent du tournoi de pétanque du '+weekShort()+'.';try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Récap argent pétanque – '+weekShort(),mb,JSON.stringify(mf));break}}catch(e){}sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf')}break;
