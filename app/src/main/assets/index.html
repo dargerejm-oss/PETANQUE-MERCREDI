@@ -532,7 +532,7 @@ function importAnnex(file){
 function anxList(){
   var q=nrm(S.anxq||''),h='',n=0,tot=0;
   ANX.forEach(function(x,i){
-    if(q&&nrm(x.n).indexOf(q)<0)return;tot++;if(n>=80)return;n++;
+    if(q&&nrm(x.n).indexOf(q)<0)return;tot++;n++;
     var ex=S.players.filter(function(p){return nrm(p.n)===nrm(x.n)})[0],on=ex&&ex.in;
     h+='<div class="pay"><div class="nm">'+(x.a?'<img class="av" src="'+x.a+'" alt="">':'<span class="av ph">'+esc(x.n.charAt(0).toUpperCase())+'</span>')+esc(x.n)+(ex?'<small>'+(on?'inscrit cette semaine':'dans votre liste de joueurs')+'</small>':'')+'</div>'+
       '<button class="pb '+(on?'yes':'no')+'" data-a="anxadd" data-i="'+i+'">'+(on?'✔ Inscrit':ex?'➕ Inscrire':'➕ Ajouter')+'</button></div>';
