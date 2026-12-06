@@ -223,17 +223,20 @@ function fresh(){
   return {step:'ins',party:0,weekDate:nextWed(),players:pl,nextId:pl.length+1,teams:null,tnotes:{},scores:{},hist:[],lastPairs:{},undo:[],sun:false,fs:0,seenGuide:false,hideIntro:false,photos:{},filter:'in',payFilter:'all',search:'',mode:'',live:null,paper:{},editTeam:0,focus:true,modeV:3};
 }
 var S=null;
-try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
+try{var raw=kvGet(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
 if(!S)S=fresh();
 if(S.modeV!==3){S.focus=true;S.modeV=3}
 if(S.price>0)PRICE=S.price;
 // Annuler la dernière modification de la liste des joueurs (20 niveaux)
 var UNDO=[],LASTP=JSON.stringify(S.players||[]);
-function save(){var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Mémoire du téléphone pleine : ce dernier changement n’est PAS gardé. Ne fermez pas l’appli.',9000)}}
+// Stockage : fichiers de l'appli sur le téléphone (sans la limite de 5 Mo du navigateur), avec le navigateur en secours
+function kvGet(k){var v='';try{if(window.JMNative&&JMNative.kvGet)v=JMNative.kvGet(k)||''}catch(e){}if(!v){try{v=localStorage.getItem(k)||''}catch(e){}}return v}
+function kvSet(k,v){try{if(window.JMNative&&JMNative.kvSet){JMNative.kvSet(k,v);return}}catch(e){}try{localStorage.setItem(k,v)}catch(e){}}
+function save(){var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
-function restoreBackup(f){if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);var d=o.S?o:{S:o};if(!d.S||!d.S.players)throw 0;S=d.S;AVM=d.AVM||{};AVS=d.AVS||{};AVH=d.AVH||{};ANX=d.ANX||[];try{localStorage.setItem(AVK,JSON.stringify(AVM));localStorage.setItem(AVSK,JSON.stringify(AVS));localStorage.setItem(AVHK,JSON.stringify(AVH));localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){}UNDO=[];LASTP=JSON.stringify(S.players);save();render();toast('Sauvegarde restaurée')}catch(e){toast('Fichier de sauvegarde illisible')}};r.readAsText(f)}
+function restoreBackup(f){if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);var d=o.S?o:{S:o};if(!d.S||!d.S.players)throw 0;S=d.S;AVM=d.AVM||{};AVS=d.AVS||{};AVH=d.AVH||{};ANX=d.ANX||[];try{kvSet(AVK,JSON.stringify(AVM));kvSet(AVSK,JSON.stringify(AVS));kvSet(AVHK,JSON.stringify(AVH));kvSet(ANK,JSON.stringify(ANX))}catch(e){}UNDO=[];LASTP=JSON.stringify(S.players);save();render();toast('Sauvegarde restaurée')}catch(e){toast('Fichier de sauvegarde illisible')}};r.readAsText(f)}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function byId(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)return S.players[i];return null}
@@ -514,37 +517,37 @@ function autoStep(){
 }
 /* ---------- Photos LINE des joueurs (vues dans les notifications) ---------- */
 var AVK='petanque-av',AVM={},AVT=0;
-try{AVM=JSON.parse(localStorage.getItem(AVK)||'{}')}catch(e){AVM={}}
+try{AVM=JSON.parse(kvGet(AVK)||'{}')}catch(e){AVM={}}
 // Miniatures 80 px pour la liste (plus légères que les photos 300 px)
 var AVSK='petanque-avs',AVS={};
-try{AVS=JSON.parse(localStorage.getItem(AVSK)||'{}')}catch(e){AVS={}}
+try{AVS=JSON.parse(kvGet(AVSK)||'{}')}catch(e){AVS={}}
 var AVHK='petanque-avhand',AVH={};
-try{AVH=JSON.parse(localStorage.getItem(AVHK)||'{}')}catch(e){AVH={}}
-function saveAVH(){try{localStorage.setItem(AVHK,JSON.stringify(AVH))}catch(e){}}
+try{AVH=JSON.parse(kvGet(AVHK)||'{}')}catch(e){AVH={}}
+function saveAVH(){try{kvSet(AVHK,JSON.stringify(AVH))}catch(e){}}
 function syncAvatars(force){
   var now=Date.now();if(!force&&now-AVT<8000)return 0;AVT=now;
   if(!(window.JMNative&&JMNative.lineAvatars))return 0;
   var A={};try{A=JSON.parse(JMNative.lineAvatars())}catch(e){return 0}
   var c=0;Object.keys(A).forEach(function(nm){var m=matchPlayers(nm);if(m.length===1&&!AVH[m[0].id]&&AVM[m[0].id]!==A[nm]){AVM[m[0].id]=A[nm];c++}});
-  if(c){try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}}
+  if(c){try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}}
   return c;
 }
 function avHtml(p){var u=AVS[p.id]||AVM[p.id];return u?'<img class="av" data-pid="'+p.id+'" src="'+u+'" alt="">':'<span class="av ph" data-pid="'+p.id+'">'+esc((p.n||'?').charAt(0).toUpperCase())+'</span>'}
 /* ---------- Annexe : membres du groupe LINE (liste à part, avec photos) ---------- */
 var ANK='petanque-annex',ANX=[];
-try{ANX=JSON.parse(localStorage.getItem(ANK)||'[]')}catch(e){ANX=[]}
+try{ANX=JSON.parse(kvGet(ANK)||'[]')}catch(e){ANX=[]}
 function importAnnex(file){
   if(!file)return;var fr=new FileReader();
   fr.onload=function(){try{
     var o=JSON.parse(fr.result),L=o.membres||[];if(!L.length)throw 0;
     ANX=L.map(function(x){return {n:String(x.n||'').trim(),a:x.a||''}}).filter(function(x){return x.n}).filter(function(x,i,arr){return arr.findIndex(function(y){return y.n===x.n&&y.a===x.a})===i});
-    try{localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : liste non gardée');return}
+    try{kvSet(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : liste non gardée');return}
     var m=o.liens||{},c=0;
     S.players.forEach(function(p){var f=null;
       if(m[p.n])f=ANX.filter(function(x){return x.n===m[p.n]&&x.a})[0];
       else{var mm=ANX.filter(function(x){return x.a&&nrm(x.n)===nrm(p.n)});if(mm.length===1)f=mm[0]}
       if(f&&!AVH[p.id]){AVM[p.id]=f.a;c++}});
-    try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}
+    try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}
     save();render();toast(ANX.length+' membres importés · '+c+' photo(s) associée(s) aux joueurs',5000);
   }catch(e){toast('Fichier illisible')}};
   fr.readAsText(file);
@@ -575,7 +578,7 @@ function dupHtml(){
   return h+'<button class="btn g" onclick="closeModal()">Fermer</button>';
 }
 // Garde la ligne choisie et supprime les autres lignes du même nom
-function anxKeep(i){var nm=nrm(ANX[i].n);ANX=ANX.filter(function(x,j){return j===i||nrm(x.n)!==nm});try{localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : non enregistré');return}toast('Doublon supprimé');openModal(dupHtml());render()}
+function anxKeep(i){var nm=nrm(ANX[i].n);ANX=ANX.filter(function(x,j){return j===i||nrm(x.n)!==nm});try{kvSet(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : non enregistré');return}toast('Doublon supprimé');openModal(dupHtml());render()}
 function viewAnnex(){
   var h='<div class="card"><h2>📇 Annexe : membres du groupe</h2><p class="note" style="margin-top:0">'+ANX.length+' membres. Touchez ➕ pour en faire un joueur de cette semaine.</p>';
   if(!ANX.length)return h+'<div class="warn">Aucune liste importée. Allez dans « Plus », puis « Importer les membres ».</div><button class="btn g" data-a="go" data-s="plus">← Retour</button></div>';
@@ -1405,7 +1408,7 @@ document.addEventListener('click',function(e){
     case 'anxdup':openModal(dupHtml());break;
     case 'anxadd':{var ax=ANX[+el.getAttribute('data-i')];if(!ax)break;var ep=S.players.filter(function(p){return nrm(p.n)===nrm(ax.n)})[0];
       if(ep){ep.in=true}else{ep={id:S.nextId++,n:ax.n,r:'',in:true,p:false};S.players.push(ep)}
-      if(ax.a&&!AVH[ep.id]){AVM[ep.id]=ax.a;try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}}
+      if(ax.a&&!AVH[ep.id]){AVM[ep.id]=ax.a;try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}}
       save();$('anxlist').innerHTML=anxList();toast(ax.n+' ajouté aux inscrits');break}
     case 'noop':break;
     case 'sendall':openModal('<h3>📤 Tout envoyer dans LINE</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé en un seul message :</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:.5rem;border-radius:.5rem">'+esc(allText())+'</pre><button class="btn" data-a="sendallgo">📤 Envoyer dans LINE</button><button class="btn g sm" data-a="askno">Annuler</button>');break;
@@ -1423,7 +1426,7 @@ document.addEventListener('click',function(e){
       archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
       var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d);
       S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
-    case 'reset':ask('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{localStorage.setItem(AVK,'{}');localStorage.setItem(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
+    case 'reset':ask('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{kvSet(AVK,'{}');kvSet(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
     case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
     case 'restore':{var t=($('rest').value||'').trim().replace(/^SAUVEGARDE-PETANQUE\s*/,'');try{var o=JSON.parse(t);if(!o||!o.players)throw 0;ask('Remplacer toutes les données par la sauvegarde ?',function(){S=fresh();for(var k in o)S[k]=o[k];save();render();toast('Sauvegarde restaurée ✔')})}catch(er){toast('Texte de sauvegarde non reconnu')}break}
     case 'chkupd':if(window.JMNative&&JMNative.checkUpdate){toast('Vérification…');JMNative.checkUpdate(true)}else toast('Disponible dans l’appli Android');break;
@@ -1482,18 +1485,18 @@ function applyCrop(){var c=CR,w=c.im.width,h=c.im.height;c.ox=Math.min(0,Math.ma
 function cropOk(){var c=CR,ok=0,done=0,steps=[[300,0.85],[200,0.75],[100,0.7]];
   for(var i=0;i<steps.length&&!ok;i++){var s=steps[i][0],cv=document.createElement('canvas');cv.width=cv.height=s;cv.getContext('2d').drawImage(c.im,-c.ox/c.sc,-c.oy/c.sc,CC/c.sc,CC/c.sc,0,0,s,s);
     var old=AVM[c.pid];AVM[c.pid]=cv.toDataURL('image/jpeg',steps[i][1]);
-    try{localStorage.setItem(AVK,JSON.stringify(AVM));ok=1;done=s}catch(e){if(old)AVM[c.pid]=old;else delete AVM[c.pid]}}
+    try{kvSet(AVK,JSON.stringify(AVM));ok=1;done=s}catch(e){if(old)AVM[c.pid]=old;else delete AVM[c.pid]}}
   if(!ok){toast('Mémoire pleine : photo non gardée');return}
-  var t=document.createElement('canvas');t.width=t.height=80;t.getContext('2d').drawImage(c.im,-c.ox/c.sc,-c.oy/c.sc,CC/c.sc,CC/c.sc,0,0,80,80);AVS[c.pid]=t.toDataURL('image/jpeg',0.8);try{localStorage.setItem(AVSK,JSON.stringify(AVS))}catch(e){}
+  var t=document.createElement('canvas');t.width=t.height=80;t.getContext('2d').drawImage(c.im,-c.ox/c.sc,-c.oy/c.sc,CC/c.sc,CC/c.sc,0,0,80,80);AVS[c.pid]=t.toDataURL('image/jpeg',0.8);try{kvSet(AVSK,JSON.stringify(AVS))}catch(e){}
   AVH[c.pid]=1;saveAVH();annexPut(c.pid,AVM[c.pid]);closeModal();render();toast(done<300?'Photo enregistrée en qualité réduite ('+done+' px)':'Photo enregistrée')}
 function pickPhoto(pid,cam){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(cam)inp.setAttribute('capture','environment');inp.onchange=function(){var f=inp.files&&inp.files[0];if(!f)return;cropPhoto(pid,f)};inp.click()}
 // Retire la photo d'une personne (quand elle est supprimée ou la liste effacée)
-function dropPhotos(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH();try{localStorage.setItem(AVK,JSON.stringify(AVM));localStorage.setItem(AVSK,JSON.stringify(AVS))}catch(e){}}
+function dropPhotos(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH();try{kvSet(AVK,JSON.stringify(AVM));kvSet(AVSK,JSON.stringify(AVS))}catch(e){}}
 // Garde aussi la photo dans l'annexe, classée par nom, pour la réimporter plus tard
-function annexPut(pid,u){var pl=byId(pid);if(!pl||!u)return;var i=ANX.findIndex(function(x){return x.n===pl.n});if(i>=0)ANX[i].a=u;else ANX.push({n:pl.n,a:u});try{localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : photo non gardée dans l’annexe')}}
+function annexPut(pid,u){var pl=byId(pid);if(!pl||!u)return;var i=ANX.findIndex(function(x){return x.n===pl.n});if(i>=0)ANX[i].a=u;else ANX.push({n:pl.n,a:u});try{kvSet(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : photo non gardée dans l’annexe')}}
 // Ajoute une personne de la liste à l'annexe (avec sa photo si elle en a une)
-function annexAdd(pid){var pl=byId(pid);if(!pl)return;if(ANX.findIndex(function(x){return x.n===pl.n})>=0){toast('Déjà dans l’annexe');return}ANX.push({n:pl.n,a:AVM[pid]||''});try{localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){ANX.pop();toast('Mémoire pleine : non ajouté');return}toast(pl.n+' ajouté à l’annexe');openPhoto(pid)}
-function delPhoto(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH();try{localStorage.setItem(AVSK,JSON.stringify(AVS))}catch(e){}try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}closeModal();render();toast('Photo supprimée')}
+function annexAdd(pid){var pl=byId(pid);if(!pl)return;if(ANX.findIndex(function(x){return x.n===pl.n})>=0){toast('Déjà dans l’annexe');return}ANX.push({n:pl.n,a:AVM[pid]||''});try{kvSet(ANK,JSON.stringify(ANX))}catch(e){ANX.pop();toast('Mémoire pleine : non ajouté');return}toast(pl.n+' ajouté à l’annexe');openPhoto(pid)}
+function delPhoto(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH();try{kvSet(AVSK,JSON.stringify(AVS))}catch(e){}try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}closeModal();render();toast('Photo supprimée')}
 function openPhoto(pid){var u=AVM[pid],p=S.players.filter(function(x){return x.id===pid})[0];
   openModal((u?'<img src="'+u+'" alt="" style="'+BIGIMG+'">':'<p class="note" style="text-align:center">Pas encore de photo</p>')+
   '<p style="text-align:center;font-weight:700">'+esc(p?p.n:'')+'</p>'+

@@ -318,6 +318,40 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        /* stockage des donnees de la page dans des fichiers de l'appli (pas de limite de 5 Mo) */
+        private java.io.File kvFile(String key) {
+            java.io.File dir = new java.io.File(getFilesDir(), "kv");
+            if (!dir.exists()) dir.mkdirs();
+            return new java.io.File(dir, key.replaceAll("[^A-Za-z0-9_-]", "_") + ".json");
+        }
+
+        @JavascriptInterface
+        public void kvSet(String key, String value) {
+            try {
+                java.io.FileOutputStream o = new java.io.FileOutputStream(kvFile(key));
+                o.write(value.getBytes("UTF-8"));
+                o.close();
+            } catch (Exception ignored) {
+            }
+        }
+
+        @JavascriptInterface
+        public String kvGet(String key) {
+            try {
+                java.io.File f = kvFile(key);
+                if (!f.exists()) return "";
+                java.io.FileInputStream in = new java.io.FileInputStream(f);
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+                in.close();
+                return bo.toString("UTF-8");
+            } catch (Exception e) {
+                return "";
+            }
+        }
+
         /* envoie un texte vers une autre appli (LINE, WhatsApp, SMS...) */
         @JavascriptInterface
         public void share(final String text) {
