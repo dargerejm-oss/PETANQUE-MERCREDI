@@ -1336,7 +1336,7 @@ function alarmSave(){
 window.__jmAutoFetch=function(){go('ins');setTimeout(function(){try{lineFetch()}catch(e){}toast('Rappel : inscriptions récupérées')},900)};
 /* ---------- Sauvegarde par mail ---------- */
 async function mailBackup(){
-  toast('Préparation du mail…');
+  toast('Préparation du mail…');S.lastBackup=Date.now();save();
   var pg=await makePages(),jp=pg.map(function(c){return b64ToBytes(c.toDataURL('image/jpeg',0.8).split(',')[1])});
   var files=[{name:'Resultats_petanque_'+S.weekDate+'.pdf',mime:'application/pdf',b64:bytesToB64(jpegsToPdf(jp))},{name:'Sauvegarde_petanque_'+S.weekDate+'.json',mime:'application/json',b64:btoa(unescape(encodeURIComponent(JSON.stringify(fullBackup()))))}];
   var body='Résultats et sauvegarde du tournoi de pétanque du '+weekShort()+'.\n\nPour restaurer : Plus > Sauvegarde.';
