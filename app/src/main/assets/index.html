@@ -553,10 +553,25 @@ function anxList(){
   else if(tot>n)h+='<p class="note">'+n+' affichés sur '+tot+' : tapez un nom pour affiner.</p>';
   return h;
 }
+// Doublons dans l'annexe : même nom présent plusieurs fois
+function dupHtml(){
+  var groups={},order=[];
+  ANX.forEach(function(x,i){var k=nrm(x.n);if(!groups[k]){groups[k]=[];order.push(k)}groups[k].push(i)});
+  var h='<h3 style="text-align:center">Doublons dans l’annexe</h3>',n=0;
+  order.forEach(function(k){var g=groups[k];if(g.length<2)return;n++;
+    h+='<div class="card"><b>'+esc(ANX[g[0]].n)+'</b> ('+g.length+' lignes)';
+    g.forEach(function(i){var x=ANX[i];h+='<div class="pay"><div class="nm">'+(x.a?'<img class="av" src="'+x.a+'" alt="">':'<span class="av ph">'+esc(x.n.charAt(0).toUpperCase())+'</span>')+'<small>'+(x.a?'avec photo':'sans photo')+'</small></div><button class="pb yes" onclick="anxKeep('+i+')">Garder celle-ci</button></div>'});
+    h+='</div>';
+  });
+  if(!n)h+='<p class="note">Aucun doublon.</p>';
+  return h+'<button class="btn g" onclick="closeModal()">Fermer</button>';
+}
+// Garde la ligne choisie et supprime les autres lignes du même nom
+function anxKeep(i){var nm=nrm(ANX[i].n);ANX=ANX.filter(function(x,j){return j===i||nrm(x.n)!==nm});try{localStorage.setItem(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : non enregistré');return}toast('Doublon supprimé');openModal(dupHtml());render()}
 function viewAnnex(){
   var h='<div class="card"><h2>📇 Annexe : membres du groupe</h2><p class="note" style="margin-top:0">'+ANX.length+' membres. Touchez ➕ pour en faire un joueur de cette semaine.</p>';
   if(!ANX.length)return h+'<div class="warn">Aucune liste importée. Allez dans « Plus », puis « Importer les membres ».</div><button class="btn g" data-a="go" data-s="plus">← Retour</button></div>';
-  return h+'<input id="anxq" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.anxq||'')+'"><div id="anxlist">'+anxList()+'</div><button class="btn g sm" data-a="go" data-s="plus">← Retour</button></div>';
+  return h+'<button class="btn b sm" data-a="anxdup">🔍 Chercher les doublons</button><input id="anxq" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.anxq||'')+'"><div id="anxlist">'+anxList()+'</div><button class="btn g sm" data-a="go" data-s="plus">← Retour</button></div>';
 }
 /* ---------- Bandeau « Où j'en suis » ---------- */
 function where(step){
@@ -1139,7 +1154,7 @@ function seasonStats(){
 function nrm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 \-]/g,' ').replace(/\s+/g,' ').trim()}
 var STOP=('inscription inscrit inscrits inscris inscrire moi aussi je pour mercredi tireur tireuse pointeur pointeuse merci svp ok oui present presente presents partant partante bonjour bonsoir salut participe participer ajoute ajouter les le la et avec mon ma mes un une du de des au demain petanque a est suis serai sera viens vient venir comme toujours plus encore deja moi-meme tireurs').split(' ');
 function jmLine(){return window.JMNative&&JMNative.lineGet}
-function lineWindow(){var w=new Date(S.weekDate+'T06:00:00');var a=new Date(w.getTime()-2*864e5),b=new Date(w.getTime()-864e5);b.setHours(19,0,0,0);return [a.getTime(),b.getTime()]}
+function lineWindow(){var w=new Date(S.weekDate+'T06:00:00');var a=new Date(w.getTime()-2*864e5),b=new Date(w.getTime());b.setHours(9,0,0,0);return [a.getTime(),b.getTime()]}
 function matchPlayers(name){
   var n=nrm(name),out=[];if(!n)return out;
   S.players.forEach(function(p){var q=nrm(p.n);if(q===n)out.push({p:p,ex:1});else if(q.indexOf(n+' ')===0||n.indexOf(q+' ')===0)out.push({p:p,ex:0})});
@@ -1192,7 +1207,7 @@ function lineCard(){
   if(jmLine()){
     var ok=false;try{ok=JMNative.lineAllowed()}catch(e){}
     var cnt=0;try{cnt=readLine().length}catch(e){}
-    h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+' du lundi 6 h au mardi 19 h.</div>':
+    h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+' du lundi 6 h au mercredi 9 h.</div>':
       '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
     h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+
       '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>';
@@ -1367,6 +1382,7 @@ document.addEventListener('click',function(e){
     case 'shareq':shareText(teamsText());break;
     case 'more':MORE=!MORE;render();break;
     case 'anxpick':$('anxfile').click();break;
+    case 'anxdup':openModal(dupHtml());break;
     case 'anxadd':{var ax=ANX[+el.getAttribute('data-i')];if(!ax)break;var ep=S.players.filter(function(p){return nrm(p.n)===nrm(ax.n)})[0];
       if(ep){ep.in=true}else{ep={id:S.nextId++,n:ax.n,r:'',in:true,p:false};S.players.push(ep)}
       if(ax.a&&!AVH[ep.id]){AVM[ep.id]=ax.a;try{localStorage.setItem(AVK,JSON.stringify(AVM))}catch(e){}}
