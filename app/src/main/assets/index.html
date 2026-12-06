@@ -365,6 +365,7 @@ function changeScore(p,m,s,d){
   var a=S.scores[k]||['',''];a[s]=v;S.scores[k]=a;
   S.undo.push({k:k,old:old});if(S.undo.length>60)S.undo.shift();
   save();render();
+  var sc2=S.scores[k];if(sc2&&sc2[0]!==''&&sc2[1]!==''&&sc2[0]===sc2[1])toast('Score égal ('+sc2[0]+' – '+sc2[1]+') : vérifiez le match');
   if(!was&&partyComplete(p)){
     vib(300);toast('Partie '+(p+1)+' terminée ✔');
     setTimeout(function(){
@@ -783,7 +784,7 @@ function viewRank(){
   return h;
 }
 function viewPlus(){
-  var h='<div class="card"><h2>Réglages</h2><div class="row2"><button class="btn b sm" data-a="sun">'+(S.sun?'☀️ Plein soleil : OUI':'☀️ Plein soleil : non')+'</button><button class="btn g sm" data-a="board">📺 Affichage grand écran</button></div>'+
+  var h='<div class="card"><h2>Réglages</h2><div class="row2"><button class="btn b sm" data-a="sun">'+(S.sun?'☀️ Plein soleil : OUI':'☀️ Plein soleil : non')+'</button><button class="btn b sm" data-a="focus">'+(S.focus?'📱 Mode simple : OUI':'📱 Mode simple : non')+'</button><button class="btn g sm" data-a="board">📺 Affichage grand écran</button></div>'+
     '<p class="note">Taille du texte :</p><div class="row2" style="grid-template-columns:repeat(3,1fr)">'+['Normal','Grand','Très grand'].map(function(x,i){return '<button class="chip'+(S.fs===i?' on':'')+'" data-a="fs" data-i="'+i+'">'+x+'</button>'}).join('')+'</div></div>';
   h+='<div class="card"><h2>📇 Annexe : membres du groupe</h2><p class="note" style="margin-top:0">'+(ANX.length?ANX.length+' membres avec leur photo.':'Liste à part des membres du groupe LINE, avec leurs photos.')+'</p><button class="btn b sm" data-a="go" data-s="annex">Ouvrir l’annexe</button><input type="file" accept=".json,application/json" id="anxfile" style="display:none"><button class="btn g sm" data-a="anxpick">Importer les membres (fichier)</button></div><div class="card"><h2>♻️ Restaurer une sauvegarde</h2><p class="note" style="margin-top:0">Choisissez le fichier « Sauvegarde_petanque » reçu par mail. Il remplace les données actuelles de l’appli (joueurs, photos, annexe).</p><input type="file" accept=".json,application/json" id="restfile" style="display:none"><button class="btn g sm" data-a="restpick">Choisir le fichier de sauvegarde</button></div>';
   h+=alarmCard()+'<div class="card"><h2>📅 Nouveau mercredi</h2><p>Garde tous les noms. Remet à zéro les inscriptions, paiements, équipes et scores. Le résultat de ce mercredi est gardé dans l’historique.</p><button class="btn o" data-a="newweek">Préparer le prochain mercredi</button></div>';
@@ -851,6 +852,7 @@ function render(){
   try{syncAvatars()}catch(e){}
   document.documentElement.className=S.fs?'fs'+S.fs:'';
   document.body.className=S.sun?'sun':'';
+  if(S.focus){var cs=STEPS.filter(function(x){return x[0]===S.step})[0]||STEPS[0];$('steps').innerHTML='<button class="st on s0" data-a="menu" style="flex:1"><b>'+cs[1]+'</b><span>'+cs[2]+' · ☰ autres étapes</span></button>'}else
   $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('');
   var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():S.step==='annex'?viewAnnex():viewPlus();
   if(LASTSTEP!==S.step){MORE=false;LASTSTEP=S.step}
@@ -1403,6 +1405,8 @@ document.addEventListener('click',function(e){
     case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
     case 'sharec':shareText(rankText());break;
     case 'sun':S.sun=!S.sun;save();render();break;
+    case 'focus':S.focus=!S.focus;save();render();toast(S.focus?'Mode simple : une seule étape à l’écran':'Toutes les étapes sont affichées');break;
+    case 'menu':openModal(STEPS.slice(0,5).map(function(x){return '<button class="btn '+(S.step===x[0]?'p':'g')+'" onclick="closeModal();go(\''+x[0]+'\')">'+x[1]+'. '+x[2]+'</button>'}).join('')+'<button class="btn g sm" onclick="closeModal()">Fermer</button>');break;
     case 'fs':S.fs=+el.getAttribute('data-i');save();render();break;
     case 'board':openBoard();break;
     case 'bm':BM=el.getAttribute('data-m');openBoard();break;
