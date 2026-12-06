@@ -851,11 +851,19 @@ function tresPres(){
   if(n>=18)h+='<button class="btn b" data-a="go" data-s="eq">Suivant : faire le tirage ›</button>';
   return h;
 }
+/* Résumé avant le tirage : nombre d'équipes, tireurs, femmes */
+function tresPreDraw(){
+  var n=pool().length,t=Math.ceil(n/3),dbl=t*3-n,tir=pool().filter(function(p){return p.r==='T'}).length,fem=pool().filter(function(p){return p.f}).length;
+  var h='<div class="note"><b>'+n+' présents payés</b> → '+t+' équipes'+(dbl>0?' (dont '+dbl+' en doublette)':'')+'.</div>';
+  h+=tir>=t?'<div class="note">🎯 '+tir+' tireur(s) : au moins un par équipe.</div>':'<div class="warn">🎯 Seulement '+tir+' tireur(s) pour '+t+' équipes : certaines équipes n’auront pas de tireur. Marquez les tireurs dans « Inscrits » (mode complet).</div>';
+  h+=oneFOn()?(fem>t?'<div class="warn">♀ '+fem+' femme(s) pour '+t+' équipes : une équipe aura deux femmes.</div>':'<div class="note">♀ '+fem+' femme(s) : une par équipe possible.</div>'):'';
+  return h;
+}
 function tresNoTeams(){return '<div class="card"><div class="warn">Faites d’abord le tirage.</div><button class="btn g" data-a="go" data-s="eq">← Aller au tirage</button></div>'}
 function tresEq(){
   if(!S.teams){
     if(pool().length<18)return '<div class="card"><div class="warn">Il faut au moins 18 présents payés pour le tirage.</div><button class="btn g" data-a="go" data-s="ins">← Retour aux présents</button></div>';
-    return '<div class="card"><h2>2. Faites le tirage</h2><p class="note">Le tirage prend les présents payés ('+pool().length+').</p><button class="btn b" data-a="tiragego">🎲 Faire le tirage</button></div>';
+    return '<div class="card"><h2>2. Faites le tirage</h2>'+tresPreDraw()+'<button class="btn b" data-a="tiragego">🎲 Faire le tirage</button></div>';
   }
   var h='<div class="card"><h2>2. Les équipes</h2>'+alerteF()+S.teams.map(function(tm,i){return '<div class="mc"><div class="ct">Équipe '+(i+1)+'</div><div class="pl">'+teamList(tm).map(function(x){return esc(plain(x))}).join(', ')+'</div></div>'}).join('')+'</div>';
   h+='<button class="btn b" data-a="go" data-s="par">Suivant : les parties ›</button><button class="btn g sm" data-a="redrawnow">🔁 Refaire le tirage</button>';
