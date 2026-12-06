@@ -1216,7 +1216,7 @@ function lineValidate(){
   S.lineProp=[];try{syncAvatars(true)}catch(e){}save();render();toast(upd+' inscrit(s), '+added+' nouveau(x)');
 }
 function lineCard(){
-  var h='<div class="card"><h2>📥 Inscriptions LINE</h2>';
+  var h='<div class="card"><details class="fold" open><summary>📥 Inscriptions LINE : touchez pour replier / ouvrir</summary><h2>📥 Inscriptions LINE</h2>';
   if(jmLine()){
     var ok=false;try{ok=JMNative.lineAllowed()}catch(e){}
     var cnt=0;try{cnt=readLine().length}catch(e){}
@@ -1241,7 +1241,7 @@ function lineCard(){
     });
     h+='<button class="btn" data-a="linevalid">✔ Ajouter les cochés à la liste</button>';
   }else if(S.lineN===0)h+='<p class="note">Aucun message trouvé pour la période.</p>';
-  return h+'</div>';
+  return h+'</details></div>';
 }
 /* ---------- Dictée vocale ---------- */
 function startVoice(t){S.vt=t;save();if(window.JMNative&&JMNative.voiceStart){toast('Parlez après le bip…');JMNative.voiceStart()}else toast('Disponible dans l’appli Android')}
@@ -1411,7 +1411,7 @@ document.addEventListener('click',function(e){
     case 'sharec':shareText(rankText());break;
     case 'sun':S.sun=!S.sun;save();render();break;
     case 'focus':S.focus=!S.focus;save();render();toast(S.focus?'Mode simple : une seule étape à l’écran':'Toutes les étapes sont affichées');break;
-    case 'menu':openModal(STEPS.slice(0,5).map(function(x){return '<button class="btn '+(S.step===x[0]?'p':'g')+'" onclick="closeModal();go(\''+x[0]+'\')">'+x[1]+'. '+x[2]+'</button>'}).join('')+'<button class="btn g sm" onclick="closeModal()">Fermer</button>');break;
+    case 'menu':openModal(STEPS.map(function(x){return '<button class="btn '+(S.step===x[0]?'p':'g')+'" onclick="closeModal();go(\''+x[0]+'\')">'+x[1]+'. '+x[2]+'</button>'}).join('')+'<button class="btn g sm" onclick="closeModal()">Fermer</button>');break;
     case 'fs':S.fs=+el.getAttribute('data-i');save();render();break;
     case 'board':openBoard();break;
     case 'bm':BM=el.getAttribute('data-m');openBoard();break;
