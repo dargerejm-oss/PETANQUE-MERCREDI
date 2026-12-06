@@ -22,6 +22,7 @@ body.sun #steps{background:#fff}
 .st{flex:1;min-width:3.7rem;border:0;border-radius:.8rem;padding:.55rem .2rem;color:#fff;font-weight:800;opacity:.5;display:flex;flex-direction:column;align-items:center;gap:.1rem;font-size:.7rem}
 .st b{font-size:1.25rem;line-height:1}
 .st.on{opacity:1;box-shadow:0 3px 8px rgba(0,0,0,.35);transform:translateY(-1px)}
+.st.modeb{flex:0 0 auto;min-width:5.5rem;background:#1f2937;opacity:1}
 .st.ok::after{content:"✔";font-size:.8rem}
 .s0{background:#6a1b9a}.s1{background:#00838f}.s2{background:#1565c0}.s3{background:#ef6c00}.s4{background:#2e7d32}.s5{background:#546e7a}
 main{padding:.2rem .6rem 1rem;max-width:760px;margin:0 auto}
@@ -62,7 +63,7 @@ body.sun .note{color:#000}
 input[type=text],input[type=search],select,textarea{font-size:1rem;padding:.7rem;border:2px solid #9db3a5;border-radius:.7rem;width:100%;background:#fff;color:#000;font-family:inherit}
 textarea{height:6rem}
 .add{display:grid;grid-template-columns:1fr 7rem;gap:.4rem}
-.prow{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 1.9rem;gap:.35rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #dde6e0}
+.prow{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 2.2rem 1.9rem;gap:.35rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #dde6e0}
 .prow.off{opacity:.45}
 .fem{font-weight:900;color:#c2185b;font-size:1.05rem;display:flex;align-items:center;gap:.1rem;margin:0}
 .fem input{width:1.5rem;height:1.5rem;margin:0}
@@ -71,7 +72,7 @@ textarea{height:6rem}
 .prow input[type=text]{padding:.55rem .3rem;font-size:.92rem}
 .prow .x{border:0;background:#fde7e7;color:#c62828;border-radius:.6rem;font-size:1.1rem;padding:.55rem 0}
 .cb{width:1.8rem;height:1.8rem;accent-color:#2e7d32}
-.hd{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 1.9rem;gap:.35rem;font-size:.7rem;color:#456;font-weight:800;text-align:center}
+.hd{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 2.2rem 1.9rem;gap:.35rem;font-size:.7rem;color:#456;font-weight:800;text-align:center}
 .pay{display:grid;grid-template-columns:1fr 6.4rem;gap:.5rem;align-items:center;padding:.45rem 0;border-bottom:1px solid #dde6e0}
 .pay .nm{font-size:1.1rem;font-weight:700}
 .pay .nm small{display:block;font-weight:400;color:#567;font-size:.75rem}
@@ -219,11 +220,12 @@ function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()
 function nextWed(){var d=new Date();d.setDate(d.getDate()+((3-d.getDay()+7)%7));return iso(d)}
 function fresh(){
   var pl=SEED.map(function(x,i){return {id:i+1,n:x[0],r:x[1],in:true,p:false}});
-  return {step:'ins',party:0,weekDate:nextWed(),players:pl,nextId:pl.length+1,teams:null,tnotes:{},scores:{},hist:[],lastPairs:{},undo:[],sun:false,fs:0,seenGuide:false,hideIntro:false,photos:{},filter:'in',payFilter:'all',search:'',mode:'',live:null,paper:{},editTeam:0,focus:true};
+  return {step:'ins',party:0,weekDate:nextWed(),players:pl,nextId:pl.length+1,teams:null,tnotes:{},scores:{},hist:[],lastPairs:{},undo:[],sun:false,fs:0,seenGuide:false,hideIntro:false,photos:{},filter:'in',payFilter:'all',search:'',mode:'',live:null,paper:{},editTeam:0,focus:false,modeV:2};
 }
 var S=null;
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
 if(!S)S=fresh();
+if(S.modeV!==2){S.focus=false;S.modeV=2}
 if(S.price>0)PRICE=S.price;
 // Annuler la dernière modification de la liste des joueurs (20 niveaux)
 var UNDO=[],LASTP=JSON.stringify(S.players||[]);
@@ -599,7 +601,7 @@ function where(step){
     W.r.map(function(x){return '<div class="l todo">➜ '+esc(x)+'</div>'}).join('')+'</div>';
 }
 var HELP={
-  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter ».<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b>. Vous voyez d’abord un aperçu, puis vous cochez ce qui est juste avant de valider.</p>',
+  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter ».<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b>. Vous voyez d’abord un aperçu, puis vous cochez ce qui est juste avant de valider.</p>',
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Touchez le bouton orange : il devient vert « PAYÉ ».<br>3. En haut, le total encaissé se met à jour.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».</p>',
@@ -624,13 +626,13 @@ function viewIns(){
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button><details class="fold"><summary>📋 Liste des joueurs : touchez pour ouvrir / replier</summary><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
-    '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span>♀</span><span>Inscr.</span><span></span></div>';
+    '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span>♀</span><span>Inscr.</span><span>Payé</span><span></span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
   if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
   list.forEach(function(p){
     h+='<div class="prow'+(p.in?'':' off')+'">'+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'">'+
       '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯 Tir</option><option value="P"'+(p.r==='P'?' selected':'')+'>Point</option></select>'+
-      '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'>♀</label><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="in"'+(p.in?' checked':'')+'><button class="x" data-a="del" data-id="'+p.id+'">✕</button></div>';
+      '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'>♀</label><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="in"'+(p.in?' checked':'')+'><label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label><button class="x" data-a="del" data-id="'+p.id+'">✕</button></div>';
   });
   return h+'</details></div>';
 }
@@ -853,12 +855,13 @@ function stepDone(k){
   if(k==='eq')return !!S.teams;if(k==='par'){if(!S.teams)return false;var s=stats();return s.done===s.total}
   if(k==='cla'){if(!S.teams)return false;var s2=stats();return s2.done===s2.total}return false;
 }
+function modeBtn(){return '<button class="st modeb" data-a="focus"><b>'+(S.focus?'🧭':'📱')+'</b><span>'+(S.focus?'Mode complet':'Mode simple')+'</span></button>'}
 function render(){
   try{syncAvatars()}catch(e){}
   document.documentElement.className=S.fs?'fs'+S.fs:'';
   document.body.className=S.sun?'sun':'';
-  if(S.focus){var cs=STEPS.filter(function(x){return x[0]===S.step})[0]||STEPS[0];$('steps').innerHTML='<button class="st on s0" data-a="menu" style="flex:1"><b>'+cs[1]+'</b><span>'+cs[2]+' · ☰ autres étapes</span></button>'}else
-  $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('');
+  if(S.focus){var cs=STEPS.filter(function(x){return x[0]===S.step})[0]||STEPS[0];$('steps').innerHTML='<button class="st on s0" data-a="menu" style="flex:1"><b>'+cs[1]+'</b><span>'+cs[2]+' · ☰ autres étapes</span></button>'+modeBtn()}else
+  $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('')+modeBtn();
   var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():S.step==='annex'?viewAnnex():viewPlus();
   if(LASTSTEP!==S.step){MORE=false;LASTSTEP=S.step}
   var mb=mainBarHtml();$('mainbar').innerHTML=mb;$('mainbar').hidden=!mb;
@@ -1450,7 +1453,7 @@ document.addEventListener('change',function(e){
   if(el.getAttribute('data-k2')==='hideIntro'){S.hideIntro=el.checked;save();return}
   if(el.getAttribute('data-ph')){loadPhoto(+el.getAttribute('data-ph'),el.files&&el.files[0]);el.value='';return}
   if(el.getAttribute('data-k')){var p=byId(+el.getAttribute('data-id'));if(!p)return;var k=el.getAttribute('data-k');
-    if(k==='in')p.in=el.checked;else if(k==='f')p.f=el.checked;else if(k==='n'){var v=el.value.trim();if(v)p.n=v}else p[k]=el.value;save();if(k==='in'&&el.closest('.prow')){el.closest('.prow').classList.toggle('off',!el.checked);updCnt();return}render();return}
+    if(k==='in')p.in=el.checked;else if(k==='f')p.f=el.checked;else if(k==='p'){p.p=el.checked;if(p.p)p.in=true}else if(k==='n'){var v=el.value.trim();if(v)p.n=v}else p[k]=el.value;save();if(k==='in'&&el.closest('.prow')){el.closest('.prow').classList.toggle('off',!el.checked);updCnt();return}render();return}
   if(el.getAttribute('data-a2')==='paper'){S.paper[el.getAttribute('data-id')]=+el.value;save();render();return}
   if(el.getAttribute('data-tn')){S.tnotes[el.getAttribute('data-tn')]=el.value;save()}
 });
