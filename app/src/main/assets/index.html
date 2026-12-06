@@ -601,10 +601,12 @@ var HELP={
   plus:'<p><b>Cette étape</b> regroupe les réglages et les sauvegardes.</p><p>1. <b>Annexe</b> : liste de tous les membres du groupe LINE, avec leurs photos. Touchez un nom pour l’ajouter comme joueur.<br>2. <b>Importer les membres (fichier)</b> : à faire une fois sur chaque téléphone.<br>3. <b>Sauvegarde par mail</b> : envoie le PDF et une sauvegarde complète.<br>4. <b>♻️ Restaurer une sauvegarde</b> : pour remettre vos données sur un nouveau téléphone. Cela remplace les données actuelles.<br>5. <b>Nouveau mercredi</b> : pour recommencer la semaine. Les noms sont gardés.</p>'
 };
 /* ---------- Vues ---------- */
+// Inscrits sans photo : rappel en haut de l'écran Inscrits
+function nophotoNote(){var k=inscrits().filter(function(p){return !AVM[p.id]}).length;return k?'<div class="note" style="margin:0 0 .6rem">📷 '+k+' inscrit(s) sans photo. Touchez leur nom pour en ajouter une.</div>':''}
 function viewIns(){
   var ins=inscrits(),n=ins.length,tir=ins.filter(function(p){return p.r==='T'}).length,poi=ins.filter(function(p){return p.r==='P'}).length;
   var teams=Math.ceil(n/3),dbl=3*teams-n;
-  var h=where('ins')+'<div class="card"><div class="stats">'+
+  var h=where('ins')+nophotoNote()+'<div class="card"><div class="stats">'+
     '<div class="stat"><b>'+n+'</b><span>inscrits</span></div><div class="stat"><b>'+tir+'</b><span>🎯 tireurs</span></div>'+
     '<div class="stat"><b>'+poi+'</b><span>pointeurs</span></div><div class="stat"><b>'+(n-tir-poi)+'</b><span>à préciser</span></div></div>'+discret();
   if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
@@ -1154,7 +1156,7 @@ function seasonStats(){
 function nrm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 \-]/g,' ').replace(/\s+/g,' ').trim()}
 var STOP=('inscription inscrit inscrits inscris inscrire moi aussi je pour mercredi tireur tireuse pointeur pointeuse merci svp ok oui present presente presents partant partante bonjour bonsoir salut participe participer ajoute ajouter les le la et avec mon ma mes un une du de des au demain petanque a est suis serai sera viens vient venir comme toujours plus encore deja moi-meme tireurs').split(' ');
 function jmLine(){return window.JMNative&&JMNative.lineGet}
-function lineWindow(){var w=new Date(S.weekDate+'T06:00:00');var a=new Date(w.getTime()-2*864e5),b=new Date(w.getTime());b.setHours(9,0,0,0);return [a.getTime(),b.getTime()]}
+function lineWindow(){if(S.lineFrom&&S.lineTo)return [new Date(S.lineFrom+'T00:00:00').getTime(),new Date(S.lineTo+'T23:59:59').getTime()];var w=new Date(S.weekDate+'T06:00:00');var a=new Date(w.getTime()-2*864e5),b=new Date(w.getTime());b.setHours(9,0,0,0);return [a.getTime(),b.getTime()]}
 function matchPlayers(name){
   var n=nrm(name),out=[];if(!n)return out;
   S.players.forEach(function(p){var q=nrm(p.n);if(q===n)out.push({p:p,ex:1});else if(q.indexOf(n+' ')===0||n.indexOf(q+' ')===0)out.push({p:p,ex:0})});
@@ -1179,6 +1181,10 @@ function buildProposals(entries){
     if(x.pid&&byId(x.pid).in&&!x.T)x.on=false;prop.push(x)})});
   return prop;
 }
+// Noms de l'annexe proches d'un nom LINE inconnu (même prénom ou nom contenu)
+function annexSugg(name){var k=nrm(name).split(' ')[0];if(k.length<3)return '';var r=ANX.filter(function(x){return nrm(x.n).indexOf(k)>=0}).slice(0,3).map(function(x){return x.n});return r.join(', ')}
+// Nombre de messages captés par jour dans la période choisie
+function lineDays(){var all=[];try{all=JSON.parse(JMNative.lineGet())}catch(e){return ''}var w=lineWindow(),c={},ord=[];all.forEach(function(e){if(e.t<w[0]||e.t>w[1])return;var d=new Date(e.t),k=iso(d);if(!c[k]){c[k]=0;ord.push(k)}c[k]++});ord.sort();return ord.map(function(k){var d=new Date(k+'T12:00:00');return DAYN[d.getDay()+1]+' '+d.getDate()+' : '+c[k]+' msg'}).join(' · ')}
 function readLine(){
   var all=[];try{all=JSON.parse(JMNative.lineGet())}catch(e){}
   var w=lineWindow(),sel=S.lineAll?all:all.filter(function(e){return e.t>=w[0]&&e.t<=w[1]});
@@ -1207,10 +1213,11 @@ function lineCard(){
   if(jmLine()){
     var ok=false;try{ok=JMNative.lineAllowed()}catch(e){}
     var cnt=0;try{cnt=readLine().length}catch(e){}
-    h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+' du lundi 6 h au mercredi 9 h.</div>':
+    h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+(S.lineFrom&&S.lineTo?' du '+S.lineFrom+' au '+S.lineTo+'.':' du lundi 6 h au mercredi 9 h.')+'</div>':
       '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
     h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+
-      '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>';
+      '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>'+
+      '<p class="note">Période (facultatif) : choisissez les deux dates, puis touchez « Voir cette période ». Les messages captés hors de la période sont ignorés.</p>'+(lineDays()?'<p class="note">Messages par jour : '+lineDays()+'</p>':'')+'<input type="date" id="lfrom" value="'+esc(S.lineFrom||'')+'"> au <input type="date" id="lto" value="'+esc(S.lineTo||'')+'"><button class="btn g sm" data-a="linefilter">Voir cette période</button><button class="btn g sm" data-a="linedefault">Fenêtre par défaut</button>';
     h+='<div class="chips"><button class="chip'+(S.lineAll?' on':'')+'" data-a="lineall">Tous les messages reçus</button><button class="chip" data-a="lineclear">Vider la mémoire</button></div>';
   }else h+='<p class="note">Dans l’appli Android, les inscriptions du groupe LINE se lisent toutes seules. Ici, collez les messages ci-dessous pour essayer.</p>';
   h+='<p class="note">Ou collez des messages (une ligne par message, « Nom : message ») :</p><textarea id="linetxt" placeholder="Deschamps : Malika et Eric tireur"></textarea><button class="btn g sm" data-a="lineparse">Analyser le texte collé</button>';
@@ -1221,7 +1228,8 @@ function lineCard(){
     h+='<h2 style="margin-top:1rem">À vérifier ('+pr.length+')</h2><p class="note" style="margin-top:0">Décochez ce qui est faux. Choisissez le bon joueur quand il y a un doute.</p>';
     pr.forEach(function(x,i){
       var bad=x.cands.length>1,st=x.pid?(byId(x.pid).in?'déjà inscrit':'connu'+(wasLastWeek(byId(x.pid))?' · était là mercredi dernier':'')):(bad?'plusieurs possibles':'nouveau');
-      h+='<div class="prow" style="grid-template-columns:2rem 1fr;align-items:start"><input class="cb" type="checkbox" data-lp="'+i+'"'+(x.on?' checked':'')+'><div><b>'+esc(x.pid?byId(x.pid).n:x.name)+'</b>'+(x.T?' 🎯':'')+' <small style="color:#567">'+st+'</small><br><small style="color:#789">'+esc(x.src.slice(0,70))+'</small>'+
+      if(!x.pid&&!bad){var sg=annexSugg(x.name);if(sg)st+=' · peut-être : '+sg}
+      h+='<div class="prow" style="grid-template-columns:2rem 1fr;align-items:start"><input class="cb" type="checkbox" data-lp="'+i+'"'+(x.on?' checked':'')+'><div><b>'+esc(x.pid?byId(x.pid).n:x.name)+'</b>'+(x.T?' 🎯':'')+' <small style="color:#567">'+esc(st)+'</small><br><small style="color:#789">'+esc(x.src.slice(0,70))+'</small>'+
         (bad||!x.pid?'<select data-lps="'+i+'" style="margin-top:.3rem"><option value="0">'+(bad?'➜ Choisir…':'Nouveau joueur')+'</option>'+x.cands.map(function(id){return '<option value="'+id+'"'+(x.pid===id?' selected':'')+'>'+esc(byId(id).n)+'</option>'}).join('')+(bad?'<option value="-1">Nouveau joueur</option>':'')+'</select>':'')+'</div></div>';
     });
     h+='<button class="btn" data-a="linevalid">✔ Ajouter les cochés à la liste</button>';
@@ -1334,6 +1342,8 @@ document.addEventListener('click',function(e){
     case 'voicesearch':startVoice('search');break;
     case 'lineperm':JMNative.lineOpenSettings();break;
     case 'linefetch':lineFetch();break;
+    case 'linefilter':{var df=$('lfrom').value,dt=$('lto').value;if(!df||!dt){toast('Choisissez les deux dates');break}if(df>dt){toast('La date de fin est avant le début');break}S.lineFrom=df;S.lineTo=dt;lineFetch();break}
+    case 'linedefault':delete S.lineFrom;delete S.lineTo;lineFetch();break;
     case 'lineparse':lineParseText();break;
     case 'linevalid':lineValidate();break;
     case 'lineall':S.lineAll=!S.lineAll;save();render();break;
@@ -1397,11 +1407,11 @@ document.addEventListener('click',function(e){
     case 'board':openBoard();break;
     case 'bm':BM=el.getAttribute('data-m');openBoard();break;
     case 'closeboard':$('board').hidden=true;break;
-    case 'newweek':ask('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.',function(){
+    case 'newweek':ask('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){
       archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
       var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d);
       S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
-    case 'reset':ask('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{localStorage.setItem(AVK,'{}');localStorage.setItem(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
+    case 'reset':ask('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{localStorage.setItem(AVK,'{}');localStorage.setItem(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
     case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
     case 'restore':{var t=($('rest').value||'').trim().replace(/^SAUVEGARDE-PETANQUE\s*/,'');try{var o=JSON.parse(t);if(!o||!o.players)throw 0;ask('Remplacer toutes les données par la sauvegarde ?',function(){S=fresh();for(var k in o)S[k]=o[k];save();render();toast('Sauvegarde restaurée ✔')})}catch(er){toast('Texte de sauvegarde non reconnu')}break}
     case 'chkupd':if(window.JMNative&&JMNative.checkUpdate){toast('Vérification…');JMNative.checkUpdate(true)}else toast('Disponible dans l’appli Android');break;
