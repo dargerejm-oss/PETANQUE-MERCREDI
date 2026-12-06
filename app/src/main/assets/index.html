@@ -245,6 +245,9 @@ function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(M
 function weekLabel(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return S.weekDate}}
 function weekShort(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}catch(e){return S.weekDate}}
 function inscrits(){return S.players.filter(function(p){return p.in})}
+// Tirage des équipes : seulement les joueurs qui ont payé (paiement sur place = présence)
+function pool(){return inscrits().filter(function(p){return p.p})}
+function unpaidWarn(){var u=inscrits().filter(function(p){return !p.p}).length;return u?'<div class="warn">'+u+' inscrit(s) pas encore payé(s) : ils ne sont pas tirés.</div>':''}
 function T(){return S.teams?S.teams.length:0}
 function tname(n){return 'Équipe '+n}
 function pname(id){var p=byId(id);return p?p.n:''}
@@ -275,7 +278,7 @@ function strength(p,L){var a=L[p.n];return a?(a.v+1.5)/(a.pres*3+3):0.5}
 function teamStrengths(teams){var L=levelMap();return teams.map(function(tm){return tm.length?tm.reduce(function(s2,id){return s2+strength(byId(id),L)},0)/tm.length:0})}
 function spreadOf(teams){var v=teamStrengths(teams);return Math.max.apply(null,v)-Math.min.apply(null,v)}
 function makeTeams(){
-  var ins=inscrits(),n=ins.length,t=Math.ceil(n/3),i,cap=caps(n),L=levelMap();
+  var ins=pool(),n=ins.length,t=Math.ceil(n/3),i,cap=caps(n),L=levelMap();
   var tir=shuffle(ins.filter(function(p){return p.r==='T'})),oth=shuffle(ins.filter(function(p){return p.r!=='T'}));
   var teams=[];for(i=0;i<t;i++)teams.push([]);
   for(i=0;i<t&&i<tir.length;i++)teams[i].push(tir[i].id);
@@ -304,7 +307,7 @@ function doAutoDraw(){
 }
 /* ---------- Tirage en direct ---------- */
 function liveInfo(){
-  var ins=inscrits(),n=ins.length,t=Math.ceil(n/3),cap=caps(n),a=S.live.a,cnt=[],hasT=[],i;
+  var ins=pool(),n=ins.length,t=Math.ceil(n/3),cap=caps(n),a=S.live.a,cnt=[],hasT=[],i;
   for(i=0;i<t;i++){cnt.push(0);hasT.push(false)}
   for(var id in a){cnt[a[id].team]++;if(a[id].bag==='T')hasT[a[id].team]=true}
   var tirs=ins.filter(function(p){return p.r==='T'});
@@ -678,7 +681,7 @@ function viewPay(){
   return h;
 }
 function viewEq(){
-  var ins=inscrits(),n=ins.length,h=where('eq');
+  var ins=pool(),n=ins.length,h=where("eq")+unpaidWarn();
   if(S.teams)return h+viewTeamsDone();
   if(n<18)return h+'<div class="card"><div class="warn">Il faut au moins 18 joueurs inscrits.</div><button class="btn" data-a="go" data-s="ins">← Retour aux inscrits</button></div>';
   if(S.mode==='live'){S.mode='';S.live=null}
@@ -705,7 +708,7 @@ function viewLive(){
   return h;
 }
 function paperInfo(){
-  var ins=inscrits(),n=ins.length,t=Math.ceil(n/3),cap=caps(n),cnt=[],tc=[],i;
+  var ins=pool(),n=ins.length,t=Math.ceil(n/3),cap=caps(n),cnt=[],tc=[],i;
   for(i=0;i<t;i++){cnt.push(0);tc.push(0)}
   ins.forEach(function(p){var v=+S.paper[p.id];if(v>=1&&v<=t){cnt[v-1]++;if(p.r==='T')tc[v-1]++}});
   var set=ins.filter(function(p){return +S.paper[p.id]>=1}).length;
