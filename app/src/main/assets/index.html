@@ -862,10 +862,11 @@ function tresEq(){
 function tresPar(){
   var p=S.party,sch=schedule(T())[p],h='';
   h+='<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>';
+  h+='<button class="btn b" data-a="partyrecap" data-p="'+p+'">📸 Donner la récap de la partie '+(p+1)+' (photos)</button>';
   h+='<div class="card"><h2>3. Partie '+(p+1)+' : les scores</h2>';
   sch.matches.forEach(function(mt,m){if(mt)h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<p><b>Au repos :</b> '+sch.bye.map(tname).join(', ')+'</p>';
-  h+='</div><div class="row2"><button class="btn b sm" data-a="partyrecap" data-p="'+p+'">📸 Récap photos</button><button class="btn o sm" data-a="undo">↩️ Annuler le dernier score</button></div>';
+  h+='</div><div class="row2"><button class="btn o sm" data-a="undo">↩️ Annuler le dernier score</button></div>';
   h+=p<2?'<button class="btn b" data-a="party" data-p="'+(p+1)+'">Partie suivante ›</button>':'<button class="btn b" data-a="go" data-s="cla">Voir les résultats ›</button>';
   return h;
 }
