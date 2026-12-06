@@ -1346,7 +1346,7 @@ async function mailBackup(){
 function maybeAskMail(){
   if(!S.teams||S.mailAuto===false||S.mailAsked===S.weekDate||!$('modal').hidden)return;var s=stats();if(!s.total||s.done<s.total)return;
   S.mailAsked=S.weekDate;save();
-  openModal('<h3>Tournoi terminé ✔</h3><p>Envoyer la <b>sauvegarde par mail</b> ? Le PDF des résultats et toutes les données seront joints. Il suffit de toucher « Envoyer » dans votre appli mail.</p>'+(S.mailTo?'<p>À : <b>'+esc(S.mailTo)+'</b></p>':'<p class="note">Pas d’adresse enregistrée : vous la saisirez dans le mail.</p>')+'<button class="btn b" data-a="backupfile">💾 Sauvegarde complète (fichier)</button><button class="btn" data-a="mailnow">📧 Préparer le mail</button><button class="btn g sm" data-a="askno">Plus tard</button>');
+  openModal('<h3>Tournoi terminé ✔</h3><p>Envoyer la <b>sauvegarde complète</b> ? Touchez le bouton, puis choisissez WhatsApp ou LINE. Toutes les données et les photos sont dans le fichier.</p>'+(S.mailTo?'<p>À : <b>'+esc(S.mailTo)+'</b></p>':'<p class="note">Pas d’adresse enregistrée : vous la saisirez dans le mail.</p>')+'<button class="btn b" data-a="backupfile">💾 Envoyer la sauvegarde (WhatsApp, LINE, Drive)</button><button class="btn g sm" data-a="mailnow">📧 Plutôt par mail</button><button class="btn g sm" data-a="askno">Plus tard</button>');
 }
 /* ---------- Actions ---------- */
 document.addEventListener('click',function(e){
