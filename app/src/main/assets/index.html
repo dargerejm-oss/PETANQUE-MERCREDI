@@ -504,7 +504,7 @@ function autoStep(){
   if(!S.auto||AUTOBUSY)return;
   var ins=inscrits(),n=ins.length;
   if(n<18||!$('modal').hidden)return;
-  if(S.step==='pay'&&ins.every(function(p){return p.p})){AUTOBUSY=true;toast('✅ Tout est encaissé : on passe aux équipes');setTimeout(function(){AUTOBUSY=false;if(S.auto&&S.step==='pay'){go('eq')}},1500);return}
+  if((S.step==='ins'||S.step==='pay')&&ins.every(function(p){return p.p})){AUTOBUSY=true;toast('✅ Tout est encaissé : on passe aux équipes');setTimeout(function(){AUTOBUSY=false;if(S.auto&&(S.step==='ins'||S.step==='pay')){go('eq')}},1500);return}
   if(S.step==='eq'&&!S.teams&&S.mode===''){AUTOBUSY=true;AUTOGO=true;setTimeout(function(){AUTOBUSY=false;if(S.auto&&S.step==='eq'&&!S.teams&&S.mode===''){doAutoDraw();window.scrollTo(0,0)}},900);return}
   if(S.step==='eq'&&S.teams&&AUTOGO){
     if(teamProblems().some(function(x){return x.l!=='in'})){AUTOGO=false;toast('⚠️ Regardez le bandeau avant de lancer la partie 1',6000);return}
@@ -614,13 +614,13 @@ function nophotoNote(){var k=inscrits().filter(function(p){return !AVM[p.id]}).l
 function viewIns(){
   var ins=inscrits(),n=ins.length,tir=ins.filter(function(p){return p.r==='T'}).length,poi=ins.filter(function(p){return p.r==='P'}).length;
   var teams=Math.ceil(n/3),dbl=3*teams-n;
-  var h=where('ins')+nophotoNote()+'<div class="card"><div class="stats">'+
+  var h=where('ins')+nophotoNote()+'<div class="card"><label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label><div class="stats">'+
     '<div class="stat"><b>'+n+'</b><span>inscrits</span></div><div class="stat"><b>'+tir+'</b><span>🎯 tireurs</span></div>'+
     '<div class="stat"><b>'+poi+'</b><span>pointeurs</span></div><div class="stat"><b>'+(n-tir-poi)+'</b><span>à préciser</span></div></div>'+discret();
   if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
   if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
   similar().forEach(function(g){h+='<div class="warn">Prénoms proches, vérifiez : '+g.map(esc).join(' / ')+'</div>'});
-  h+='<label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label></div>';
+  h+='</div>';
   h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
