@@ -875,6 +875,16 @@ function tresPreDraw(){
 }
 function tresNoTeams(){return '<div class="card"><div class="warn">Faites d’abord le tirage.</div><button class="btn g" data-a="go" data-s="eq">← Aller au tirage</button></div>'}
 /* Une équipe : affichage, ou modification (même écran que le mode complet) */
+/* Bandeau de vérification après le tirage : tireurs, femmes, avec les mêmes contrôles que le mode complet */
+function tresCheck(){
+  var pr=teamProblems();
+  if(!pr.length)return '<div class="good" style="font-weight:800;margin-bottom:.5rem">✅ Équipes bonnes : un tireur par équipe et pas deux femmes ensemble.</div>';
+  var bad=pr.some(function(x){return x.l!=='in'});
+  var lines=pr.map(function(x){return '<div>'+(x.l==='in'?'ℹ️ ':'⚠️ ')+esc(x.x)+'</div>'}).join('');
+  return '<div class="'+(bad?'warn':'note')+'" style="font-weight:700;'+(bad?'border:2px solid #c62828':'')+'">'+(bad?'Il faut corriger avant la partie 1 :':'À savoir :')+lines+
+    (bad?'<div style="margin-top:.4rem">Refaites le tirage, ou corrigez une équipe avec ✏️ Modifier.</div>':'')+'</div>'+
+    (bad?'<button class="btn r" data-a="redrawnow">🔁 Refaire le tirage maintenant</button>':'');
+}
 function tresTeamBlock(i){
   var n=i+1;
   if(S.editTeam===n)return '<div class="mc"><div class="ct">Équipe '+n+'</div><input type="text" data-tn="'+n+'" value="'+esc(tplayers(n))+'"><button class="btn b sm" data-a="editteam" data-n="0">✔ Enregistrer</button></div>';
@@ -885,7 +895,7 @@ function tresEq(){
     if(pool().length<18)return '<div class="card"><div class="warn">Il faut au moins 18 présents payés pour le tirage.</div><button class="btn g" data-a="go" data-s="ins">← Retour aux présents</button></div>';
     return '<div class="card"><h2>2. Faites le tirage</h2>'+tresPreDraw()+'<button class="btn b" data-a="tiragego">🎲 Faire le tirage</button></div>';
   }
-  var h='<div class="card"><h2>2. Les équipes</h2>'+alerteF()+S.teams.map(function(tm,i){return tresTeamBlock(i)}).join('')+'</div>';
+  var h='<div class="card"><h2>2. Les équipes</h2>'+tresCheck()+S.teams.map(function(tm,i){return tresTeamBlock(i)}).join('')+'</div>';
   h+='<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div>';
   h+='<button class="btn b" data-a="go" data-s="par">Suivant : les parties ›</button><button class="btn g sm" data-a="redrawnow">🔁 Refaire le tirage</button>';
   return h;
