@@ -846,7 +846,7 @@ function tresTop(){
 function tresPres(){
   var n=pool().length,all=S.players.slice().sort(function(a,b){return a.n.localeCompare(b.n,'fr')});
   var h='<div class="card"><h2>1. Marquez les présents</h2><p class="note" style="margin-top:0">Touchez le nom quand la personne est là et a payé. Touchez à nouveau pour l’enlever.</p><p><b>'+n+' présent(s) payé(s)</b></p>';
-  all.forEach(function(p){var on=p.in&&p.p;h+='<button class="btn '+(on?'b':'g')+'" style="display:flex;justify-content:space-between;align-items:center;margin:.35rem 0" data-a="tpres" data-id="'+p.id+'"><span>'+(on?'✅ ':'⬜ ')+esc(p.n)+'</span><span>'+(p.r==='T'?'🎯 ':'')+(p.f?'♀':'')+'</span></button>'});
+  all.forEach(function(p){var on=p.in&&p.p;h+='<div style="display:flex;gap:.4rem;margin:.35rem 0"><button class="btn '+(on?'b':'g')+'" style="flex:1;display:flex;justify-content:space-between;align-items:center;margin:0" data-a="tpres" data-id="'+p.id+'"><span>'+(on?'✅ ':'⬜ ')+esc(p.n)+'</span></button><button class="btn '+(p.r==="T"?'o':'g')+' sm" style="margin:0;width:3.4rem" data-a="ttir" data-id="'+p.id+'">🎯</button><button class="btn '+(p.f?'p':'g')+' sm" style="margin:0;width:3.4rem" data-a="tfem" data-id="'+p.id+'">♀</button></div>'});
   h+='</div>';
   if(n>=18)h+='<button class="btn b" data-a="go" data-s="eq">Suivant : faire le tirage ›</button>';
   return h;
@@ -858,13 +858,17 @@ function tresPreDraw(){
   if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
   return h;
 }
+/* Un joueur dans une équipe : photo, nom, tireur et femme */
+function tresMember(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id];
+  return '<div style="display:flex;align-items:center;gap:.6rem;margin:.35rem 0">'+(u?'<img src="'+u+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none">':'<span style="width:52px;height:52px;border-radius:50%;background:#cfd8d2;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;flex:none">'+esc((q.n||'?').charAt(0).toUpperCase())+'</span>')+'<b style="font-size:1.1rem">'+esc(q.n)+'</b>'+(q.r==='T'?' 🎯':'')+(q.f?' ♀':'')+'</div>';
+}
 function tresNoTeams(){return '<div class="card"><div class="warn">Faites d’abord le tirage.</div><button class="btn g" data-a="go" data-s="eq">← Aller au tirage</button></div>'}
 function tresEq(){
   if(!S.teams){
     if(pool().length<18)return '<div class="card"><div class="warn">Il faut au moins 18 présents payés pour le tirage.</div><button class="btn g" data-a="go" data-s="ins">← Retour aux présents</button></div>';
     return '<div class="card"><h2>2. Faites le tirage</h2>'+tresPreDraw()+'<button class="btn b" data-a="tiragego">🎲 Faire le tirage</button></div>';
   }
-  var h='<div class="card"><h2>2. Les équipes</h2>'+alerteF()+S.teams.map(function(tm,i){return '<div class="mc"><div class="ct">Équipe '+(i+1)+'</div><div class="pl">'+teamList(tm).map(function(x){return esc(plain(x))}).join(', ')+'</div></div>'}).join('')+'</div>';
+  var h='<div class="card"><h2>2. Les équipes</h2>'+alerteF()+S.teams.map(function(tm,i){return '<div class="mc"><div class="ct">Équipe '+(i+1)+'</div>'+tm.map(tresMember).join('')+'</div>'}).join('')+'</div>';
   h+='<button class="btn b" data-a="go" data-s="par">Suivant : les parties ›</button><button class="btn g sm" data-a="redrawnow">🔁 Refaire le tirage</button>';
   return h;
 }
@@ -1489,6 +1493,8 @@ document.addEventListener('click',function(e){
     case 'partyrecap':{var pn=+el.getAttribute('data-p');if(!S.teams){toast('Faites d’abord les équipes');break}RC.pnum=pn;openModal('<h3>📸 Récap de la partie '+(pn+1)+'</h3><p class="note">Qui joue contre qui, avec les noms et les photos.</p><div>'+rcPartyHtml(pn)+'</div><button class="btn b" data-a="prsend">📤 Envoyer (LINE, WhatsApp…)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');break}
     case 'prsend':{var pn2=RC.pnum;rcLoadPhotos().then(function(IM){rcSendAll([rcPartyCanvas(pn2,IM)],'Recap_partie_'+(pn2+1)+'_'+S.weekDate,false)});break}
     case 'tres':S.tres=!S.tres;if(S.tres&&S.step==='pay')S.step='ins';save();render();window.scrollTo(0,0);toast(S.tres?'Mode très simple activé (réversible à tout moment)':'Mode complet rétabli');break;
+    case 'ttir':{var tt=byId(id);tt.r=tt.r==='T'?'':'T';save();render();break}
+    case 'tfem':{var tf=byId(id);tf.f=!tf.f;save();render();break}
     case 'tpres':{var tp=byId(id);if(tp.in&&tp.p){tp.in=false;tp.p=false}else{tp.in=true;tp.p=true}save();render();break}
     case 'tiragego':doAutoDraw();window.scrollTo(0,0);toast('Tirage fait ✔');break;
     case 'fixdate':S.weekDate=nextWed();save();render();toast('Date mise au '+isoShort(S.weekDate));break;
