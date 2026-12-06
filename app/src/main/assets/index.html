@@ -798,9 +798,22 @@ function rankTable(){
   });
   return h+'</table></div>';
 }
+function seasonCard(){
+  var R={};
+  (S.hist||[]).forEach(function(hh){(hh.teams||[]).forEach(function(t){(t.names||[]).forEach(function(nm){
+    var k=nrm(nm);if(!R[k])R[k]={n:plain(nm),wk:0,v:0,gf:0,ga:0,pod:0};var r=R[k];
+    r.wk++;r.v+=t.v||0;r.gf+=t.pf||0;r.ga+=t.pa||0;if(t.rank===1)r.pod++;
+  })})});
+  var L=Object.keys(R).map(function(k){return R[k]}).sort(function(a,b){return (b.v-a.v)||((b.gf-b.ga)-(a.gf-a.ga))||(b.wk-a.wk)});
+  if(!L.length)return '<div class="card"><h2>🏆 Classement de la saison</h2><p class="note" style="margin-top:0">Il apparaîtra après le premier mercredi terminé et sauvegardé (« Nouveau mercredi »).</p></div>';
+  var g='grid-template-columns:2rem 1fr 3rem 3.4rem 3rem 3rem';
+  return '<div class="card"><h2>🏆 Classement de la saison</h2><p class="note" style="margin-top:0">Victoires, puis goal average. Mercredis archivés : '+(S.hist||[]).length+'. Le mercredi en cours sera ajouté après « Nouveau mercredi ».</p>'+
+    '<div class="hd" style="'+g+'"><span>#</span><span>Nom</span><span>Vic.</span><span>GA</span><span>Mer.</span><span>🥇</span></div>'+
+    L.map(function(r,i){var d=r.gf-r.ga;return '<div class="prow" style="'+g+'"><span style="text-align:center;font-weight:800">'+(i+1)+'</span><span>'+esc(r.n)+'</span><span style="text-align:center">'+r.v+'</span><span style="text-align:center">'+(d>0?'+':'')+d+'</span><span style="text-align:center">'+r.wk+'</span><span style="text-align:center">'+r.pod+'</span></div>'}).join('')+'</div>';
+}
 function viewRank(){
   if(!S.teams)return where('cla')+'<div class="card"><button class="btn" data-a="go" data-s="eq">← Faire d’abord les équipes</button></div>';
-  var s=stats(),h=where('cla');
+  var s=stats(),h=where('cla')+seasonCard();
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).map(plain).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
     photoCard()+'<button class="btn p" data-a="sharepdf">📄 PDF des résultats → LINE</button><button class="btn b" data-a="shareimg">🖼️ Image du podium → LINE</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores. Le bouton ouvre le partage : choisissez LINE.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button><button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
