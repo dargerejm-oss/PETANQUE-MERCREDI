@@ -851,6 +851,7 @@ function tresPres(){
   if(n>=18)h+='<button class="btn b" data-a="go" data-s="eq">Suivant : faire le tirage ›</button>';
   return h;
 }
+function tresNoTeams(){return '<div class="card"><div class="warn">Faites d’abord le tirage.</div><button class="btn g" data-a="go" data-s="eq">← Aller au tirage</button></div>'}
 function tresEq(){
   if(!S.teams){
     if(pool().length<18)return '<div class="card"><div class="warn">Il faut au moins 18 présents payés pour le tirage.</div><button class="btn g" data-a="go" data-s="ins">← Retour aux présents</button></div>';
@@ -861,6 +862,7 @@ function tresEq(){
   return h;
 }
 function tresPar(){
+  if(!S.teams)return tresNoTeams();
   var p=S.party,sch=schedule(T())[p],h='';
   h+='<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>';
   h+='<button class="btn b" data-a="partyrecap" data-p="'+p+'">📸 Donner la récap de la partie '+(p+1)+' (photos)</button>';
@@ -872,6 +874,7 @@ function tresPar(){
   return h;
 }
 function tresRes(){
+  if(!S.teams)return tresNoTeams();
   var fini=[0,1,2].every(function(i){return partyComplete(i)});
   var h=fini?'<div class="card" style="background:#14532d;color:#fff;text-align:center"><div style="font-size:2rem;font-weight:900">🏁 TERMINÉ</div></div>':'<div class="card"><b>Les 3 parties ne sont pas toutes saisies.</b><br><button class="btn b" data-a="go" data-s="par">Revenir aux parties</button></div>';
   return h+viewRank();
