@@ -830,11 +830,12 @@ function tresBar(){
     '<button class="st'+(k==='plus'||k==='annex'?' on':'')+'" data-a="go" data-s="plus"><b>⋯</b><span>Plus</span></button>';
 }
 function tresWhere(){
-  var n=pool().length,done=[0,1,2].filter(function(i){return partyComplete(i)}).length;
+  var n=pool().length;
   if(!S.teams){
     if(n<18)return 'Étape 1 sur 4 : marquez les présents (il en faut au moins 18 payés). Maintenant : '+n+'.';
     return 'Étape 2 sur 4 : faites le tirage ('+n+' présents payés).';
   }
+  var done=[0,1,2].filter(function(i){return partyComplete(i)}).length;
   if(done<3)return 'Étape 3 sur 4 : saisissez les scores de la partie '+([0,1,2].filter(function(i){return !partyComplete(i)})[0]+1)+' sur 3.';
   return 'Étape 4 sur 4 : les 3 parties sont saisies.';
 }
