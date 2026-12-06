@@ -789,7 +789,7 @@ function viewParty(){
   var h=where('par')+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard();
   sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
-  h+='<div class="row2"><button class="btn o sm" data-a="undo">↩️ Annuler le dernier score</button><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button></div>';
+  h+='<div class="row2"><button class="btn o sm" data-a="undo">↩️ Annuler le dernier score</button><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button><button class="btn p sm" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button></div>';
   h+=moreBox('<div class="row2"><button class="btn p sm" data-a="sayparty" data-p="'+p+'">🔊 Annoncer les terrains</button><button class="btn g sm" data-a="saystop">⏹ Stop</button></div><div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div>');
   return h;
 }
@@ -1109,6 +1109,34 @@ async function rcShow(model){
 }
 function rcSend(){rcSendAll(RC.cvs,'Recap_petanque_equipes_'+S.weekDate,false)}
 function rcMail(){rcSendAll(RC.cvs,'Recap_petanque_equipes_'+S.weekDate,true)}
+/* Récap photos d'UNE partie : qui joue contre qui (terrain), avec les noms et les photos */
+function rcPartyHtml(p){
+  var sch=schedule(T())[p],h='';
+  sch.matches.forEach(function(mt,m){if(!mt)return;
+    var cols=[mt[0],mt[1]].map(function(t){return '<div style="flex:1;text-align:center"><div style="font-weight:800;font-size:17px">Équipe '+t+'</div>'+(S.teams[t-1]||[]).map(function(id){var q=byId(id),u=AVM[id]||AVS[id];return '<div style="margin:4px 0">'+(u?'<img src="'+u+'" style="width:64px;height:64px;border-radius:50%;object-fit:cover">':'')+'<div style="font-weight:700">'+esc(q?q.n:'')+'</div></div>'}).join('')+'</div>'});
+    h+='<div style="border:2px solid #14532d;border-radius:10px;margin-bottom:10px;overflow:hidden"><div style="background:#14532d;color:#fff;font-weight:800;padding:6px;text-align:center">Terrain '+(m+1)+'</div><div style="display:flex;padding:6px">'+cols[0]+'<div style="align-self:center;font-weight:800;padding:0 6px">contre</div>'+cols[1]+'</div></div>';
+  });
+  (sch.bye||[]).forEach(function(t){h+='<div style="background:#f4f8f5;padding:6px;text-align:center;font-weight:700">Au repos : Équipe '+t+'</div>'});
+  return h;
+}
+function rcPartyCanvas(p,IM){
+  var W=1080,sch=schedule(T())[p],rows=[],rest=sch.bye||[],i;
+  sch.matches.forEach(function(mt,m){if(mt)rows.push({m:m,a:mt[0],b:mt[1]})});
+  var H=200+rows.length*400+rest.length*70+100,cv=rcMk(W,H),c=cv.getContext('2d');
+  c.fillStyle='#14532d';c.fillRect(0,0,W,200);c.fillStyle='#fff';rcText(c,'Partie '+(p+1),W/2,110,W-80,92,1);rcText(c,weekLabel(),W/2,170,W-80,40,0);
+  rows.forEach(function(r,k){var y=200+k*400,colW=(W/2-40)/3;
+    c.fillStyle='#f4f8f5';c.fillRect(0,y,W,400);
+    c.fillStyle='#14532d';rcText(c,'Terrain '+(r.m+1),W/2,y+50,W-100,50,1);
+    [[r.a,20],[r.b,W/2+20]].forEach(function(pr){var t=pr[0],x0=pr[1],mem=S.teams[t-1]||[];
+      c.fillStyle='#111';rcText(c,'Équipe '+t,x0+(W/2-40)/2,y+110,W/2-60,60,1);
+      mem.forEach(function(id,j){var q=byId(id),nm=q?q.n:'',d=150,cx=x0+j*colW+colW/2;rcCircle(c,IM[id],cx-d/2,y+140,d,nm);c.fillStyle='#111';rcText(c,nm,cx,y+320,colW-6,40,0)});
+    });
+    c.fillStyle='#14532d';rcText(c,'contre',W/2,y+230,200,44,1);
+  });
+  for(i=0;i<rest.length;i++){var yr=200+rows.length*400+i*70;c.fillStyle='#456';rcText(c,'Au repos : Équipe '+rest[i],W/2,yr+45,W-100,44,0)}
+  c.fillStyle='#456';c.font='26px sans-serif';c.textAlign='center';c.fillText(CREDIT,W/2,H-22);c.textAlign='left';
+  return cv;
+}
 /* ---------- Programme complet (toutes les parties, toutes les équipes) ---------- */
 function progOf(n){
   var sch=schedule(T()),out=[];
@@ -1371,6 +1399,8 @@ document.addEventListener('click',function(e){
   var a=el.getAttribute('data-a'),id=+el.getAttribute('data-id');
   switch(a){
     case 'go':go(el.getAttribute('data-s'));break;
+    case 'partyrecap':{var pn=+el.getAttribute('data-p');if(!S.teams){toast('Faites d’abord les équipes');break}RC.pnum=pn;openModal('<h3>📸 Récap de la partie '+(pn+1)+'</h3><p class="note">Qui joue contre qui, avec les noms et les photos.</p><div>'+rcPartyHtml(pn)+'</div><button class="btn b" data-a="prsend">📤 Envoyer (LINE, WhatsApp…)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');break}
+    case 'prsend':{var pn2=RC.pnum;rcLoadPhotos().then(function(IM){rcSendAll([rcPartyCanvas(pn2,IM)],'Recap_partie_'+(pn2+1)+'_'+S.weekDate,false)});break}
     case 'sayteams':sayTeams();break;
     case 'sayparty':sayParty(+el.getAttribute('data-p'));break;
     case 'saystop':stopSpeak();break;
