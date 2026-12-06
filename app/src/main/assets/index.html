@@ -283,15 +283,15 @@ function makeTeams(){
   var teams=[];for(i=0;i<t;i++)teams.push([]);
   for(i=0;i<t&&i<tir.length;i++)teams[i].push(tir[i].id);
   var wc=teams.map(function(tm){return tm.filter(function(id){return byId(id).f}).length}),oneF=!!oneFOn();
-  var pool=tir.slice(t).concat(oth);
+  var rest=tir.slice(t).concat(oth);
   if(S.balance!==false){
     var sums=teams.map(function(tm){return tm.reduce(function(s2,id){return s2+strength(byId(id),L)},0)});
-    pool=pool.map(function(p){return {p:p,s:strength(p,L)+(Math.random()-.5)*.12}}).sort(function(a,b){return b.s-a.s}).map(function(x){return x.p});
-    pool.forEach(function(p){var best=-1,bv=1e9;for(var k=0;k<t;k++){if(teams[k].length>=cap[k])continue;var v=sums[k]/Math.max(1,teams[k].length)+teams[k].length*.001+Math.random()*.04+(oneF&&p.f?50*wc[k]:0);if(v<bv){bv=v;best=k}}
+    rest=rest.map(function(p){return {p:p,s:strength(p,L)+(Math.random()-.5)*.12}}).sort(function(a,b){return b.s-a.s}).map(function(x){return x.p});
+    rest.forEach(function(p){var best=-1,bv=1e9;for(var k=0;k<t;k++){if(teams[k].length>=cap[k])continue;var v=sums[k]/Math.max(1,teams[k].length)+teams[k].length*.001+Math.random()*.04+(oneF&&p.f?50*wc[k]:0);if(v<bv){bv=v;best=k}}
       teams[best].push(p.id);if(p.f)wc[best]++;sums[best]+=strength(p,L)});
   }else{
-    if(oneF){pool=pool.filter(function(p){return p.f}).concat(pool.filter(function(p){return !p.f}))}
-    var ptr=0;pool.forEach(function(p){
+    if(oneF){rest=rest.filter(function(p){return p.f}).concat(rest.filter(function(p){return !p.f}))}
+    var ptr=0;rest.forEach(function(p){
       if(oneF&&p.f){var bk=-1,bv2=1e9;for(var k2=0;k2<t;k2++){if(teams[k2].length>=cap[k2])continue;var v2=wc[k2]*10+teams[k2].length+Math.random()*.5;if(v2<bv2){bv2=v2;bk=k2}}if(bk>=0){teams[bk].push(p.id);wc[bk]++;return}}
       var tries=0;while(teams[ptr%t].length>=cap[ptr%t]&&tries<t){ptr++;tries++}teams[ptr%t].push(p.id);ptr++});
   }
