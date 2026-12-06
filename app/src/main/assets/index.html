@@ -536,7 +536,7 @@ function syncAvatars(force){
   if(c){try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}}
   return c;
 }
-function avHtml(p){var u=AVS[p.id]||AVM[p.id];return u?'<img class="av" data-pid="'+p.id+'" src="'+u+'" alt="">':'<span class="av ph" data-pid="'+p.id+'">'+esc((p.n||'?').charAt(0).toUpperCase())+'</span>'}
+function avHtml(p){var u=AVM[p.id]||AVS[p.id];return u?'<img class="av" data-pid="'+p.id+'" src="'+u+'" alt="">':'<span class="av ph" data-pid="'+p.id+'">'+esc((p.n||'?').charAt(0).toUpperCase())+'</span>'}
 /* ---------- Annexe : membres du groupe LINE (liste à part, avec photos) ---------- */
 var ANK='petanque-annex',ANX=[];
 try{ANX=JSON.parse(kvGet(ANK)||'[]')}catch(e){ANX=[]}
@@ -1042,7 +1042,7 @@ function rcCircle(c,img,x,y,d,name){c.save();c.beginPath();c.arc(x+d/2,y+d/2,d/2
 function rcHead(c,W,title,sub){c.fillStyle='#14532d';c.fillRect(0,0,W,130);c.fillStyle='#fff';rcText(c,title,W/2,62,W-60,50,1);rcText(c,sub,W/2,108,W-60,28,0);c.fillStyle='#111'}
 function rcMatch(p,t){var sch=schedule(T())[p],r={rest:sch.bye.indexOf(t)>=0,m:-1,opp:0};sch.matches.forEach(function(mt,m){if(!mt)return;if(mt[0]===t){r.m=m;r.opp=mt[1]}else if(mt[1]===t){r.m=m;r.opp=mt[0]}});return r}
 function rcScore(p,m){var a=sc(p,m,0),b=sc(p,m,1);return (a!==''&&b!=='')?'  '+a+' – '+b:''}
-async function rcLoadPhotos(){var ids=[];(S.teams||[]).forEach(function(t){t.forEach(function(id){ids.push(id)})});var list=await Promise.all(ids.map(function(id){var u=AVS[id]||AVM[id];return u?loadImg(u):Promise.resolve(null)}));var m={};ids.forEach(function(id,i){m[id]=list[i]});return m}
+async function rcLoadPhotos(){var ids=[];(S.teams||[]).forEach(function(t){t.forEach(function(id){ids.push(id)})});var list=await Promise.all(ids.map(function(id){var u=AVM[id]||AVS[id];return u?loadImg(u):Promise.resolve(null)}));var m={};ids.forEach(function(id,i){m[id]=list[i]});return m}
 // Une image par équipe : ses joueurs, puis ses 3 parties et ses adversaires (avec photos ou seulement les noms)
 function rcTeamCanvas(t,withPhotos,IM){
   var n=T(),W=1080,mem=(S.teams[t-1]||[]),memH=withPhotos?400:320,partyH=withPhotos?500:420,top=200,H=top+memH+3*partyH+70;
@@ -1086,7 +1086,7 @@ function openRecap(){
 // Aperçu détaillé en HTML : chaque photo se touche pour l'agrandir
 function rcHtmlTeams(){
   var n=T(),h='';
-  function av(id,d){var q=byId(id),nm=q?q.n:'',u=AVS[id]||AVM[id],sty='width:'+d+'px;height:'+d+'px;margin:0 auto;display:block;border-radius:50%';
+  function av(id,d){var q=byId(id),nm=q?q.n:'',u=AVM[id]||AVS[id],sty='width:'+d+'px;height:'+d+'px;margin:0 auto;display:block;border-radius:50%';
     return (u?'<img class="av" src="'+u+'" alt="" style="'+sty+';object-fit:cover">':'<span class="av ph" style="'+sty+';display:flex;align-items:center;justify-content:center;font-size:'+Math.round(d*.45)+'px">'+esc(nm.charAt(0).toUpperCase())+'</span>')+
       '<div style="text-align:center;font-weight:700;font-size:15px;margin-top:4px">'+esc(nm)+'</div>'}
   for(var t=1;t<=n;t++){
