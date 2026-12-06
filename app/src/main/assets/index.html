@@ -65,6 +65,7 @@ textarea{height:6rem}
 .add{display:grid;grid-template-columns:1fr 7rem;gap:.4rem}
 .prow{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 2.2rem 1.9rem;gap:.35rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #dde6e0}
 .prow.off{opacity:.45}
+.prow.unpaid{background:#e5e7eb;color:#6b7280}
 .fem{font-weight:900;color:#c2185b;font-size:1.05rem;display:flex;align-items:center;gap:.1rem;margin:0}
 .fem input{width:1.5rem;height:1.5rem;margin:0}
 .prow input[type=text]{padding:.55rem}
@@ -646,7 +647,7 @@ function viewIns(){
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
   if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
   list.forEach(function(p){
-    h+='<div class="prow'+(p.in?'':' off')+'">'+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'">'+
+    h+='<div class="prow'+(p.in?'':' off')+(p.in&&!p.p?' unpaid':'')+'">'+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'">'+
       '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯 Tir</option><option value="P"'+(p.r==='P'?' selected':'')+'>Point</option></select>'+
       '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'>♀</label><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="in"'+(p.in?' checked':'')+'><label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label><button class="x" data-a="del" data-id="'+p.id+'">✕</button></div>';
   });
