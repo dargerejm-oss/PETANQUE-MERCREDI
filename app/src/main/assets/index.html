@@ -63,7 +63,7 @@ body.sun .note{color:#000}
 input[type=text],input[type=search],select,textarea{font-size:1rem;padding:.7rem;border:2px solid #9db3a5;border-radius:.7rem;width:100%;background:#fff;color:#000;font-family:inherit}
 textarea{height:6rem}
 .add{display:grid;grid-template-columns:1fr 7rem;gap:.4rem}
-.prow{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 2.2rem 1.9rem;gap:.35rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #dde6e0}
+.prow{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 2.2rem 2.2rem 1.9rem;gap:.35rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #dde6e0}
 .prow.off{opacity:.45}
 .fem{font-weight:900;color:#c2185b;font-size:1.05rem;display:flex;align-items:center;gap:.1rem;margin:0}
 .fem input{width:1.5rem;height:1.5rem;margin:0}
@@ -72,7 +72,7 @@ textarea{height:6rem}
 .prow input[type=text]{padding:.55rem .3rem;font-size:.92rem}
 .prow .x{border:0;background:#fde7e7;color:#c62828;border-radius:.6rem;font-size:1.1rem;padding:.55rem 0}
 .cb{width:1.8rem;height:1.8rem;accent-color:#2e7d32}
-.hd{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 2.2rem 1.9rem;gap:.35rem;font-size:.7rem;color:#456;font-weight:800;text-align:center}
+.hd{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 2.2rem 2.2rem 2.2rem 1.9rem;gap:.35rem;font-size:.7rem;color:#456;font-weight:800;text-align:center}
 .pay{display:grid;grid-template-columns:1fr 6.4rem;gap:.5rem;align-items:center;padding:.45rem 0;border-bottom:1px solid #dde6e0}
 .pay .nm{font-size:1.1rem;font-weight:700}
 .pay .nm small{display:block;font-weight:400;color:#567;font-size:.75rem}
@@ -243,7 +243,7 @@ function byId(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)ret
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function weekLabel(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return S.weekDate}}
 function weekShort(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}catch(e){return S.weekDate}}
-function inscrits(){return S.players.filter(function(p){return p.in})}
+function inscrits(){return S.players.filter(function(p){return p.in&&!p.ab})}
 function T(){return S.teams?S.teams.length:0}
 function tname(n){return 'Équipe '+n}
 function pname(id){var p=byId(id);return p?p.n:''}
@@ -614,10 +614,23 @@ var HELP={
 /* ---------- Vues ---------- */
 // Inscrits sans photo : rappel en haut de l'écran Inscrits
 function nophotoNote(){var k=inscrits().filter(function(p){return !AVM[p.id]}).length;return k?'<div class="note" style="margin:0 0 .6rem">📷 '+k+' inscrit(s) sans photo. Touchez leur nom pour en ajouter une.</div>':''}
+function readyCard(){
+  var rows=[],n=inscrits().length;
+  rows.push(n>=18?['ok','Joueurs inscrits : '+n]:['wn','Joueurs inscrits : '+n+' (il en faut au moins 18)']);
+  var la=false;try{la=jmLine()&&JMNative.lineAllowed()}catch(e){}
+  rows.push(la?['ok','Lecture des notifications LINE autorisée']:['wn','Lecture des notifications LINE pas autorisée'+(jmLine()?' (voir Inscriptions LINE, étape 1)':' (appli Android seulement)')]);
+  var al=false;try{al=(JMNative.alarmGet()||'').charAt(0)==='1'}catch(e){}
+  rows.push(al?['ok','Rappel du mercredi activé']:['wn','Rappel du mercredi désactivé']);
+  var recent=!!S.lastBackup&&(Date.now()-S.lastBackup)<7*864e5;
+  rows.push(recent?['ok','Sauvegarde complète faite cette semaine']:['wn','Pas de sauvegarde complète cette semaine']);
+  var bad=rows.filter(function(r){return r[0]!=='ok'}).length;
+  return '<div class="card"><h2>✅ Tout est prêt ?</h2>'+rows.map(function(r){return '<div class="'+(r[0]==='ok'?'good':'warn')+'" style="margin:.3rem 0">'+(r[0]==='ok'?'✔ ':'⚠️ ')+esc(r[1])+'</div>'}).join('')+
+    (bad?'<p class="note">Il reste '+bad+' point(s) à vérifier.</p>':'<p class="note"><b>Tout est prêt pour mercredi.</b></p>')+'<button class="btn b sm" data-a="backupfile">💾 Faire la sauvegarde complète</button></div>';
+}
 function viewIns(){
   var ins=inscrits(),n=ins.length,tir=ins.filter(function(p){return p.r==='T'}).length,poi=ins.filter(function(p){return p.r==='P'}).length;
   var teams=Math.ceil(n/3),dbl=3*teams-n;
-  var h=where('ins')+nophotoNote()+'<div class="card"><label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label><div class="stats">'+
+  var h=where('ins')+readyCard()+nophotoNote()+'<div class="card"><label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label><div class="stats">'+
     '<div class="stat"><b>'+n+'</b><span>inscrits</span></div><div class="stat"><b>'+tir+'</b><span>🎯 tireurs</span></div>'+
     '<div class="stat"><b>'+poi+'</b><span>pointeurs</span></div><div class="stat"><b>'+(n-tir-poi)+'</b><span>à préciser</span></div></div>'+discret();
   if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
@@ -629,13 +642,13 @@ function viewIns(){
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
-    '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span>♀</span><span>Inscr.</span><span>Payé</span><span></span></div>';
+    '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span>♀</span><span>Inscr.</span><span>Payé</span><span>Abs.</span><span></span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
   if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
   list.forEach(function(p){
-    h+='<div class="prow'+(p.in?'':' off')+'">'+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'">'+
+    h+='<div class="prow'+((p.in&&!p.ab)?'':' off')+'">'+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'">'+
       '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯 Tir</option><option value="P"'+(p.r==='P'?' selected':'')+'>Point</option></select>'+
-      '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'>♀</label><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="in"'+(p.in?' checked':'')+'><label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label><button class="x" data-a="del" data-id="'+p.id+'">✕</button></div>';
+      '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'>♀</label><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="in"'+(p.in?' checked':'')+'><label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label><label class="fem" title="Absent cette semaine"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="ab"'+(p.ab?' checked':'')+'>⏸</label><button class="x" data-a="del" data-id="'+p.id+'">✕</button></div>';
   });
   return h+'</div>';
 }
@@ -1333,7 +1346,7 @@ async function mailBackup(){
 function maybeAskMail(){
   if(!S.teams||S.mailAuto===false||S.mailAsked===S.weekDate||!$('modal').hidden)return;var s=stats();if(!s.total||s.done<s.total)return;
   S.mailAsked=S.weekDate;save();
-  openModal('<h3>Tournoi terminé ✔</h3><p>Envoyer la <b>sauvegarde par mail</b> ? Le PDF des résultats et toutes les données seront joints. Il suffit de toucher « Envoyer » dans votre appli mail.</p>'+(S.mailTo?'<p>À : <b>'+esc(S.mailTo)+'</b></p>':'<p class="note">Pas d’adresse enregistrée : vous la saisirez dans le mail.</p>')+'<button class="btn" data-a="mailnow">📧 Préparer le mail</button><button class="btn g sm" data-a="askno">Plus tard</button>');
+  openModal('<h3>Tournoi terminé ✔</h3><p>Envoyer la <b>sauvegarde par mail</b> ? Le PDF des résultats et toutes les données seront joints. Il suffit de toucher « Envoyer » dans votre appli mail.</p>'+(S.mailTo?'<p>À : <b>'+esc(S.mailTo)+'</b></p>':'<p class="note">Pas d’adresse enregistrée : vous la saisirez dans le mail.</p>')+'<button class="btn b" data-a="backupfile">💾 Sauvegarde complète (fichier)</button><button class="btn" data-a="mailnow">📧 Préparer le mail</button><button class="btn g sm" data-a="askno">Plus tard</button>');
 }
 /* ---------- Actions ---------- */
 document.addEventListener('click',function(e){
@@ -1425,9 +1438,9 @@ document.addEventListener('click',function(e){
     case 'newweek':ask('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){
       archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
       var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d);
-      S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
+      S.players.forEach(function(p){p.in=false;p.p=false;p.ab=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
     case 'reset':ask('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{kvSet(AVK,'{}');kvSet(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
-    case 'backupfile':{var fb=JSON.stringify(fullBackup());sendFile(btoa(unescape(encodeURIComponent(fb))),'Sauvegarde_petanque_'+S.weekDate+'.json','application/json');break}
+    case 'backupfile':{closeModal();S.lastBackup=Date.now();save();var fb=JSON.stringify(fullBackup());sendFile(btoa(unescape(encodeURIComponent(fb))),'Sauvegarde_petanque_'+S.weekDate+'.json','application/json');break}
     case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
     case 'restore':{var t=($('rest').value||'').trim().replace(/^SAUVEGARDE-PETANQUE\s*/,'');try{var o=JSON.parse(t);if(!o||!o.players)throw 0;ask('Remplacer toutes les données par la sauvegarde ?',function(){S=fresh();for(var k in o)S[k]=o[k];save();render();toast('Sauvegarde restaurée ✔')})}catch(er){toast('Texte de sauvegarde non reconnu')}break}
     case 'chkupd':if(window.JMNative&&JMNative.checkUpdate){toast('Vérification…');JMNative.checkUpdate(true)}else toast('Disponible dans l’appli Android');break;
@@ -1457,7 +1470,7 @@ document.addEventListener('change',function(e){
   if(el.getAttribute('data-k2')==='hideIntro'){S.hideIntro=el.checked;save();return}
   if(el.getAttribute('data-ph')){loadPhoto(+el.getAttribute('data-ph'),el.files&&el.files[0]);el.value='';return}
   if(el.getAttribute('data-k')){var p=byId(+el.getAttribute('data-id'));if(!p)return;var k=el.getAttribute('data-k');
-    if(k==='in')p.in=el.checked;else if(k==='f')p.f=el.checked;else if(k==='p'){p.p=el.checked;if(p.p)p.in=true}else if(k==='n'){var v=el.value.trim();if(v)p.n=v}else p[k]=el.value;save();if(k==='in'&&el.closest('.prow')){el.closest('.prow').classList.toggle('off',!el.checked);updCnt();return}render();return}
+    if(k==='in')p.in=el.checked;else if(k==='f')p.f=el.checked;else if(k==='p'){p.p=el.checked;if(p.p)p.in=true}else if(k==='ab'){p.ab=el.checked}else if(k==='n'){var v=el.value.trim();if(v)p.n=v}else p[k]=el.value;save();if(k==='in'&&el.closest('.prow')){el.closest('.prow').classList.toggle('off',!el.checked);updCnt();return}render();return}
   if(el.getAttribute('data-a2')==='paper'){S.paper[el.getAttribute('data-id')]=+el.value;save();render();return}
   if(el.getAttribute('data-tn')){S.tnotes[el.getAttribute('data-tn')]=el.value;save()}
 });
