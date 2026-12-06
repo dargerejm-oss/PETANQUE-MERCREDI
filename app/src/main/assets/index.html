@@ -244,6 +244,13 @@ function byId(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)ret
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function weekLabel(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return S.weekDate}}
 function weekShort(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}catch(e){return S.weekDate}}
+function isoShort(s){try{return new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}catch(e){return s}}
+/* Bandeau rouge si la date du mercredi est passée et que ce mercredi n'est pas archivé */
+function dateWarn(){
+  if(!S.weekDate||S.weekDate>=iso(new Date()))return '';
+  if((S.hist||[]).some(function(h){return h.date===S.weekDate}))return '';
+  return '<div style="padding:.5rem .5rem 0"><button data-a="fixdate" style="display:block;width:100%;border:0;border-radius:.8rem;padding:.7rem;background:#c62828;color:#fff;font-weight:800;font-size:.95rem;text-align:left">⚠️ La date du mercredi ('+isoShort(S.weekDate)+') est passée.<br>Touchez ici pour la mettre au prochain mercredi : '+isoShort(nextWed())+'.</button></div>';
+}
 function inscrits(){return S.players.filter(function(p){return p.in})}
 // Tirage des équipes : seulement les joueurs qui ont payé (paiement sur place = présence)
 function pool(){return inscrits().filter(function(p){return p.p})}
@@ -898,7 +905,7 @@ function render(){
   var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():S.step==='annex'?viewAnnex():viewPlus();
   if(LASTSTEP!==S.step){MORE=false;LASTSTEP=S.step}
   var mb=mainBarHtml();$('mainbar').innerHTML=mb;$('mainbar').hidden=!mb;
-  $('view').innerHTML=bandHtml()+v+'<div class="cred">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
+  $('view').innerHTML=dateWarn()+bandHtml()+v+'<div class="cred">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   if(!$('board').hidden){$('board').className=S.sun?'sunb':'';$('board').innerHTML=boardHtml()}
   if(S.step==='cla')setTimeout(maybeAskMail,600);
   setTimeout(autoStep,700);
@@ -1401,6 +1408,7 @@ document.addEventListener('click',function(e){
     case 'go':go(el.getAttribute('data-s'));break;
     case 'partyrecap':{var pn=+el.getAttribute('data-p');if(!S.teams){toast('Faites d’abord les équipes');break}RC.pnum=pn;openModal('<h3>📸 Récap de la partie '+(pn+1)+'</h3><p class="note">Qui joue contre qui, avec les noms et les photos.</p><div>'+rcPartyHtml(pn)+'</div><button class="btn b" data-a="prsend">📤 Envoyer (LINE, WhatsApp…)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');break}
     case 'prsend':{var pn2=RC.pnum;rcLoadPhotos().then(function(IM){rcSendAll([rcPartyCanvas(pn2,IM)],'Recap_partie_'+(pn2+1)+'_'+S.weekDate,false)});break}
+    case 'fixdate':S.weekDate=nextWed();save();render();toast('Date mise au '+isoShort(S.weekDate));break;
     case 'sayteams':sayTeams();break;
     case 'sayparty':sayParty(+el.getAttribute('data-p'));break;
     case 'saystop':stopSpeak();break;
@@ -1487,7 +1495,7 @@ document.addEventListener('click',function(e){
     case 'closeboard':$('board').hidden=true;break;
     case 'newweek':ask('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){
       archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
-      var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d);
+      var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d)<nextWed()?nextWed():iso(d);
       S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
     case 'reset':ask('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{kvSet(AVK,'{}');kvSet(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
     case 'backupfile':{closeModal();S.lastBackup=Date.now();save();var fb=JSON.stringify(fullBackup());sendFile(btoa(unescape(encodeURIComponent(fb))),'Sauvegarde_petanque_'+S.weekDate+'.json','application/json');break}
