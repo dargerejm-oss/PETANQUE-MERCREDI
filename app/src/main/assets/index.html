@@ -815,7 +815,7 @@ function viewPlus(){
       return '<div class="hist"><b>'+d+'</b> · '+x.joueurs+' joueurs<br>🥇 Équipe '+w.n+' : '+esc(w.names.join(', '))+' ('+w.v+' V, '+(w.ga>0?'+':'')+w.ga+')</div>'}).join('');
     h+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b>'+esc(x.n)+'</b> : '+x.v+' victoires en '+x.w+' mercredi'+(x.w>1?'s':'')+', goal average '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
   }
-  h+='</div><div class="card"><h2>💾 Sauvegarde</h2><p>Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="backup">Envoyer la sauvegarde (texte)</button><textarea id="rest" placeholder="Pour restaurer : collez ici le texte de la sauvegarde" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="restore">Restaurer</button></div>';
+  h+='</div><div class="card"><h2>💾 Sauvegarde</h2><p>Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="backupfile">💾 Sauvegarde complète (fichier, avec photos)</button><button class="btn g sm" data-a="backup">Envoyer la sauvegarde (texte, sans photos)</button><textarea id="rest" placeholder="Pour restaurer : collez ici le texte de la sauvegarde" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="restore">Restaurer</button></div>';
   h+='<div class="card"><h2>ℹ️ L’appli</h2><p>Version <b id="ver">'+(window.JMNative&&JMNative.version?esc(JMNative.version()):'web')+'</b></p><button class="btn b sm" data-a="chkupd">Chercher une mise à jour</button><button class="btn g sm" data-a="guide">Revoir le guide de démarrage</button><button class="btn r sm" data-a="reset">Tout effacer</button></div>';
   return h;
 }
@@ -1427,6 +1427,7 @@ document.addEventListener('click',function(e){
       var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d);
       S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
     case 'reset':ask('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{kvSet(AVK,'{}');kvSet(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
+    case 'backupfile':{var fb=JSON.stringify(fullBackup());sendFile(btoa(unescape(encodeURIComponent(fb))),'Sauvegarde_petanque_'+S.weekDate+'.json','application/json');break}
     case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
     case 'restore':{var t=($('rest').value||'').trim().replace(/^SAUVEGARDE-PETANQUE\s*/,'');try{var o=JSON.parse(t);if(!o||!o.players)throw 0;ask('Remplacer toutes les données par la sauvegarde ?',function(){S=fresh();for(var k in o)S[k]=o[k];save();render();toast('Sauvegarde restaurée ✔')})}catch(er){toast('Texte de sauvegarde non reconnu')}break}
     case 'chkupd':if(window.JMNative&&JMNative.checkUpdate){toast('Vérification…');JMNative.checkUpdate(true)}else toast('Disponible dans l’appli Android');break;
