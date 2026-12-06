@@ -229,7 +229,7 @@ if(S.modeV!==3){S.focus=true;S.modeV=3}
 if(S.price>0)PRICE=S.price;
 // Annuler la dernière modification de la liste des joueurs (20 niveaux)
 var UNDO=[],LASTP=JSON.stringify(S.players||[]);
-function save(){var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function save(){var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ Mémoire du téléphone pleine : ce dernier changement n’est PAS gardé. Ne fermez pas l’appli.',9000)}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
