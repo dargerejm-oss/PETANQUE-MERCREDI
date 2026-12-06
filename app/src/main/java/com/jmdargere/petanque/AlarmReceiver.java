@@ -32,7 +32,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         Calendar t = Calendar.getInstance();
         t.set(Calendar.DAY_OF_WEEK, sp.getInt("dow", Calendar.WEDNESDAY));
-        t.set(Calendar.HOUR_OF_DAY, sp.getInt("h", 6));
+        t.set(Calendar.HOUR_OF_DAY, sp.getInt("h", 9));
         t.set(Calendar.MINUTE, sp.getInt("m", 0));
         t.set(Calendar.SECOND, 0);
         t.set(Calendar.MILLISECOND, 0);

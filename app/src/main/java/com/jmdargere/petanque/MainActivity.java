@@ -538,7 +538,7 @@ public class MainActivity extends Activity {
             android.content.SharedPreferences sp =
                     getSharedPreferences(AlarmReceiver.PREFS, MODE_PRIVATE);
             return (sp.getBoolean("on", false) ? "1" : "0") + "|" + sp.getInt("dow", 4) + "|"
-                    + sp.getInt("h", 6) + "|" + sp.getInt("m", 0);
+                    + sp.getInt("h", 9) + "|" + sp.getInt("m", 0);
         }
 
         /* ---- lecture a voix haute (synthese vocale d'Android) ---- */
