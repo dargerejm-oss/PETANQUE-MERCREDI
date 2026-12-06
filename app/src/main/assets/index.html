@@ -624,7 +624,7 @@ function viewIns(){
   h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
-  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button><details class="fold"><summary>📋 Liste des joueurs : touchez pour ouvrir / replier</summary><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
+  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button><details class="fold"><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
     '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span>♀</span><span>Inscr.</span><span>Payé</span><span></span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
@@ -634,7 +634,7 @@ function viewIns(){
       '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯 Tir</option><option value="P"'+(p.r==='P'?' selected':'')+'>Point</option></select>'+
       '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'>♀</label><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="in"'+(p.in?' checked':'')+'><label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label><button class="x" data-a="del" data-id="'+p.id+'">✕</button></div>';
   });
-  return h+'</details></div>';
+  return h+'</div>';
 }
 function payList(){
   var q=(S.search||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
