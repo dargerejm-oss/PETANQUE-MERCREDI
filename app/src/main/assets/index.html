@@ -1219,7 +1219,7 @@ function lineValidate(){
   S.lineProp=[];try{syncAvatars(true)}catch(e){}save();render();toast(upd+' inscrit(s), '+added+' nouveau(x)');
 }
 function lineCard(){
-  var h='<div class="card"><details class="fold" open><summary onclick="return false">📥 Inscriptions LINE</summary><h2>📥 Inscriptions LINE</h2>';
+  var h='<div class="card"><details class="fold" id="lineblk"'+(S.lineOpen?' open':'')+'><summary>📥 Inscriptions LINE : touchez pour ouvrir / replier</summary><h2>📥 Inscriptions LINE</h2>';
   if(jmLine()){
     var ok=false;try{ok=JMNative.lineAllowed()}catch(e){}
     var cnt=0;try{cnt=readLine().length}catch(e){}
@@ -1504,6 +1504,7 @@ function openPhoto(pid){var u=AVM[pid],p=S.players.filter(function(x){return x.i
   '<button class="btn g sm" onclick="closeModal()">Fermer</button>')}
 function openZoom(u){var was=!$('modal').hidden,prev=$('mbox').innerHTML;openModal('<img src="'+u+'" alt="" style="'+BIGIMG+'"><button class="btn g sm" onclick="zoomBack()">Fermer</button>');ZSTACK=was?prev:null}
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.classList||!t.classList.contains('av'))return;e.stopPropagation();e.preventDefault();var pid=t.getAttribute('data-pid');if(pid!==null)openPhoto(+pid);else if(t.getAttribute('src'))openZoom(t.getAttribute('src'))},true);
+document.addEventListener('toggle',function(e){var t=e.target;if(t&&t.id==='lineblk'){S.lineOpen=t.open;save()}},true);
 window.__jmBack=function(){
   if(!$('modal').hidden){zoomBack();return 1}
   if(!$('board').hidden){$('board').hidden=true;return 1}
