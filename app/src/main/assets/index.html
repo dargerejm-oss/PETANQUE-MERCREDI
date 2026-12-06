@@ -851,12 +851,11 @@ function tresPres(){
   if(n>=18)h+='<button class="btn b" data-a="go" data-s="eq">Suivant : faire le tirage ›</button>';
   return h;
 }
-/* Résumé avant le tirage : nombre d'équipes, tireurs, femmes */
+/* Résumé avant le tirage : mêmes phrases que l'écran Inscrits du mode complet */
 function tresPreDraw(){
-  var n=pool().length,t=Math.ceil(n/3),dbl=t*3-n,tir=pool().filter(function(p){return p.r==='T'}).length,fem=pool().filter(function(p){return p.f}).length;
-  var h='<div class="note"><b>'+n+' présents payés</b> → '+t+' équipes'+(dbl>0?' (dont '+dbl+' en doublette)':'')+'.</div>';
-  h+=tir>=t?'<div class="note">🎯 '+tir+' tireur(s) : au moins un par équipe.</div>':'<div class="warn">🎯 Seulement '+tir+' tireur(s) pour '+t+' équipes : certaines équipes n’auront pas de tireur. Marquez les tireurs dans « Inscrits » (mode complet).</div>';
-  h+=oneFOn()?(fem>t?'<div class="warn">♀ '+fem+' femme(s) pour '+t+' équipes : une équipe aura deux femmes.</div>':'<div class="note">♀ '+fem+' femme(s) : une par équipe possible.</div>'):'';
+  var ins=pool(),n=ins.length,teams=Math.ceil(n/3),dbl=3*teams-n,tir=ins.filter(function(p){return p.r==='T'}).length,h='';
+  if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
+  if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
   return h;
 }
 function tresNoTeams(){return '<div class="card"><div class="warn">Faites d’abord le tirage.</div><button class="btn g" data-a="go" data-s="eq">← Aller au tirage</button></div>'}
