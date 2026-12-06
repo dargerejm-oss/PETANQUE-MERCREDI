@@ -220,12 +220,12 @@ function iso(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()
 function nextWed(){var d=new Date();d.setDate(d.getDate()+((3-d.getDay()+7)%7));return iso(d)}
 function fresh(){
   var pl=SEED.map(function(x,i){return {id:i+1,n:x[0],r:x[1],in:true,p:false}});
-  return {step:'ins',party:0,weekDate:nextWed(),players:pl,nextId:pl.length+1,teams:null,tnotes:{},scores:{},hist:[],lastPairs:{},undo:[],sun:false,fs:0,seenGuide:false,hideIntro:false,photos:{},filter:'in',payFilter:'all',search:'',mode:'',live:null,paper:{},editTeam:0,focus:false,modeV:2};
+  return {step:'ins',party:0,weekDate:nextWed(),players:pl,nextId:pl.length+1,teams:null,tnotes:{},scores:{},hist:[],lastPairs:{},undo:[],sun:false,fs:0,seenGuide:false,hideIntro:false,photos:{},filter:'in',payFilter:'all',search:'',mode:'',live:null,paper:{},editTeam:0,focus:true,modeV:3};
 }
 var S=null;
 try{var raw=localStorage.getItem(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
 if(!S)S=fresh();
-if(S.modeV!==2){S.focus=false;S.modeV=2}
+if(S.modeV!==3){S.focus=true;S.modeV=3}
 if(S.price>0)PRICE=S.price;
 // Annuler la dernière modification de la liste des joueurs (20 niveaux)
 var UNDO=[],LASTP=JSON.stringify(S.players||[]);
