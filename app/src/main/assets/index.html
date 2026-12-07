@@ -1148,7 +1148,7 @@ async function listePages(){
       if(im){var sq=Math.min(im.width,im.height),sx=(im.width-sq)/2,sy=(im.height-sq)/2;c.drawImage(im,sx,sy,sq,sq,cx-PH/2,y,PH,PH)}
       else{c.fillStyle='#e8efe9';c.fillRect(cx-PH/2,y,PH,PH);c.fillStyle='#1f5130';c.font='bold 90px sans-serif';c.textAlign='center';c.fillText((p.n||'?').charAt(0).toUpperCase(),cx,y+PH/2+32);c.textAlign='left'}
       c.strokeStyle='#1f5130';c.lineWidth=3;c.strokeRect(cx-PH/2,y,PH,PH);
-      rcName(c,p.n,cx,y+PH+46,CW-10,34);
+      c.fillStyle='#111111';c.textAlign='left';rcName(c,(p.n||'').trim()||'(sans nom)',cx,y+PH+46,CW-10,34);
     }
     pages.push(cv);
   }
