@@ -12,7 +12,7 @@ html.fs2{font-size:21px}
 body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eaf1ec;color:#14231a;padding-bottom:7.5rem}
 body.sun{background:#fff;color:#000}
 button{font-family:inherit}
-header{background:#14532d;color:#fff;padding:.6rem .8rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30}
+header{background:#14532d;color:#fff;padding:.6rem .8rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:90}
 .ht{font-size:.85rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hb{display:flex;flex-wrap:nowrap}.hb button{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.05rem;border-radius:.6rem;padding:.35rem .4rem;margin-left:.25rem;min-width:2.2rem}#bMode{font-size:.7rem;font-weight:800;white-space:nowrap;padding:.35rem .4rem;background:#1e293b;margin-left:.3rem}#bMode b{font-size:.95rem;margin-right:.15rem}
 #upd{background:#ef6c00;color:#fff;padding:.7rem .8rem;font-weight:700;display:flex;gap:.6rem;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;font-size:.95rem}
@@ -146,7 +146,7 @@ tr.p1 td{background:#fff8d6}tr.p2 td{background:#eceff1}tr.p3 td{background:#fbe
 #board td{border-color:rgba(255,255,255,.25)}
 #board.sunb td{border-color:#000}
 #board tr.p1 td,#board tr.p2 td,#board tr.p3 td{color:#000}
-#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem;padding-top:3.8rem}
 #modal[hidden],#board[hidden],#upd[hidden],#toast[hidden]{display:none}
 #mbox{background:#fff;color:#000;border-radius:1.2rem;padding:1.2rem;max-width:25rem;width:100%;max-height:88vh;overflow:auto}
 #mbox h3{margin:.1rem 0 .5rem;font-size:1.3rem;color:#14532d}
@@ -210,7 +210,7 @@ body.sun #mainbar{background:#fff;border-top:3px solid #000}
 </head>
 <body>
 <div id="upd" hidden></div>
-<header><div class="ht">🎯 PÉTANQUE MERCREDI</div><div class="hb"><button id="bHelp" aria-label="Aide">?</button><button id="bSun" aria-label="Plein soleil">☀️</button><button id="bBoard" aria-label="Affichage">📺</button><button id="bMode" data-a="focus" aria-label="Mode simple"></button></div></header>
+<header><div class="ht">🎯 PÉTANQUE MERCREDI</div><div class="hb"><button id="bHelp" aria-label="Aide">?</button><button id="bSun" aria-label="Plein soleil">☀️</button><button id="bBoard" aria-label="Affichage">📺</button><button id="bIns" data-a="goins" aria-label="Revenir aux inscrits" title="Revenir aux inscrits">👥</button><button id="bMode" data-a="focus" aria-label="Mode simple"></button></div></header>
 <nav id="steps"></nav>
 <main id="view"></main>
 <div id="mainbar" hidden></div>
@@ -521,11 +521,13 @@ function mainBarHtml(){
 }
 function moreBox(inner){return '<button class="btn g sm" data-a="more">'+(MORE?'▲ Moins d’actions':'⋯ Plus d’actions')+'</button>'+(MORE?'<div class="morebox">'+inner+'</div>':'')}
 function allText(){return teamsText()+'\n\n'+progText()}
+var NAVMAN=0;
 function autoStep(){if(S.tres)return;
   if(!S.auto||AUTOBUSY)return;
+  if(Date.now()-NAVMAN<20000)return;
   var ins=inscrits(),n=ins.length;
   if(n<18||!$('modal').hidden)return;
-  if((S.step==='ins'||S.step==='pay')&&ins.every(function(p){return p.p})){AUTOBUSY=true;toast('✅ Tout est encaissé : on passe aux équipes');setTimeout(function(){AUTOBUSY=false;if(S.auto&&(S.step==='ins'||S.step==='pay')){go('eq')}},1500);return}
+  if((S.step==='ins'||S.step==='pay')&&S.autoFrom!==S.weekDate&&ins.every(function(p){return p.p})){AUTOBUSY=true;S.autoFrom=S.weekDate;save();toast('✅ Tout est encaissé : on passe aux équipes');setTimeout(function(){AUTOBUSY=false;if(S.auto&&(S.step==='ins'||S.step==='pay')){go('eq')}},1500);return}
   if(S.step==='eq'&&!S.teams&&S.mode===''){AUTOBUSY=true;AUTOGO=true;setTimeout(function(){AUTOBUSY=false;if(S.auto&&S.step==='eq'&&!S.teams&&S.mode===''){doAutoDraw();window.scrollTo(0,0)}},900);return}
   if(S.step==='eq'&&S.teams&&AUTOGO){
     if(teamProblems().some(function(x){return x.l!=='in'})){AUTOGO=false;toast('⚠️ Regardez le bandeau avant de lancer la partie 1',6000);return}
@@ -1009,7 +1011,7 @@ var GUIDE=[
 function showGuide(i){
   var g=GUIDE[i];
   openModal('<h3>'+g[0]+'</h3>'+g[1]+'<label class="hide-intro"><input type="checkbox" data-k2="hideIntro"'+(S.hideIntro?' checked':'')+'><span>Ne plus afficher cette présentation au démarrage</span></label><div class="dots">'+GUIDE.map(function(x,k){return '<i class="'+(k===i?'on':'')+'"></i>'}).join('')+'</div>'+
-    (i<GUIDE.length-1?'<button class="btn" data-a="gnext" data-i="'+(i+1)+'">Suivant →</button>':'<button class="btn" data-a="gend">'+(S.teams||inscrits().some(function(p){return p.p})?'▶ Reprendre où j’en étais':'C’est parti !')+'</button>')+(i>0?'<button class="btn g sm" data-a="gnext" data-i="'+(i-1)+'">← Précédent</button>':''));
+    (i<GUIDE.length-1?'<button class="btn" data-a="gnext" data-i="'+(i+1)+'">Suivant →</button><button class="btn g sm" data-a="gend">Fermer</button>':'<button class="btn" data-a="gend">'+(S.teams||inscrits().some(function(p){return p.p})?'▶ Reprendre où j’en étais':'C’est parti !')+'</button>')+(i>0?'<button class="btn g sm" data-a="gnext" data-i="'+(i-1)+'">← Précédent</button>':''));
 }
 /* ---------- Affichage principal ---------- */
 var STEPS=[['home','🏠','Accueil'],['ins','1','Inscrits'],['pay','2','Paiement'],['eq','3','Équipes'],['par','4','Parties'],['cla','5','Résultats'],['plus','⋯','Plus']];
@@ -1047,7 +1049,7 @@ function render(){
     $('view').innerHTML=tv+tresView();
     return;
   }
-  if(S.focus){var cs=STEPS.filter(function(x){return x[0]===S.step})[0]||STEPS[0];$('steps').innerHTML='<button class="st on s0" data-a="menu" style="flex:1"><b>'+cs[1]+'</b><span>'+cs[2]+' · '+focusStatus()+' · ☰</span></button>'+modeBtn()}else
+  if(S.focus){var cs=STEPS.filter(function(x){return x[0]===S.step})[0]||(S.step==='annex'?['annex','📇','Annexe']:STEPS[0]);$('steps').innerHTML='<button class="st on s0" data-a="menu" style="flex:1"><b>'+cs[1]+'</b><span>'+cs[2]+' · '+focusStatus()+' · ☰</span></button>'+modeBtn()}else
   $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"'+(x[0]==='home'?' aria-label="Accueil" title="Accueil"':'')+'><b>'+x[1]+'</b>'+(x[0]==='home'?'':'<span>'+x[2]+'</span>')+'</button>'}).join('')+modeBtn();
   var v=S.step==='home'?viewHome():S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():S.step==='annex'?viewAnnex():viewPlus();
   if(LASTSTEP!==S.step){MORE=false;LASTSTEP=S.step}
@@ -1614,6 +1616,7 @@ document.addEventListener('click',function(e){
   var a=el.getAttribute('data-a'),id=+el.getAttribute('data-id');
   switch(a){
     case 'go':go(el.getAttribute('data-s'));break;
+    case 'goins':closeModal();AUTOGO=false;NAVMAN=Date.now();go('ins');break;
     case 'partyrecap':{var pn=+el.getAttribute('data-p');if(!S.teams){toast('Faites d’abord les équipes');break}RC.pnum=pn;openModal('<h3>📸 Récap de la partie '+(pn+1)+'</h3><p class="note">Qui joue contre qui, avec les noms et les photos.</p><div>'+rcPartyHtml(pn)+'</div><button class="btn b" data-a="prsend">📤 Envoyer (LINE, WhatsApp…)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');break}
     case 'prsend':{var pn2=RC.pnum;rcLoadPhotos().then(function(IM){rcSendAll([rcPartyCanvas(pn2,IM)],'Recap_partie_'+(pn2+1)+'_'+S.weekDate,false)});break}
     case 'tres':S.tres=!S.tres;if(S.tres&&S.step==='pay')S.step='ins';if(!S.tres)S.focus=false;save();render();window.scrollTo(0,0);toast(S.tres?'Mode très simple activé (réversible à tout moment)':'Mode complet rétabli');break;
@@ -1748,10 +1751,11 @@ document.addEventListener('change',function(e){
   if(el.getAttribute('data-tn')){S.tnotes[el.getAttribute('data-tn')]=el.value;save()}
 });
 document.addEventListener('input',function(e){if(e.target.id==='anxq'){S.anxq=e.target.value;$('anxlist').innerHTML=anxList();return}if(e.target.id==='search'){S.search=e.target.value;$('paylist').innerHTML=payList()}});
-$('bHelp').onclick=function(){openModal('<h3>Aide</h3>'+(HELP[S.step]||'')+'<button class="btn g" data-a="askno">Fermer</button>')};
+$('bHelp').onclick=function(){openModal('<h3>Aide</h3>'+(HELP[S.step]||'')+'<p class="note"><b>Perdu ?</b> Le bouton 👥 en haut de l’écran vous ramène toujours aux inscrits, dans tous les modes et même quand une fenêtre est ouverte. Toucher à côté d’une fenêtre la ferme.</p><button class="btn g" data-a="askno">Fermer</button>')};
 $('bSun').onclick=function(){S.sun=!S.sun;save();render()};
 $('bBoard').onclick=openBoard;
-$('modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!document.querySelector('#mbox [data-a=revok]'))closeModal()});
+// Toucher le fond sombre ferme la fenêtre (sauf pendant le tirage révélé ou le cadrage d'une photo)
+$('modal').addEventListener('click',function(e){if(e.target.id==='modal'&&!document.querySelector('#mbox [data-a=revok]')&&!document.getElementById('crop'))closeModal()});
 // Photo d'un joueur : agrandir, prendre ou choisir une photo, supprimer
 var BIGIMG='display:block;margin:0 auto;width:min(80vw,320px);height:min(80vw,320px);object-fit:cover;border-radius:50%';
 // Écran de recadrage : le visage se met dans le rond, puis on valide
