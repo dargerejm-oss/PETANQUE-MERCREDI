@@ -13,18 +13,19 @@ body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;bac
 body.sun{background:#fff;color:#000}
 button{font-family:inherit}
 header{background:#14532d;color:#fff;padding:.6rem .8rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30}
-.ht{font-size:.95rem;font-weight:800;white-space:nowrap}
-.hb{display:flex;flex-wrap:nowrap}.hb button{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.05rem;border-radius:.6rem;padding:.35rem .4rem;margin-left:.25rem;min-width:2.2rem}
+.ht{font-size:.85rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.hb{display:flex;flex-wrap:nowrap}.hb button{border:0;background:rgba(255,255,255,.18);color:#fff;font-size:1.05rem;border-radius:.6rem;padding:.35rem .4rem;margin-left:.25rem;min-width:2.2rem}#bMode{font-size:.7rem;font-weight:800;white-space:nowrap;padding:.35rem .4rem;background:#1e293b;margin-left:.3rem}#bMode b{font-size:.95rem;margin-right:.15rem}
 #upd{background:#ef6c00;color:#fff;padding:.7rem .8rem;font-weight:700;display:flex;gap:.6rem;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:40;font-size:.95rem}
 #upd button{border:0;background:#fff;color:#c75400;font-weight:800;border-radius:.6rem;padding:.6rem .8rem;font-size:.95rem}
 #steps{display:flex;gap:.35rem;padding:.5rem;position:sticky;top:2.9rem;background:#eaf1ec;z-index:20;overflow-x:auto}
+#steps .st{min-width:0;padding:.55rem .05rem}#steps .st span{font-size:.6rem;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}#steps .st b{font-size:1.05rem}
 body.sun #steps{background:#fff}
 .st{flex:1;min-width:3.7rem;border:0;border-radius:.8rem;padding:.55rem .2rem;color:#fff;font-weight:800;opacity:.5;display:flex;flex-direction:column;align-items:center;gap:.1rem;font-size:.7rem}
 .st b{font-size:1.25rem;line-height:1}
 .st.on{opacity:1;box-shadow:0 0 0 4px #facc15,0 3px 8px rgba(0,0,0,.35);transform:translateY(-1px)}
 .st.modeb{flex:0 0 auto;min-width:5.5rem;background:#1f2937;opacity:1}
 .st.ok::after{content:"✔";font-size:.8rem}
-.s0{background:#6a1b9a}.s1{background:#00838f}.s2{background:#1565c0}.s3{background:#ef6c00}.s4{background:#2e7d32}.s5{background:#546e7a}
+.s0{background:#6a1b9a}.s1{background:#00838f}.s2{background:#1565c0}.s3{background:#ef6c00}.s4{background:#2e7d32}.s5{background:#546e7a}.s6{background:#37474f}
 main{padding:.2rem .6rem 1rem;max-width:760px;margin:0 auto}
 .card{background:#fff;border-radius:1rem;padding:.9rem;margin-bottom:.7rem;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 body.sun .card{border:2px solid #000;box-shadow:none}
@@ -209,7 +210,7 @@ body.sun #mainbar{background:#fff;border-top:3px solid #000}
 </head>
 <body>
 <div id="upd" hidden></div>
-<header><div class="ht">🎯 PÉTANQUE MERCREDI</div><div class="hb"><button id="bHelp" aria-label="Aide">?</button><button id="bSun" aria-label="Plein soleil">☀️</button><button id="bBoard" aria-label="Affichage">📺</button></div></header>
+<header><div class="ht">🎯 PÉTANQUE MERCREDI</div><div class="hb"><button id="bHelp" aria-label="Aide">?</button><button id="bSun" aria-label="Plein soleil">☀️</button><button id="bBoard" aria-label="Affichage">📺</button><button id="bMode" data-a="focus" aria-label="Mode simple"></button></div></header>
 <nav id="steps"></nav>
 <main id="view"></main>
 <div id="mainbar" hidden></div>
@@ -1031,10 +1032,12 @@ function stepDone(k){
   if(k==='eq')return !!S.teams;if(k==='par'){if(!S.teams)return false;var s=stats();return s.done===s.total}
   if(k==='cla'){if(!S.teams)return false;var s2=stats();return s2.done===s2.total}return false;
 }
-function modeBtn(){return '<button class="st modeb" data-a="focus"><b>'+(S.focus?'🧭':'📱')+'</b><span>'+(S.focus?'Mode complet':'Mode simple')+'</span></button>'}
+function modeBtn(){return ''}
+function modeHdr(){var b=$('bMode');if(b)b.innerHTML='<b>'+(S.focus?'🧭':'📱')+'</b>'+(S.focus?'Complet':'Simple')}
 function focusStatus(){var st2=stats?0:0;try{if(S.step==='ins')return inscrits().length+' inscrits';if(S.step==='pay'){var ins=inscrits();return ins.filter(function(p){return p.p}).length+'/'+ins.length+' payés'}if(S.step==='par'){if(!S.teams)return 'équipes à faire';var s=stats();return s.done+'/'+s.total+' matchs'}if(S.step==='cla')return S.teams?'classement':'équipes à faire';return T()?T()+' équipes':'pas encore d’équipes'}catch(e){return ''}}
 function render(){
   try{syncAvatars()}catch(e){}
+  try{modeHdr()}catch(e){}
   document.documentElement.className=S.fs?'fs'+S.fs:'';
   document.body.className=S.sun?'sun':'';
   if(S.tres){
