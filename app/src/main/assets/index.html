@@ -663,7 +663,7 @@ function readyCard(){
 }
 // Inscrits qui partagent le même prénom (1er mot du nom, sans accents ni casse)
 function homonyms(){
-  var g={};inscrits().forEach(function(p){var k=nrm(p.n).split(' ')[0];if(!k)return;(g[k]=g[k]||[]).push(p)});
+  var g={};inscrits().forEach(function(p){var k=nrm(p.n).replace(/\s+/g,' ').trim();if(!k)return;(g[k]=g[k]||[]).push(p)});
   return Object.keys(g).filter(function(k){return g[k].length>1}).map(function(k){return g[k]});
 }
 // Homonymes inscrits sans précision : le tirage automatique ne les distingue pas
