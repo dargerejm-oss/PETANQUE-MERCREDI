@@ -1,0 +1,184 @@
+package com.example.petanqueauto
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.app.NotificationManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import java.util.Calendar
+
+class MainActivity : Activity() {
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val rafraichir = object : Runnable {
+        override fun run() {
+            afficher()
+            handler.postDelayed(this, 2000)
+        }
+    }
+
+    private lateinit var bandeau: TextView
+    private lateinit var total: TextView
+    private lateinit var statut: TextView
+    private lateinit var listeInscrits: TextView
+    private lateinit var listeAnnules: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        construireEcran()
+        if (!accesNotificationsAutorise()) {
+            AlertDialog.Builder(this)
+                .setTitle("Autorisation nécessaire")
+                .setMessage("Autorise Pétanque Auto à lire les notifications, sinon elle ne peut pas compter.")
+                .setPositiveButton("OK") { _, _ -> ouvrirReglagesNotifications() }
+                .setCancelable(false)
+                .show()
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        handler.post(rafraichir)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(rafraichir)
+    }
+
+    private fun texte(taille: Float, couleur: Int = Color.BLACK, gras: Boolean = false): TextView =
+        TextView(this).apply {
+            textSize = taille
+            setTextColor(couleur)
+            if (gras) setTypeface(null, Typeface.BOLD)
+            setPadding(0, 16, 0, 16)
+        }
+
+    private fun construireEcran() {
+        bandeau = texte(20f, Color.WHITE, gras = true).apply {
+            setBackgroundColor(Color.RED)
+            visibility = View.GONE
+            setOnClickListener { ouvrirReglagesNotifications() }
+        }
+        total = texte(44f, Color.rgb(0, 110, 40), gras = true)
+        statut = texte(16f)
+        listeInscrits = texte(20f)
+        listeAnnules = texte(18f, Color.DKGRAY)
+
+        val boutonCopier = Button(this).apply {
+            text = "Copier la liste pour LINE"
+            textSize = 18f
+            setOnClickListener { copierListe() }
+        }
+        val boutonEffacer = Button(this).apply {
+            text = "Effacer pour la semaine suivante"
+            textSize = 18f
+            setOnClickListener { confirmerEffacer() }
+        }
+        val info = texte(16f, Color.rgb(120, 60, 0)).apply {
+            text = "IMPORTANT : dans LINE, active « Afficher l'aperçu du message » " +
+                "dans les notifications (Réglages > Notifications). " +
+                "Sans ça, le texte n'est pas visible et rien ne peut être compté. " +
+                "Le chemin exact peut varier selon la version de LINE."
+        }
+
+        val racine = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(40, 40, 40, 40)
+            addView(bandeau)
+            addView(total)
+            addView(statut)
+            addView(texte(22f, gras = true).apply { text = "Inscrits :" })
+            addView(listeInscrits)
+            addView(texte(22f, gras = true).apply { text = "Annulés :" })
+            addView(listeAnnules)
+            addView(boutonCopier)
+            addView(boutonEffacer)
+            addView(info)
+        }
+        setContentView(ScrollView(this).apply { addView(racine) })
+    }
+
+    private fun afficher() {
+        val etat = Stockage.lire(this)
+        val autorise = accesNotificationsAutorise()
+        val actif = Fenetre.semaineSiActive(Calendar.getInstance()) != null
+        val nbPersonnes = etat.inscrits.values.sumOf { 1 + it.invites }
+
+        bandeau.visibility = if (autorise) View.GONE else View.VISIBLE
+        bandeau.text = "⚠ Accès aux notifications NON autorisé : touche ici pour l'activer."
+
+        total.text = "INSCRITS : $nbPersonnes"
+
+        val etatTexte = if (actif) "🟢 Comptage ACTIF" else "⏸ Hors fenêtre : rien n'est compté"
+        val semaineTexte = if (etat.semaine.isEmpty()) "" else "\nSemaine du ${etat.semaine}"
+        statut.text = etatTexte + "\nFenêtre : lundi 06h00 → mercredi 15h00" + semaineTexte
+
+        listeInscrits.text = if (etat.inscrits.isEmpty()) {
+            "Personne pour l'instant"
+        } else {
+            etat.inscrits.values.mapIndexed { i, p ->
+                "${i + 1}. ${p.nom} (${p.heure})" + (if (p.invites > 0) " +${p.invites}" else "")
+            }.joinToString("\n")
+        }
+
+        listeAnnules.text = if (etat.annules.isEmpty()) {
+            "Aucun"
+        } else {
+            etat.annules.map { (nom, heure) -> "• $nom ($heure)" }.joinToString("\n")
+        }
+    }
+
+    private fun copierListe() {
+        val etat = Stockage.lire(this)
+        val contenu = buildString {
+            appendLine("Inscrits pétanque : ${etat.inscrits.values.sumOf { 1 + it.invites }}")
+            etat.inscrits.values.forEachIndexed { i, p ->
+                append("${i + 1}. ${p.nom}")
+                if (p.invites > 0) append(" (+${p.invites})")
+                appendLine()
+            }
+        }
+        val presse = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        presse.setPrimaryClip(ClipData.newPlainText("Pétanque", contenu))
+        Toast.makeText(this, "Liste copiée. Colle-la dans LINE.", Toast.LENGTH_LONG).show()
+    }
+
+    private fun confirmerEffacer() {
+        AlertDialog.Builder(this)
+            .setTitle("Effacer la liste ?")
+            .setMessage("Les inscrits et les annulés seront effacés pour la semaine suivante.")
+            .setPositiveButton("Effacer") { _, _ ->
+                Stockage.ecrire(this, Etat("", LinkedHashMap(), LinkedHashMap()))
+                afficher()
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun accesNotificationsAutorise(): Boolean {
+        val gestionnaire = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return gestionnaire.isNotificationListenerAccessGranted(
+            ComponentName(this, PetanqueListener::class.java)
+        )
+    }
+
+    private fun ouvrirReglagesNotifications() {
+        startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+    }
+}
