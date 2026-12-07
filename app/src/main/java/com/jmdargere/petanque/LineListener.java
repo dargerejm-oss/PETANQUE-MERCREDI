@@ -53,15 +53,21 @@ public class LineListener extends NotificationListenerService {
             if (tx.isEmpty()) {
                 tx = str(e.getCharSequence(Notification.EXTRA_TEXT));
             }
+            SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            stat(sp, "vu");
             if (tx.isEmpty()) {
+                stat(sp, "sans_texte");
+                sample(sp, "sans texte : " + ti + " | " + sub + " | " + conv);
                 return;
             }
-            SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
             String grp = norm(sp.getString("grp", "petanque"));
             String all = norm(ti + " " + sub + " " + conv);
             if (!grp.isEmpty() && !all.contains(grp)) {
-                return; // autre conversation : on ignore et on ne garde rien
+                stat(sp, "autre_groupe"); // autre conversation : on ignore et on ne garde rien
+                sample(sp, "autre groupe : " + ti + " | " + sub + " | " + conv);
+                return;
             }
+            stat(sp, "garde");
             try {
                 saveAvatars(sbn, e, tx, sp);
             } catch (Throwable ignored) {
@@ -87,6 +93,18 @@ public class LineListener extends NotificationListenerService {
             sp.edit().putString("q", out.toString()).apply();
         } catch (Exception ignored) {
         }
+    }
+
+    /** Compteur de diagnostic (aucun contenu de message) */
+    static void stat(SharedPreferences sp, String k) {
+        SharedPreferences.Editor ed = sp.edit();
+        ed.putInt("st_" + k, sp.getInt("st_" + k, 0) + 1).apply();
+    }
+
+    /** Dernier exemple d'en-tete de notification ecarte, pour comprendre pourquoi */
+    static void sample(SharedPreferences sp, String txt) {
+        String t = txt.length() > 160 ? txt.substring(0, 160) : txt;
+        sp.edit().putString("st_dernier", t).apply();
     }
 
     /**

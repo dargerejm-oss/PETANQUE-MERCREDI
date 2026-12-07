@@ -1438,6 +1438,8 @@ function lineCard(){
   if(jmLine()){
     var ok=false;try{ok=JMNative.lineAllowed()}catch(e){}
     var cnt=0;try{cnt=readLine().length}catch(e){}
+    var st={};try{st=JSON.parse(JMNative.lineStats())}catch(e){}
+    h+='<p class="note">Diagnostic : notifications LINE vues <b>'+(st.vu||0)+'</b> · gardées <b>'+(st.garde||0)+'</b> · autre groupe '+(st.autre_groupe||0)+' · sans texte '+(st.sans_texte||0)+(st.dernier?'<br>Dernière écartée : '+esc(st.dernier):'')+'<br>Nom de groupe cherché : « '+esc(st.grp||'')+' »</p>';
     h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+(S.lineFrom&&S.lineTo?' du '+S.lineFrom+' au '+S.lineTo+'.':' du lundi 6 h au mercredi 9 h.')+'</div>':
       '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
     h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+

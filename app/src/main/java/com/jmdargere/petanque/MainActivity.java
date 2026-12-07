@@ -457,6 +457,23 @@ public class MainActivity extends Activity {
             return getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).getString("q", "[]");
         }
 
+        /* diagnostic : compteurs des notifications LINE vues (sans contenu de message) */
+        @JavascriptInterface
+        public String lineStats() {
+            android.content.SharedPreferences sp = getSharedPreferences(LineListener.PREFS, MODE_PRIVATE);
+            try {
+                org.json.JSONObject o = new org.json.JSONObject();
+                for (String k : new String[]{"vu", "garde", "autre_groupe", "sans_texte"}) {
+                    o.put(k, sp.getInt("st_" + k, 0));
+                }
+                o.put("dernier", sp.getString("st_dernier", ""));
+                o.put("grp", sp.getString("grp", "petanque"));
+                return o.toString();
+            } catch (Exception e) {
+                return "{}";
+            }
+        }
+
         @JavascriptInterface
         public void lineClear() {
             getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("q", "[]").putString("av", "{}").apply();
