@@ -1379,7 +1379,7 @@ function seasonStats(){
 }
 /* ---------- Inscriptions LINE ---------- */
 function nrm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 \-]/g,' ').replace(/\s+/g,' ').trim()}
-var STOP=('inscription inscrit inscrits inscris inscrire moi aussi je pour mercredi tireur tireuse pointeur pointeuse merci svp ok oui present presente presents partant partante bonjour bonsoir salut participe participer ajoute ajouter les le la et avec mon ma mes un une du de des au demain petanque a est suis serai sera viens vient venir comme toujours plus encore deja moi-meme tireurs').split(' ');
+var STOP=('inscription inscrit inscrits inscris inscrire moi aussi je pour mercredi tireur tireuse pointeur pointeuse merci svp ok oui present presente presents partant partante bonjour bonsoir salut participe participer ajoute ajouter les le la et avec mon ma mes un une du de des au demain petanque a est suis serai sera viens vient venir comme toujours plus encore deja moi-meme tireurs decembre novembre janvier fevrier mars avril mai juin juillet aout septembre octobre 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 bjr bsr presents presentes sur ce cette').split(' ');
 function jmLine(){return window.JMNative&&JMNative.lineGet}
 function lineWindow(){if(S.lineFrom&&S.lineTo)return [new Date(S.lineFrom+'T00:00:00').getTime(),new Date(S.lineTo+'T23:59:59').getTime()];var w=new Date(S.weekDate+'T06:00:00');var a=new Date(w.getTime()-2*864e5),b=new Date(w.getTime());b.setHours(9,0,0,0);return [a.getTime(),b.getTime()]}
 function matchPlayers(name){
@@ -1426,11 +1426,70 @@ function lineParseText(){
   var lines=($('linetxt').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean),e=lines.map(function(l){var i=l.indexOf(':');return i>0&&i<40?{sender:l.slice(0,i),text:l.slice(i+1)}:{sender:'',text:l}});
   S.lineProp=buildProposals(e);S.lineN=e.length;save();render();
 }
+// ---------- Lecture des captures LINE (texte, personnes, photos) ----------
+// Mise en page LINE (positions en fraction de la largeur/hauteur) :
+// nom de l'expéditeur à gauche (~12 %), texte des bulles (~15 %), messages à droite (> 50 %) ignorés.
+function scanGroup(im){
+  var W=im.w,H=im.h,L=(im.lines||[]).map(function(l){return {t:(l.t||'').trim(),x:l.x/W,y:l.y/H,b:l.b/H}}).filter(function(l){return l.t}).sort(function(a,b){return a.y-b.y});
+  var out=[],cur=null,msg=null;
+  function close(){if(msg&&cur)cur.texts.push(msg.t);msg=null}
+  for(var i=0;i<L.length;i++){var l=L[i],nx=L[i+1];
+    if(l.x>=0.095&&l.x<=0.14&&nx&&nx.x>0.14&&nx.x<=0.205&&nx.y-l.y<0.05){
+      close();cur={name:l.t,y:l.y,b:l.b,texts:[],im:im};out.push(cur);continue}
+    if(cur&&l.x>0.14&&l.x<=0.205){
+      if(msg&&l.y-msg.b<0.02){msg.t+=' '+l.t;msg.b=l.b}
+      else if(!msg&&l.y-cur.b<0.03){msg={t:l.t,b:l.b}}
+      else{close();if(l.y-cur.b<0.03)msg={t:l.t,b:l.b};else cur=null}
+      continue}
+    close();
+  }
+  close();
+  return out;
+}
+// Lignes "Nom : message" pour l'écran de validation, sans doublons (même nom + même texte)
+function scanEntries(groups){
+  var seen={},e=[];
+  groups.forEach(function(g){g.texts.forEach(function(t){var k=nrm(g.name)+'|'+nrm(t);if(seen[k])return;seen[k]=1;e.push({sender:g.name,text:t})})});
+  return e;
+}
+// Découpe la photo de l'expéditeur (carré à gauche du nom) et l'agrandit à 300 px
+function scanCrop(g){return new Promise(function(res){
+  var im=g.im,img=new Image();
+  img.onload=function(){try{
+    var W=img.naturalWidth,H=img.naturalHeight,side=0.082*W,sx=0.02*W,sy=Math.max(0,(g.y-0.005)*H);
+    var c=document.createElement('canvas');c.width=c.height=300;var cx=c.getContext('2d');
+    cx.drawImage(img,sx,sy,side,side,0,0,300,300);
+    var d=cx.getImageData(0,0,300,300).data,sum=0,sq=0,n=d.length/4;
+    for(var i=0;i<d.length;i+=4){var v=(d[i]+d[i+1]+d[i+2])/3;sum+=v;sq+=v*v}
+    var sd=Math.sqrt(Math.max(0,sq/n-(sum/n)*(sum/n)));
+    res(sd<12?null:c.toDataURL('image/jpeg',0.85))}catch(e){res(null)}};
+  img.onerror=function(){res(null)};
+  img.src='data:image/jpeg;base64,'+im.b64;
+})}
+function scanPhotosApply(photos){
+  var n=0;S.linePh=S.linePh||{};
+  Object.keys(photos).forEach(function(nm){var m=matchPlayers(nm);
+    if(m.length===1){var id=m[0].id;if(!AVM[id]&&!AVH[id]){AVM[id]=photos[nm];n++}}
+    else{S.linePh[nm]=photos[nm];n++}});
+  try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}
+  return n;
+}
+async function scanRun(d){
+  var groups=[];(d.imgs||[]).forEach(function(im){groups=groups.concat(scanGroup(im))});
+  var entries=scanEntries(groups),photos={};
+  for(var i=0;i<groups.length;i++){var g=groups[i];if(photos[g.name])continue;var u=await scanCrop(g);if(u)photos[g.name]=u}
+  var np=scanPhotosApply(photos);
+  S.lineProp=buildProposals(entries);S.lineN=entries.length;save();render();
+  toast(entries.length+' message(s) lu(s)'+(np?', '+np+' photo(s) trouvée(s)':''),6000);
+}
+window.__jmScan=function(raw){var d;try{d=JSON.parse(raw)}catch(e){toast('Lecture impossible');return}
+  if(d.err){toast('Lecture impossible : '+d.err,6000);return}
+  toast('Lecture des captures…');scanRun(d).catch(function(e){toast('Lecture impossible : '+e.message,6000)})};
 function lineValidate(){
   var added=0,upd=0;
   (S.lineProp||[]).forEach(function(x){if(!x.on)return;
     if(x.pid){var p=byId(x.pid);if(!p.in){p.in=true;upd++}if(x.T&&p.r!=='T')p.r='T'}
-    else{S.players.push({id:S.nextId++,n:x.name,r:x.T?'T':'',in:true,p:false});added++}});
+    else{var nid=S.nextId++;S.players.push({id:nid,n:x.name,r:x.T?'T':'',in:true,p:false});added++;var lk=Object.keys(S.linePh||{}).filter(function(k){return x.src&&x.src.indexOf(k+' : ')===0})[0];if(lk){AVM[nid]=S.linePh[lk];delete S.linePh[lk];try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}}}});
   S.lineProp=[];try{syncAvatars(true)}catch(e){}save();render();toast(upd+' inscrit(s), '+added+' nouveau(x)');
 }
 function lineCard(){
@@ -1443,7 +1502,7 @@ function lineCard(){
     h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+(S.lineFrom&&S.lineTo?' du '+S.lineFrom+' au '+S.lineTo+'.':' du lundi 6 h au mercredi 9 h.')+'</div>':
       '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
     h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+
-      '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>'+
+      '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>'+'<button class="btn b" data-a="linescan">📸 Lire des captures LINE (plusieurs écrans)</button>'+
       '<p class="note">Période (facultatif) : choisissez les deux dates, puis touchez « Voir cette période ». Les messages captés hors de la période sont ignorés.</p>'+(lineDays()?'<p class="note">Messages par jour : '+lineDays()+'</p>':'')+'<input type="date" id="lfrom" value="'+esc(S.lineFrom||'')+'"> au <input type="date" id="lto" value="'+esc(S.lineTo||'')+'"><button class="btn g sm" data-a="linefilter">Voir cette période</button><button class="btn g sm" data-a="linedefault">Fenêtre par défaut</button>';
     h+='<div class="chips"><button class="chip'+(S.lineAll?' on':'')+'" data-a="lineall">Tous les messages reçus</button><button class="chip" data-a="lineclear">Vider la mémoire</button></div>';
   }else h+='<p class="note">Dans l’appli Android, les inscriptions du groupe LINE se lisent toutes seules. Ici, collez les messages ci-dessous pour essayer.</p>';
@@ -1578,6 +1637,7 @@ document.addEventListener('click',function(e){
     case 'voicesearch':startVoice('search');break;
     case 'lineperm':JMNative.lineOpenSettings();break;
     case 'linefetch':lineFetch();break;
+    case 'linescan':if(!(window.JMNative&&JMNative.lineScan)){toast('Disponible dans l’appli Android');break}JMNative.lineScan();break;
     case 'linefilter':{var df=$('lfrom').value,dt=$('lto').value;if(!df||!dt){toast('Choisissez les deux dates');break}if(df>dt){toast('La date de fin est avant le début');break}S.lineFrom=df;S.lineTo=dt;lineFetch();break}
     case 'linedefault':delete S.lineFrom;delete S.lineTo;lineFetch();break;
     case 'lineparse':lineParseText();break;

@@ -13,6 +13,10 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import android.webkit.WebChromeClient;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
@@ -50,6 +54,7 @@ public class MainActivity extends Activity {
     private boolean ttsReady;
     private String ttsPending;
     static final int REQ_FILE = 7;
+    static final int REQ_SCAN = 9;
     static final int REQ_VOICE = 8;
 
     @Override
@@ -191,6 +196,60 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    /* Lit le texte des captures (sur le telephone, sans internet) et envoie a la page web
+       les lignes avec leur position, plus une version reduite de chaque capture. */
+    private void scanUris(java.util.ArrayList<Uri> uris) {
+        try {
+            org.json.JSONArray imgs = new org.json.JSONArray();
+            com.google.mlkit.vision.text.TextRecognizer rec = TextRecognition.getClient(
+                    new TextRecognizerOptions.Builder().build());
+            for (Uri u : uris) {
+                InputImage in = InputImage.fromFilePath(this, u);
+                Text t = com.google.android.gms.tasks.Tasks.await(rec.process(in));
+                android.graphics.Bitmap full;
+                try (InputStream is = getContentResolver().openInputStream(u)) {
+                    full = android.graphics.BitmapFactory.decodeStream(is);
+                }
+                android.graphics.Bitmap sc = full;
+                if (full.getWidth() > 720) {
+                    int hh = full.getHeight() * 720 / full.getWidth();
+                    sc = android.graphics.Bitmap.createScaledBitmap(full, 720, hh, true);
+                }
+                ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                sc.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bo);
+                org.json.JSONObject im = new org.json.JSONObject();
+                im.put("w", in.getWidth());
+                im.put("h", in.getHeight());
+                im.put("b64", android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP));
+                org.json.JSONArray lines = new org.json.JSONArray();
+                for (Text.TextBlock b : t.getTextBlocks()) {
+                    for (Text.Line ln : b.getLines()) {
+                        android.graphics.Rect r = ln.getBoundingBox();
+                        if (r == null) {
+                            continue;
+                        }
+                        org.json.JSONObject o = new org.json.JSONObject();
+                        o.put("t", ln.getText());
+                        o.put("x", r.left);
+                        o.put("y", r.top);
+                        o.put("r", r.right);
+                        o.put("b", r.bottom);
+                        lines.put(o);
+                    }
+                }
+                im.put("lines", lines);
+                imgs.put(im);
+            }
+            org.json.JSONObject root = new org.json.JSONObject();
+            root.put("imgs", imgs);
+            final String js = "window.__jmScan&&window.__jmScan(" + org.json.JSONObject.quote(root.toString()) + ")";
+            runOnUiThread(() -> web.evaluateJavascript(js, null));
+        } catch (Exception e) {
+            final String js = "window.__jmScan&&window.__jmScan(" + org.json.JSONObject.quote("{\"err\":\"" + e.getClass().getSimpleName() + "\"}") + ")";
+            runOnUiThread(() -> web.evaluateJavascript(js, null));
+        }
+    }
+
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_VOICE) {
@@ -204,6 +263,22 @@ public class MainActivity extends Activity {
             }
             web.evaluateJavascript("window.__jmVoice&&window.__jmVoice("
                     + org.json.JSONObject.quote(txt) + ")", null);
+            return;
+        }
+        if (req == REQ_SCAN) {
+            final java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+            if (res == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    for (int k = 0; k < data.getClipData().getItemCount(); k++) {
+                        uris.add(data.getClipData().getItemAt(k).getUri());
+                    }
+                } else if (data.getData() != null) {
+                    uris.add(data.getData());
+                }
+            }
+            if (!uris.isEmpty()) {
+                new Thread(() -> scanUris(uris)).start();
+            }
             return;
         }
         if (req != REQ_FILE || fileCb == null) {
@@ -455,6 +530,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String lineGet() {
             return getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).getString("q", "[]");
+        }
+
+        /* lecture des captures d'ecran LINE (texte + photos) : choix de plusieurs images */
+        @JavascriptInterface
+        public void lineScan() {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                    i.setType("image/*");
+                    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(Intent.createChooser(i, "Choisissez les captures LINE"), REQ_SCAN);
+                } catch (Exception ignored) {
+                }
+            });
         }
 
         /* diagnostic : compteurs des notifications LINE vues (sans contenu de message) */
