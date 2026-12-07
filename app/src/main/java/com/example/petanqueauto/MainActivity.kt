@@ -8,14 +8,17 @@ import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.view.Gravity
 import android.view.View
 import android.widget.Button
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -23,6 +26,10 @@ import android.widget.Toast
 import java.util.Calendar
 
 class MainActivity : Activity() {
+
+    companion object {
+        private const val REQ_SAUVEGARDE = 1
+    }
 
     private val handler = Handler(Looper.getMainLooper())
     private val rafraichir = object : Runnable {
@@ -35,7 +42,7 @@ class MainActivity : Activity() {
     private lateinit var bandeau: TextView
     private lateinit var total: TextView
     private lateinit var statut: TextView
-    private lateinit var listeInscrits: TextView
+    private lateinit var listeInscrits: LinearLayout
     private lateinit var listeAnnules: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,6 +68,8 @@ class MainActivity : Activity() {
         handler.removeCallbacks(rafraichir)
     }
 
+    private fun dp(valeur: Int): Int = (valeur * resources.displayMetrics.density).toInt()
+
     private fun texte(taille: Float, couleur: Int = Color.BLACK, gras: Boolean = false): TextView =
         TextView(this).apply {
             textSize = taille
@@ -77,13 +86,18 @@ class MainActivity : Activity() {
         }
         total = texte(44f, Color.rgb(0, 110, 40), gras = true)
         statut = texte(16f)
-        listeInscrits = texte(20f)
+        listeInscrits = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         listeAnnules = texte(18f, Color.DKGRAY)
 
         val boutonCopier = Button(this).apply {
             text = "Copier la liste pour LINE"
             textSize = 18f
             setOnClickListener { copierListe() }
+        }
+        val boutonPhotos = Button(this).apply {
+            text = "📷 Importer les photos (sauvegarde Mercredi)"
+            textSize = 16f
+            setOnClickListener { choisirSauvegarde() }
         }
         val boutonEffacer = Button(this).apply {
             text = "Effacer pour la semaine suivante"
@@ -108,10 +122,34 @@ class MainActivity : Activity() {
             addView(texte(22f, gras = true).apply { text = "Annulés :" })
             addView(listeAnnules)
             addView(boutonCopier)
+            addView(boutonPhotos)
             addView(boutonEffacer)
             addView(info)
         }
         setContentView(ScrollView(this).apply { addView(racine) })
+    }
+
+    /** Une ligne d'inscrit : photo à gauche, nom et heure à droite. */
+    private fun ligneInscrit(p: Inscrit, numero: Int): View {
+        val photo = ImageView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply { rightMargin = dp(12) }
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setBackgroundColor(Color.LTGRAY)
+            val fichier = Photos.fichier(this@MainActivity, p.nom)
+            if (fichier.exists()) setImageBitmap(BitmapFactory.decodeFile(fichier.absolutePath))
+        }
+        val nom = TextView(this).apply {
+            textSize = 20f
+            setTextColor(Color.BLACK)
+            text = "$numero. ${p.nom} (${p.heure})" + (if (p.invites > 0) " +${p.invites}" else "")
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(6), 0, dp(6))
+            addView(photo)
+            addView(nom)
+        }
     }
 
     private fun afficher() {
@@ -129,18 +167,44 @@ class MainActivity : Activity() {
         val semaineTexte = if (etat.semaine.isEmpty()) "" else "\nSemaine du ${etat.semaine}"
         statut.text = etatTexte + "\nFenêtre : lundi 06h00 → mercredi 15h00" + semaineTexte
 
-        listeInscrits.text = if (etat.inscrits.isEmpty()) {
-            "Personne pour l'instant"
+        listeInscrits.removeAllViews()
+        if (etat.inscrits.isEmpty()) {
+            listeInscrits.addView(texte(20f).apply { text = "Personne pour l'instant" })
         } else {
-            etat.inscrits.values.mapIndexed { i, p ->
-                "${i + 1}. ${p.nom} (${p.heure})" + (if (p.invites > 0) " +${p.invites}" else "")
-            }.joinToString("\n")
+            etat.inscrits.values.forEachIndexed { i, p ->
+                listeInscrits.addView(ligneInscrit(p, i + 1))
+            }
         }
 
         listeAnnules.text = if (etat.annules.isEmpty()) {
             "Aucun"
         } else {
             etat.annules.map { (nom, heure) -> "• $nom ($heure)" }.joinToString("\n")
+        }
+    }
+
+    private fun choisirSauvegarde() {
+        val intention = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+        }
+        startActivityForResult(intention, REQ_SAUVEGARDE)
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_SAUVEGARDE && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            val message = try {
+                val contenu = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: throw IllegalStateException("fichier vide")
+                val n = Photos.importerSauvegarde(this, contenu)
+                "$n photo(s) importée(s)"
+            } catch (e: Exception) {
+                "Fichier non reconnu : choisis la sauvegarde .json de PÉTANQUE MERCREDI"
+            }
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+            afficher()
         }
     }
 
