@@ -664,7 +664,7 @@ function viewIns(){
   h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs']];
-  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="expins"'+(n?'':' disabled')+'>🖨️ Exporter la liste des inscrits (PDF avec photos)</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
+  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="shareins"'+(n?'':' disabled')+'>📤 PDF des inscrits : LINE, WhatsApp…</button> <button class="btn b sm" data-a="mailins"'+(n?'':' disabled')+'>✉️ PDF des inscrits par mail</button> <button class="btn g sm" data-a="expins"'+(n?'':' disabled')+'>🖨️ Imprimer / PDF</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
     '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span>♀</span><span>Semaine</span><span>Payé</span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
@@ -1133,6 +1133,34 @@ function buildListePdf(){
   });
   h+='</div>';
   $('pa').innerHTML=h;
+}
+/* Liste des inscrits en pages A4 (JPEG) avec les photos, pour le PDF à partager */
+function loadImg(src){return new Promise(function(ok){if(!src){ok(null);return}var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src=src})}
+async function listePages(){
+  var ins=inscrits(),W=1240,H=1754,M=60,CW=(W-2*M)/4,PH=CW-50,RH=PH+95,PER=4*4,pages=[];
+  for(var i=0;i<ins.length;i+=PER){
+    var cv=rcMk(W,H),c=cv.getContext('2d');
+    c.fillStyle='#1f5130';c.fillRect(0,0,W,110);c.fillStyle='#fff';c.font='bold 46px sans-serif';
+    c.fillText('Inscrits - Pétanque du mercredi',M,68);
+    c.font='26px sans-serif';c.fillText(ins.length+' joueur(s) inscrit(s)'+(S.weekDate?' · '+S.weekDate:'')+(pages.length?' · page '+(pages.length+1):''),M,100);
+    for(var k=0;k<PER&&i+k<ins.length;k++){
+      var p=ins[i+k],x=M+(k%4)*CW,y=140+Math.floor(k/4)*RH,cx=x+CW/2,u=AVM[p.id]||AVS[p.id],im=await loadImg(u);
+      if(im){var sq=Math.min(im.width,im.height),sx=(im.width-sq)/2,sy=(im.height-sq)/2;c.drawImage(im,sx,sy,sq,sq,cx-PH/2,y,PH,PH)}
+      else{c.fillStyle='#e8efe9';c.fillRect(cx-PH/2,y,PH,PH);c.fillStyle='#1f5130';c.font='bold 90px sans-serif';c.textAlign='center';c.fillText((p.n||'?').charAt(0).toUpperCase(),cx,y+PH/2+32);c.textAlign='left'}
+      c.strokeStyle='#1f5130';c.lineWidth=3;c.strokeRect(cx-PH/2,y,PH,PH);
+      rcName(c,p.n,cx,y+PH+46,CW-10,34);
+    }
+    pages.push(cv);
+  }
+  if(!pages.length)pages.push(rcMk(W,H));
+  return pages.map(function(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.92).split(',')[1])});
+}
+async function partagerInscrits(mode){
+  if(!inscrits().length){toast('Aucun inscrit à partager');return}
+  toast('Création du PDF…');
+  var b64=bytesToB64(jpegsToPdf(await listePages())),name='Inscrits_petanque_'+S.weekDate+'.pdf';
+  if(mode==='mail'){try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Inscrits pétanque du '+weekShort(),'Liste des inscrits ('+inscrits().length+' joueurs).',JSON.stringify([{name:name,mime:'application/pdf',b64:b64}]));return}}catch(e){}}
+  sendFile(b64,name,'application/pdf');
 }
 function exporterInscrits(){
   if(!inscrits().length){toast('Aucun inscrit à exporter');return}
@@ -1696,6 +1724,8 @@ document.addEventListener('click',function(e){
     case 'undo':undoScore();break;
     case 'filter':S.filter=el.getAttribute('data-f');save();render();break;
     case 'expins':exporterInscrits();break;
+    case 'shareins':partagerInscrits('share');break;
+    case 'mailins':partagerInscrits('mail');break;
     case 'undolist':if(UNDO.length){S.players=JSON.parse(UNDO.pop());LASTP=JSON.stringify(S.players);save();render();toast('Dernière modification annulée')}else toast('Rien à annuler');break;
     case 'restpick':$('restfile').click();break;
     case 'recap':openRecap();break;
