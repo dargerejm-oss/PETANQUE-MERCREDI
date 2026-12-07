@@ -168,12 +168,13 @@ class ScanActivity : Activity() {
 
     /** Photo du joueur : la zone à gauche du pseudo (là où LINE affiche l'avatar). */
     private fun decouperAvatar(bitmap: Bitmap, pseudo: Rect): Bitmap? {
-        val taille = pseudo.height() * 2
-        val gauche = (pseudo.left - taille - taille / 10).coerceAtLeast(0)
-        val haut = (pseudo.top - taille / 4).coerceAtLeast(0)
+        // Carré pris dans la capture originale (pleine résolution, pas de réduction)
+        val taille = (pseudo.height() * 3).coerceAtMost(bitmap.height)
+        val gauche = (pseudo.left - taille).coerceIn(0, bitmap.width - 1)
+        val haut = (pseudo.top + pseudo.height() / 2 - taille / 2).coerceIn(0, bitmap.height - 1)
         val largeur = minOf(taille, bitmap.width - gauche)
         val hauteur = minOf(taille, bitmap.height - haut)
-        if (largeur <= 10 || hauteur <= 10) return null
+        if (largeur < 40 || hauteur < 40) return null
         return Bitmap.createBitmap(bitmap, gauche, haut, largeur, hauteur)
     }
 
@@ -236,7 +237,7 @@ class ScanActivity : Activity() {
             if (action != Action.RIEN) ajoutes++
             if (t.avatar != null && !Photos.fichier(this, t.nom).exists()) {
                 FileOutputStream(Photos.fichier(this, t.nom)).use { out ->
-                    t.avatar.compress(Bitmap.CompressFormat.JPEG, 90, out)
+                    t.avatar.compress(Bitmap.CompressFormat.JPEG, 100, out)
                 }
             }
         }
