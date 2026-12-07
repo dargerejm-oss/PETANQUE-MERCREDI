@@ -231,7 +231,8 @@ function fresh(){
 }
 var S=null;
 try{var raw=kvGet(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
-if(S&&S.teams&&!S.teams.length)S.teams=null;
+if(S&&S.teams&&S.teams.length<2)S.teams=null;
+if(S)nettoyerRef();
 if(S&&S.teams&&S.teams.length)S.step='home';else if(S&&S.step==='home')S.step='ins';
 if(!S)S=fresh();
 if(S.modeV!==3){S.focus=true;S.modeV=3}
@@ -248,6 +249,7 @@ function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
 function restoreBackup(f){if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);var d=o.S?o:{S:o};if(!d.S||!d.S.players)throw 0;S=d.S;AVM=d.AVM||{};AVS=d.AVS||{};AVH=d.AVH||{};ANX=d.ANX||[];try{kvSet(AVK,JSON.stringify(AVM));kvSet(AVSK,JSON.stringify(AVS));kvSet(AVHK,JSON.stringify(AVH));kvSet(ANK,JSON.stringify(ANX))}catch(e){}UNDO=[];LASTP=JSON.stringify(S.players);save();render();toast('Sauvegarde restaurée')}catch(e){toast('Fichier de sauvegarde illisible')}};r.readAsText(f)}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function nettoyerRef(){var ok=function(id){return S.players.some(function(p){return p.id===id})};if(S.lineProp)S.lineProp.forEach(function(x){x.cands=(x.cands||[]).filter(ok);if(x.pid&&!ok(x.pid))x.pid=null});if(S.teams)S.teams=S.teams.map(function(t){return t.filter(ok)})}
 function byId(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)return S.players[i];return null}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function weekLabel(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return S.weekDate}}
@@ -1674,7 +1676,7 @@ document.addEventListener('click',function(e){
     case 'pay':{var p=byId(id);p.p=!p.p;save();$('paylist').innerHTML=payList();$('paystats').innerHTML=payStats();var w=document.querySelector('.where');if(w)w.outerHTML=where('pay');$('steps').querySelector('.s1').classList.toggle('ok',stepDone('pay'));break}
     case 'outweek':{var qo=byId(id);ask('Retirer <b>'+esc(qo.n)+'</b> de la liste de cette semaine ?<br><small>Le joueur reste dans la liste générale.</small>',function(){qo.in=false;save();render()});break}
     case 'inweek':{var qi=byId(id);qi.in=true;save();render();toast(qi.n+' ajouté à la semaine');break}
-    case 'del':{var q=byId(id);ask('Supprimer <b>'+esc(q.n)+'</b> de la liste ?',function(){S.players=S.players.filter(function(x){return x.id!==id});dropPhotos(id);save();render()});break}
+    case 'del':{var q=byId(id);ask('Supprimer <b>'+esc(q.n)+'</b> de la liste ?',function(){S.players=S.players.filter(function(x){return x.id!==id});nettoyerRef();dropPhotos(id);save();render()});break}
     case 'addone':{var nm=($('newn').value||'').trim();if(!nm){toast('Écrivez un nom');break}S.players.push({id:S.nextId++,n:nm,r:$('newr').value,in:true,p:false});S.filter='in';save();render();toast(nm+' ajouté');break}
     case 'addbulk':{var c=0;$('bulk').value.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x){S.players.push({id:S.nextId++,n:x,r:'',in:true,p:false});c++}});save();render();toast(c+' joueur(s) ajouté(s)');break}
     case 'auto':doAutoDraw();toast('Tirage fait ✔');window.scrollTo(0,0);break;
