@@ -264,8 +264,8 @@ function dateWarn(){
 }
 function inscrits(){return S.players.filter(function(p){return p.in})}
 // Tirage des équipes : seulement les joueurs qui ont payé (paiement sur place = présence)
-function pool(){return inscrits().filter(function(p){return p.p})}
-function unpaidWarn(){var u=inscrits().filter(function(p){return !p.p}).length;return u?'<div class="warn">'+u+' inscrit(s) pas encore payé(s) : ils ne sont pas tirés.</div>':''}
+function pool(){return inscrits()}
+function unpaidWarn(){var u=inscrits().filter(function(p){return !p.p}).length;return u?'<div class="warn">'+u+' inscrit(s) pas encore payé(s) : ils sont tirés quand même. Vous pourrez encaisser plus tard.</div>':''}
 function T(){return S.teams?S.teams.length:0}
 function tname(n){return 'Équipe '+n}
 function pname(id){var p=byId(id);return p?p.n:''}
