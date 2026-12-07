@@ -69,6 +69,7 @@ textarea{height:6rem}
 .prow.unpaid{background:#e5e7eb;color:#6b7280}
 .fem{font-weight:900;color:#c2185b;font-size:1.05rem;display:flex;align-items:center;gap:.1rem;margin:0}
 .fem input{width:1.5rem;height:1.5rem;margin:0}
+.fsym{color:#c62828;font-weight:900}
 .prow input[type=text]{padding:.55rem}
 .prow select{padding:.55rem 0;font-size:.85rem;-webkit-appearance:none;appearance:none;text-align:center;text-align-last:center;font-weight:800}
 .prow input[type=text]{padding:.55rem .3rem;font-size:.92rem}
@@ -275,6 +276,7 @@ function teamList(n){
 }
 function tplayers(n){return teamList(n).join(' · ')}
 function plain(s){return s.replace(/^🎯\s*/,'')}
+function femH(s){return esc(s).replace(/♀/g,'<span class="fsym">♀</span>')}
 function teamHasT(n){var t=S.teams&&S.teams[n-1];return !!t&&t.some(function(id){var p=byId(id);return p&&p.r==='T'})}
 function caps(n){var t=Math.ceil(n/3),d=3*t-n,c=[];for(var i=0;i<t;i++)c.push(i>=t-d?2:3);return c}
 function toast(m,d){var e=$('toast');e.textContent=m;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},d||2600)}
@@ -298,28 +300,32 @@ function makeTeams(){
   var ins=pool(),n=ins.length,t=Math.ceil(n/3),i,cap=caps(n),L=levelMap();
   var tir=shuffle(ins.filter(function(p){return p.r==='T'})),oth=shuffle(ins.filter(function(p){return p.r!=='T'}));
   var teams=[];for(i=0;i<t;i++)teams.push([]);
-  for(i=0;i<t&&i<tir.length;i++)teams[i].push(tir[i].id);
+  var ord=[];for(i=0;i<t;i++)if(cap[i]===2)ord.push(i);for(i=0;i<t;i++)if(cap[i]!==2)ord.push(i);
+  for(i=0;i<ord.length&&i<tir.length;i++)teams[ord[i]].push(tir[i].id);
   var wc=teams.map(function(tm){return tm.filter(function(id){return byId(id).f}).length}),oneF=!!oneFOn();
   var rest=tir.slice(t).concat(oth);
   if(S.balance!==false){
     var sums=teams.map(function(tm){return tm.reduce(function(s2,id){return s2+strength(byId(id),L)},0)});
     rest=rest.map(function(p){return {p:p,s:strength(p,L)+(Math.random()-.5)*.12}}).sort(function(a,b){return b.s-a.s}).map(function(x){return x.p});
-    rest.forEach(function(p){var best=-1,bv=1e9;for(var k=0;k<t;k++){if(teams[k].length>=cap[k])continue;var v=sums[k]/Math.max(1,teams[k].length)+teams[k].length*.001+Math.random()*.04+(oneF&&p.f?50*wc[k]:0);if(v<bv){bv=v;best=k}}
+    rest.forEach(function(p){var best=-1,bv=1e9;for(var k=0;k<t;k++){if(teams[k].length>=cap[k])continue;if(p.f&&cap[k]===2)continue;var v=sums[k]/Math.max(1,teams[k].length)+teams[k].length*.001+Math.random()*.04+(oneF&&p.f?50*wc[k]:0);if(v<bv){bv=v;best=k}}
+      if(best<0)for(var k4=0;k4<t;k4++)if(teams[k4].length<cap[k4]){best=k4;break}
       teams[best].push(p.id);if(p.f)wc[best]++;sums[best]+=strength(p,L)});
   }else{
-    if(oneF){rest=rest.filter(function(p){return p.f}).concat(rest.filter(function(p){return !p.f}))}
+    rest=rest.filter(function(p){return p.f}).concat(rest.filter(function(p){return !p.f}));
     var ptr=0;rest.forEach(function(p){
-      if(oneF&&p.f){var bk=-1,bv2=1e9;for(var k2=0;k2<t;k2++){if(teams[k2].length>=cap[k2])continue;var v2=wc[k2]*10+teams[k2].length+Math.random()*.5;if(v2<bv2){bv2=v2;bk=k2}}if(bk>=0){teams[bk].push(p.id);wc[bk]++;return}}
+      if(p.f){var bk=-1,bv2=1e9;for(var k2=0;k2<t;k2++){if(teams[k2].length>=cap[k2]||cap[k2]===2)continue;var v2=wc[k2]*10+teams[k2].length+Math.random()*.5;if(v2<bv2){bv2=v2;bk=k2}}if(bk>=0){teams[bk].push(p.id);wc[bk]++;return}}
       var tries=0;while(teams[ptr%t].length>=cap[ptr%t]&&tries<t){ptr++;tries++}teams[ptr%t].push(p.id);ptr++});
   }
   return shuffle(teams);
 }
+/* Doublette (équipe de 2) : ni femme, et au moins un tireur. Renvoie le nombre de manquements. */
+function dblBad(tm){var c=0;tm.forEach(function(x){if(x.length!==2)return;if(nbF(x)>0)c++;if(!x.some(function(id){return byId(id).r==='T'}))c++});return c}
 function multiF(tm){var c=0;if(!oneFOn())return 0;tm.forEach(function(x){var w=x.filter(function(id){return byId(id).f}).length;if(w>1)c+=w-1});return c}
 function repeats(teams){var c=0;teams.forEach(function(tm){for(var a=0;a<tm.length;a++)for(var b=a+1;b<tm.length;b++){var k=Math.min(tm[a],tm[b])+'-'+Math.max(tm[a],tm[b]);if(S.lastPairs[k])c++}});return c}
 function setTeams(teams){S.teams=teams;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.party=0;save()}
 function doAutoDraw(){
   var best=null,k;
-  for(k=0;k<250;k++){var t=makeTeams(),r=repeats(t),sp=S.balance!==false?spreadOf(t):0,q=r*3+sp*25+multiF(t)*60;if(best===null||q<best.q){best={t:t,r:r,q:q,sp:sp};if(r===0&&sp<0.03&&multiF(t)===0)break}}
+  for(k=0;k<250;k++){var t=makeTeams(),r=repeats(t),sp=S.balance!==false?spreadOf(t):0,q=r*3+sp*25+multiF(t)*60+dblBad(t)*1000;if(best===null||q<best.q){best={t:t,r:r,q:q,sp:sp};if(r===0&&sp<0.03&&multiF(t)===0&&dblBad(t)===0)break}}
   setTeams(best.t);S.lastRepeat=best.r;S.lastSpread=best.sp;save();render();apresTirage();
 }
 /* ---------- Tirage en direct ---------- */
@@ -337,7 +343,7 @@ function livePick(pid){
   if(p.r==='T'&&tUsed<I.t){bag='T';for(i=0;i<I.t;i++)if(!I.hasT[i])c.push(i)}
   else{
     if(I.tirsLeft>0&&p.r!=='T'){toast('Les tireurs tirent d’abord');return}
-    bag='O';for(i=0;i<I.t;i++)for(var k=0;k<I.cap[i]-I.cnt[i];k++)c.push(i);
+    bag='O';for(i=0;i<I.t;i++){if(p.f&&I.cap[i]===2)continue;for(var k=0;k<I.cap[i]-I.cnt[i];k++)c.push(i)}
   }
   if(!c.length){toast('Plus de place');return}
   var team=c[Math.floor(Math.random()*c.length)];
@@ -453,10 +459,13 @@ function similar(){
 var MORE=false,LASTSTEP='',AUTOBUSY=false,AUTOGO=false;
 function teamProblems(){
   var r=[],tm=S.teams||[],t=tm.length,fem=inscrits().filter(function(p){return p.f}).length,no=[],two=[],twof=[],nof=[];
+  var dfem=[];
   tm.forEach(function(x,i){var tn=x.filter(function(id){return byId(id).r==='T'}).length,fn=nbF(x);
+    if(x.length===2&&fn>0)dfem.push(i+1);
     if(tn===0)no.push(i+1);else if(tn>1)two.push(i+1);
     if(oneFOn()){if(fn>1)twof.push(i+1);else if(fn===0&&fem>0)nof.push(i+1)}});
   function L(a,txt){return txt+(a.length>1?'s':'')+' '+a.join(', ')}
+  if(dfem.length)r.push({l:'er',x:'Femme dans une doublette : '+L(dfem,'équipe')});
   if(twof.length)r.push({l:'er',x:'Deux femmes ensemble : '+L(twof,'équipe')});
   if(no.length)r.push({l:'wn',x:'Pas de tireur : '+L(no,'équipe')});
   if(two.length)r.push({l:'wn',x:'Deux tireurs : '+L(two,'équipe')});
@@ -672,7 +681,7 @@ function viewIns(){
   var teams=Math.ceil(n/3),dbl=3*teams-n;
   var h=where('ins')+readyCard()+nophotoNote()+'<div class="card"><label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label><div class="stats">'+
     '<div class="bilan" style="display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.4rem">'+
-    bilTile('in','inscrits',n)+bilTile('tir','🎯 tireurs',tir)+bilTile('fem','♀ femmes',ins.filter(function(p){return p.f}).length)+
+    bilTile('in','inscrits',n)+bilTile('tir','🎯 tireurs',tir)+bilTile('fem','<span class="fsym">♀</span> femmes',ins.filter(function(p){return p.f}).length)+
     bilTile('nop','📷 sans photo',ins.filter(function(p){return !AVM[p.id]&&!AVS[p.id]}).length)+bilTile('poi','pointeurs',poi)+bilTile('pre','à préciser',n-tir-poi)+'</div></div>';
   if(n>=18&&dbl>0)h+='<div class="warn">'+n+' joueurs : '+(teams-dbl)+' triplettes et '+dbl+' doublette'+(dbl>1?'s':'')+'. Avec '+dbl+' joueur'+(dbl>1?'s':'')+' de plus, tout serait en triplettes.</div>';
   if(n>=18&&tir<teams)h+='<div class="warn">'+tir+' tireur'+(tir>1?'s':'')+' pour '+teams+' équipes : '+(teams-tir)+' équipe'+(teams-tir>1?'s':'')+' sans tireur. Choisissez 🎯 pour ceux qui tirent.</div>';
@@ -683,16 +692,16 @@ function viewIns(){
   h+='</div>';
   h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
-  var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','♀ Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
+  var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="shareins"'+(n?'':' disabled')+'>📤 PDF des inscrits : LINE, WhatsApp…</button> <button class="btn b sm" data-a="mailins"'+(n?'':' disabled')+'>✉️ PDF des inscrits par mail</button> <button class="btn g sm" data-a="expins"'+(n?'':' disabled')+'>🖨️ Imprimer / PDF</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
-    '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span>♀</span><span>Semaine</span><span>Payé</span></div>';
+    '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span class="fsym">♀</span><span>Semaine</span><span>Payé</span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':f==='fem'?(p.in&&p.f):f==='nop'?(p.in&&!AVM[p.id]&&!AVS[p.id]):f==='pre'?(p.in&&p.r!=='T'&&p.r!=='P'):true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
   if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
   list.forEach(function(p){
     h+='<div class="prow'+(p.in?'':' off')+(p.in&&!p.p?' unpaid':'')+'">'+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'" title="'+esc(p.pr||'')+'">'+
       '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯 Tir</option><option value="P"'+(p.r==='P'?' selected':'')+'>Point</option></select>'+
-      '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'>♀</label>'+(p.in?'<button class="x" data-a="outweek" data-id="'+p.id+'" title="Retirer de la semaine">✕</button>':'<button class="btn g sm" style="margin:0;padding:.3rem 0" data-a="inweek" data-id="'+p.id+'">➕</button>')+'<label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label></div>';
+      '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'><span class="fsym">♀</span></label>'+(p.in?'<button class="x" data-a="outweek" data-id="'+p.id+'" title="Retirer de la semaine">✕</button>':'<button class="btn g sm" style="margin:0;padding:.3rem 0" data-a="inweek" data-id="'+p.id+'">➕</button>')+'<label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label></div>';
   });
   return h+'</div>';
 }
@@ -763,7 +772,7 @@ function viewPaper(){
   I.ins.slice().sort(function(a,b){return (a.r==='T'?0:1)-(b.r==='T'?0:1)}).forEach(function(p){
     var v=+S.paper[p.id]||0,opts='<option value="0">N° ?</option>';
     for(var i=1;i<=I.t;i++)opts+='<option value="'+i+'"'+(v===i?' selected':'')+'>'+i+'</option>';
-    h+='<div class="prow" style="grid-template-columns:1fr 5.5rem"><div style="font-weight:700">'+avHtml(p)+(p.r==='T'?'🎯 ':'')+(p.f?'<span style="color:#c2185b">♀ </span>':'')+esc(p.n)+'</div><select data-a2="paper" data-id="'+p.id+'">'+opts+'</select></div>';
+    h+='<div class="prow" style="grid-template-columns:1fr 5.5rem"><div style="font-weight:700">'+avHtml(p)+(p.r==='T'?'🎯 ':'')+(p.f?'<span class="fsym">♀ </span>':'')+esc(p.n)+'</div><select data-a2="paper" data-id="'+p.id+'">'+opts+'</select></div>';
   });
   h+='<div class="chips" style="margin-top:.6rem">';
   for(var i=0;i<I.t;i++){var bad=I.cnt[i]>I.cap[i];h+='<span class="chip'+(I.cnt[i]===I.cap[i]?' on':'')+'" style="'+(bad?'border-color:#c62828;color:#c62828':'')+'">'+(i+1)+' : '+I.cnt[i]+'/'+I.cap[i]+(I.tc[i]?' 🎯':'')+'</span>'}
@@ -782,7 +791,10 @@ function viewPaper(){
 }
 function equipesDeuxF(){var r=[];(S.teams||[]).forEach(function(t,i){if(nbF(t)>1)r.push(i+1)});return r}
 function alerteF(){if(!oneFOn())return '';var r=equipesDeuxF();return r.length?'<div class="warn" style="font-weight:800;border:2px solid #c62828">⚠️ Deux femmes ensemble dans l’équipe '+r.join(', ')+'. Utilisez « Refaire le tirage » ou modifiez l’équipe (✏️).</div><button class="btn r" data-a="redrawnow" style="margin-top:.4rem">🔁 Refaire le tirage maintenant</button>':''}
-function apresTirage(){if(!oneFOn()||!S.players.some(function(p){return p.f&&p.in}))return;var r=equipesDeuxF();toast(r.length?'⚠️ Deux femmes ensemble dans l’équipe '+r.join(', '):'✅ Aucune équipe avec deux femmes',r.length?8000:3500)}
+function apresTirage(){
+  var bad=dblBad(S.teams||[]);
+  if(bad){toast('⚠️ Doublette : pas de femme et un tireur obligatoires. Vérifiez la liste ci-dessus.',8000);return}
+  if(!oneFOn()||!S.players.some(function(p){return p.f&&p.in}))return;var r=equipesDeuxF();toast(r.length?'⚠️ Deux femmes ensemble dans l’équipe '+r.join(', '):'✅ Aucune équipe avec deux femmes',r.length?8000:3500)}
 function controleEq(){
   var no=[],two=[],nf=[],twof=[],allF=0,tm=S.teams||[];
   tm.forEach(function(t,i){var tn=t.filter(function(id){return byId(id).r==='T'}).length,fn=t.filter(function(id){return byId(id).f}).length;allF+=fn;
@@ -801,7 +813,7 @@ function viewTeamsDone(){
   for(var n=1;n<=T();n++){
     var hasT=teamHasT(n);if(!hasT)sans++;
     if(S.editTeam===n)h+='<div class="tc"><div class="tb">'+n+'</div><input type="text" data-tn="'+n+'" value="'+esc(tplayers(n))+'"><button data-a="editteam" data-n="0">✔</button></div>';
-    else h+='<div class="tc'+(hasT?'':' nt')+(oneFOn()&&nbF(S.teams[n-1]||[])>1?' nw':(hasT?' ok':''))+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(esc).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
+    else h+='<div class="tc'+(hasT?'':' nt')+(oneFOn()&&nbF(S.teams[n-1]||[])>1?' nw':(hasT?' ok':''))+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(femH).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
   }
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
   h+=controleEq();
@@ -813,7 +825,7 @@ function viewTeamsDone(){
 function matchCard(p,m,mt){
   var a=sc(p,m,0),b=sc(p,m,1),eq=(a!==''&&b!==''&&a===b),wa=(a!==''&&b!==''&&a>b),wb=(a!==''&&b!==''&&b>a);
   function side(tm,s,v,w){
-    return '<div class="side'+(w?' win':'')+(eq?' eq':'')+'"><div class="tn">'+esc(tname(tm))+'</div><div class="pl">'+teamList(tm).map(function(x){return esc(plain(x))}).join(', ')+'</div><div class="num">'+(v===''?'–':v)+'</div>'+
+    return '<div class="side'+(w?' win':'')+(eq?' eq':'')+'"><div class="tn">'+esc(tname(tm))+'</div><div class="pl">'+teamList(tm).map(function(x){return femH(plain(x))}).join(', ')+'</div><div class="num">'+(v===''?'–':v)+'</div>'+
       '<div class="bt"><button class="mi" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="-1">−</button><button class="pl2" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="1">+</button></div>'+
       '<button class="t13" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="13">13</button></div>';
   }
@@ -837,7 +849,7 @@ function rankTable(){
   var s=stats(),h='<div style="overflow-x:auto"><table><tr><th>Rang</th><th style="text-align:left">Équipe</th><th>V</th><th>P1</th><th>P2</th><th>P3</th><th>Marqués</th><th>Encaiss.</th><th>Goal avg</th></tr>';
   s.arr.forEach(function(t){
     var cls=s.done>0&&t.rank<=3?' class="p'+t.rank+'"':'';var med=t.rank===1?'🥇':t.rank===2?'🥈':t.rank===3?'🥉':t.rank;
-    h+='<tr'+cls+'><td class="rk">'+med+'</td><td class="nm">'+esc(tname(t.n))+'<small>'+teamList(t.n).map(function(x){return esc(plain(x))}).join(', ')+'</small></td><td><b>'+t.v+'</b></td>'+
+    h+='<tr'+cls+'><td class="rk">'+med+'</td><td class="nm">'+esc(tname(t.n))+'<small>'+teamList(t.n).map(function(x){return femH(plain(x))}).join(', ')+'</small></td><td><b>'+t.v+'</b></td>'+
       t.pts.map(function(x){return '<td>'+(x===null?'–':x)+'</td>'}).join('')+'<td>'+t.pf+'</td><td>'+t.pa+'</td><td class="'+(t.ga>0?'pos':t.ga<0?'neg':'')+'">'+(t.ga>0?'+':'')+t.ga+'</td></tr>';
   });
   return h+'</table></div>';
@@ -879,7 +891,7 @@ function tresTop(){
 /* Un joueur : photo et nom (grand) */
 function tresMember(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id];
   return '<div style="display:flex;align-items:center;gap:.6rem;margin:.35rem 0">'+(u?'<img src="'+u+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none">':'<span style="width:52px;height:52px;border-radius:50%;background:#cfd8d2;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:1.3rem;flex:none">'+esc((q.n||'?').charAt(0).toUpperCase())+'</span>')+
-    '<b style="font-size:1.1rem">'+esc(q.n)+'</b>'+(q.r==='T'?' 🎯':q.r==='P'?' (Point)':'')+(q.f?' ♀':'')+'</div>';
+    '<b style="font-size:1.1rem">'+esc(q.n)+'</b>'+(q.r==='T'?' 🎯':q.r==='P'?' (Point)':'')+(q.f?' <span class="fsym">♀</span>':'')+'</div>';
 }
 /* Un joueur dans une case de match : petite photo et nom */
 function tresMini(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id];
@@ -894,7 +906,7 @@ function tresPres(){
   all.forEach(function(p){var on=p.in&&p.p,rl=p.r==='T'?'🎯':p.r==='P'?'P':'?';
     h+='<div style="display:flex;gap:.4rem;margin:.35rem 0"><button class="btn '+(on?'b':'g')+'" style="flex:1;display:flex;justify-content:space-between;align-items:center;margin:0" data-a="tpres" data-id="'+p.id+'"><span>'+(on?'✅ ':'⬜ ')+esc(p.n)+'</span></button>'+
     '<button class="btn '+(p.r==='T'?'o':p.r==='P'?'p':'g')+' sm" style="margin:0;width:3.4rem" data-a="trole" data-id="'+p.id+'">'+rl+'</button>'+
-    '<button class="btn '+(p.f?'p':'g')+' sm" style="margin:0;width:3.4rem" data-a="tfem" data-id="'+p.id+'">♀</button></div>'});
+    '<button class="btn '+(p.f?'p':'g')+' sm" style="margin:0;width:3.4rem" data-a="tfem" data-id="'+p.id+'"><span class="fsym">♀</span></button></div>'});
   h+='</div>';
   if(n>=18)h+='<button class="btn b" data-a="go" data-s="eq">Suivant : faire le tirage ›</button>';
   return h;
@@ -1010,7 +1022,7 @@ var BM='cla';
 function boardHtml(){
   var h='<div class="bh"><button class="'+(BM==='eq'?'on':'')+'" data-a="bm" data-m="eq">Équipes</button>'+[0,1,2].map(function(i){return '<button class="'+(BM==='p'+i?'on':'')+'" data-a="bm" data-m="p'+i+'">Partie '+(i+1)+'</button>'}).join('')+'<button class="'+(BM==='cla'?'on':'')+'" data-a="bm" data-m="cla">Classement</button><button class="cl" data-a="closeboard">✕</button></div>';
   if(!S.teams)return h+'<h2>Les équipes ne sont pas encore faites</h2>';
-  if(BM==='eq'){h+='<h2>Les équipes</h2>';for(var n=1;n<=T();n++)h+='<div class="bm" style="grid-template-columns:3.2rem 1fr"><span>'+n+'</span><span>'+teamList(n).map(esc).join(' · ')+'</span></div>'}
+  if(BM==='eq'){h+='<h2>Les équipes</h2>';for(var n=1;n<=T();n++)h+='<div class="bm" style="grid-template-columns:3.2rem 1fr"><span>'+n+'</span><span>'+teamList(n).map(femH).join(' · ')+'</span></div>'}
   else if(BM==='cla'){h+='<h2>Classement</h2>'+rankTable()}
   else{var p=+BM.charAt(1);h+='<h2>Partie '+(p+1)+'</h2>';schedule(T())[p].matches.forEach(function(mt,m){var a=sc(p,m,0),b=sc(p,m,1);
     h+='<div class="bm"><span>T'+(m+1)+'</span><span>Équipe '+mt[0]+'<small>'+teamList(mt[0]).map(function(x){return esc(plain(x))}).join(', ')+'</small></span><span class="sc">'+(a===''?'–':a)+' : '+(b===''?'–':b)+'</span><span>Équipe '+mt[1]+'<small>'+teamList(mt[1]).map(function(x){return esc(plain(x))}).join(', ')+'</small></span></div>'})}
@@ -1654,7 +1666,7 @@ function lateList(){
   openModal(h+'<button class="btn r sm" data-a="askno">Fermer</button>');
 }
 function oneFOn(){return S.oneF!==false}
-function discret(){var ins=inscrits();return '<div style="text-align:right;font-size:.78rem;color:#6b7c72;margin:.1rem 0 .4rem">🎯 '+ins.filter(function(p){return p.r==='T'}).length+' tireur(s) · ♀ '+ins.filter(function(p){return p.f}).length+' femme(s)</div>'}
+function discret(){var ins=inscrits();return '<div style="text-align:right;font-size:.78rem;color:#6b7c72;margin:.1rem 0 .4rem">🎯 '+ins.filter(function(p){return p.r==='T'}).length+' tireur(s) · <span class="fsym">♀</span> '+ins.filter(function(p){return p.f}).length+' femme(s)</div>'}
 function nbF(tm){return tm.filter(function(x){return byId(x).f}).length}
 function addLate(id){
   var p=byId(id),best=-1,bs=99;
