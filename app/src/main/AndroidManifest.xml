@@ -17,6 +17,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".ScanActivity"
+            android:exported="false" />
+
         <service
             android:name=".PetanqueListener"
             android:exported="true"

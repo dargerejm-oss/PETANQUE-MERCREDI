@@ -94,6 +94,11 @@ class MainActivity : Activity() {
             textSize = 18f
             setOnClickListener { copierListe() }
         }
+        val boutonScan = Button(this).apply {
+            text = "🖼️ Lire les captures LINE (inscriptions + photos)"
+            textSize = 16f
+            setOnClickListener { startActivity(Intent(this@MainActivity, ScanActivity::class.java)) }
+        }
         val boutonPhotos = Button(this).apply {
             text = "📷 Importer les photos (sauvegarde Mercredi)"
             textSize = 16f
@@ -121,6 +126,7 @@ class MainActivity : Activity() {
             addView(listeInscrits)
             addView(texte(22f, gras = true).apply { text = "Annulés :" })
             addView(listeAnnules)
+            addView(boutonScan)
             addView(boutonCopier)
             addView(boutonPhotos)
             addView(boutonEffacer)

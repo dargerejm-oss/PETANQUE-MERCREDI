@@ -21,6 +21,10 @@ android {
         }
     }
 
+    dependencies {
+        implementation("com.google.mlkit:text-recognition:16.0.1")
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
