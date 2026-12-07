@@ -34,6 +34,9 @@ jobs:
           name: PetanqueAuto-debug-apk
           path: PetanqueAuto2.apk
 
+      - name: Fichier de version pour les mises à jour
+        run: echo "{\"versionCode\": $GITHUB_RUN_NUMBER, \"versionName\": \"1.0.$GITHUB_RUN_NUMBER\", \"apk\": \"https://github.com/${GITHUB_REPOSITORY}/releases/download/petanque-auto-apk/PetanqueAuto2.apk\"}" > version.json && cat version.json
+
       - name: Publish release with APK
         uses: softprops/action-gh-release@v2
         with:
@@ -41,4 +44,6 @@ jobs:
           name: Pétanque Auto (dernière version de test)
           prerelease: true
           make_latest: false
-          files: PetanqueAuto2.apk
+          files: |
+            PetanqueAuto2.apk
+            version.json

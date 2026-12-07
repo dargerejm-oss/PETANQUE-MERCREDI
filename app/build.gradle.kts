@@ -11,8 +11,9 @@ android {
         applicationId = "com.example.petanqueauto2"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        // Numéro de build GitHub : il monte à chaque envoi, les mises à jour se basent dessus
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionName = "1.0.${System.getenv("GITHUB_RUN_NUMBER") ?: "0"}"
     }
 
     buildTypes {

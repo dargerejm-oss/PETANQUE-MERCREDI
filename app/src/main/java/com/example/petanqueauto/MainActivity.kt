@@ -61,6 +61,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         handler.post(rafraichir)
+        MiseAJour.verifier(this)
     }
 
     override fun onPause() {
