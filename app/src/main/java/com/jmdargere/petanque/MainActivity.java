@@ -195,7 +195,6 @@ public class MainActivity extends Activity {
         }
     }
 
-    @Override
     /* Lit le texte des captures (sur le telephone, sans internet) et envoie a la page web
        les lignes avec leur position, plus une version reduite de chaque capture. */
     private void scanUris(java.util.ArrayList<Uri> uris) {
@@ -250,6 +249,7 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_VOICE) {
