@@ -1033,7 +1033,7 @@ function stepDone(k){
   if(k==='cla'){if(!S.teams)return false;var s2=stats();return s2.done===s2.total}return false;
 }
 function modeBtn(){return ''}
-function modeHdr(){var b=$('bMode');if(b)b.innerHTML='<b>'+(S.focus?'🧭':'📱')+'</b>'+(S.focus?'Complet':'Simple')}
+function modeHdr(){var b=$('bMode');if(b)b.innerHTML='<b>'+((S.focus||S.tres)?'🧭':'📱')+'</b>'+((S.focus||S.tres)?'Complet':'Simple')}
 function focusStatus(){var st2=stats?0:0;try{if(S.step==='ins')return inscrits().length+' inscrits';if(S.step==='pay'){var ins=inscrits();return ins.filter(function(p){return p.p}).length+'/'+ins.length+' payés'}if(S.step==='par'){if(!S.teams)return 'équipes à faire';var s=stats();return s.done+'/'+s.total+' matchs'}if(S.step==='cla')return S.teams?'classement':'équipes à faire';return T()?T()+' équipes':'pas encore d’équipes'}catch(e){return ''}}
 function render(){
   try{syncAvatars()}catch(e){}
@@ -1616,7 +1616,7 @@ document.addEventListener('click',function(e){
     case 'go':go(el.getAttribute('data-s'));break;
     case 'partyrecap':{var pn=+el.getAttribute('data-p');if(!S.teams){toast('Faites d’abord les équipes');break}RC.pnum=pn;openModal('<h3>📸 Récap de la partie '+(pn+1)+'</h3><p class="note">Qui joue contre qui, avec les noms et les photos.</p><div>'+rcPartyHtml(pn)+'</div><button class="btn b" data-a="prsend">📤 Envoyer (LINE, WhatsApp…)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');break}
     case 'prsend':{var pn2=RC.pnum;rcLoadPhotos().then(function(IM){rcSendAll([rcPartyCanvas(pn2,IM)],'Recap_partie_'+(pn2+1)+'_'+S.weekDate,false)});break}
-    case 'tres':S.tres=!S.tres;if(S.tres&&S.step==='pay')S.step='ins';save();render();window.scrollTo(0,0);toast(S.tres?'Mode très simple activé (réversible à tout moment)':'Mode complet rétabli');break;
+    case 'tres':S.tres=!S.tres;if(S.tres&&S.step==='pay')S.step='ins';if(!S.tres)S.focus=false;save();render();window.scrollTo(0,0);toast(S.tres?'Mode très simple activé (réversible à tout moment)':'Mode complet rétabli');break;
     case 'ttir':{var tt=byId(id);tt.r=tt.r==='T'?'':'T';save();render();break}
     case 'tfem':{var tf=byId(id);tf.f=!tf.f;save();render();break}
     case 'trole':{var tr=byId(id);tr.r=tr.r===''?'T':tr.r==='T'?'P':'';save();render();break}
@@ -1702,7 +1702,7 @@ document.addEventListener('click',function(e){
     case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
     case 'sharec':shareText(rankText());break;
     case 'sun':S.sun=!S.sun;save();render();break;
-    case 'focus':S.focus=!S.focus;save();render();toast(S.focus?'Mode simple : une seule étape à l’écran':'Toutes les étapes sont affichées');break;
+    case 'focus':if(S.tres){S.tres=false;S.focus=false}else S.focus=!S.focus;save();render();toast(S.focus?'Mode simple : une seule étape à l’écran':'Toutes les étapes sont affichées');break;
     case 'menu':openModal('<h3 style="text-align:center">Aller à une étape</h3>'+STEPS.filter(function(x){return x[0]!=='plus'}).map(function(x){return '<button class="btn '+(S.step===x[0]?'p':'g')+'" onclick="closeModal();go(\''+x[0]+'\')">'+x[1]+'. '+x[2]+'</button>'}).join('')+'<button class="btn b" onclick="closeModal();go(\'plus\')">⋯ Plus (Réglages)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');break;
     case 'fs':S.fs=+el.getAttribute('data-i');save();render();break;
     case 'board':openBoard();break;
