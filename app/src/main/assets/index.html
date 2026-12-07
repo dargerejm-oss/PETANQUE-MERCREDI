@@ -231,6 +231,7 @@ function fresh(){
 }
 var S=null;
 try{var raw=kvGet(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
+if(S&&S.teams&&!S.teams.length)S.teams=null;
 if(S&&S.teams&&S.teams.length)S.step='home';else if(S&&S.step==='home')S.step='ins';
 if(!S)S=fresh();
 if(S.modeV!==3){S.focus=true;S.modeV=3}
