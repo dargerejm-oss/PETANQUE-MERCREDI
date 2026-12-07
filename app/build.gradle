@@ -10,8 +10,13 @@ android {
         applicationId "com.jmdargere.petanque"
         minSdk 26
         targetSdk 36
-        versionCode 78
-        versionName "3.57"
+<<<<<<< HEAD
+        versionCode 79
+        versionName "3.58"
+=======
+        versionCode 41
+        versionName "3.20"
+>>>>>>> 346f5e5 (v3.20 : accueil en premier onglet (état du mercredi, couleurs vert/orange/rouge) ; démarrage sur l'accueil quand des équipes existent ; mode simple : menu complet avec Réglages et bouton pour l'arrêter ; étape et statut affichés)
     }
 
     // Cle de signature PRIVEE : fournie par GitHub (secrets), jamais dans le depot.

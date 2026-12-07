@@ -200,6 +200,11 @@ body.sun #mainbar{background:#fff;border-top:3px solid #000}
 .av{width:1.7rem;height:1.7rem;border-radius:50%;object-fit:cover;display:inline-flex;vertical-align:middle;margin-right:.45rem;flex:none}
 .av.ph{background:#cfd8d2;color:#456;font-weight:800;align-items:center;justify-content:center;font-size:.95rem}
 .prow>.av{margin:0}
+.hv{display:flex;flex-direction:column;align-items:flex-start;width:100%;margin:.5rem 0;padding:.8rem 1rem;border-radius:14px;border-left:10px solid;text-align:left;font-size:1.05rem;color:#111;background:#fff}
+.hv b{font-size:1.2rem}
+.hv.g{border-color:#2e7d32;background:#e8f5e9}
+.hv.o{border-color:#ef6c00;background:#fff3e0}
+.hv.r{border-color:#c62828;background:#ffebee}
 </style>
 </head>
 <body>
@@ -225,6 +230,7 @@ function fresh(){
 }
 var S=null;
 try{var raw=kvGet(KEY);if(raw){var o=JSON.parse(raw);if(o&&o.players){S=fresh();for(var k in o)S[k]=o[k]}}}catch(e){}
+if(S&&S.teams&&S.teams.length)S.step='home';else if(S&&S.step==='home')S.step='ins';
 if(!S)S=fresh();
 if(S.modeV!==3){S.focus=true;S.modeV=3}
 if(S.price>0)PRICE=S.price;
@@ -615,12 +621,13 @@ function where(step){
     W.r.map(function(x){return '<div class="l todo">➜ '+esc(x)+'</div>'}).join('')+'</div>';
 }
 var HELP={
+  home:'<p><b>Cette page</b> montre où vous en êtes ce mercredi, en un coup d’œil.</p><p>1. Chaque ligne est une étape : touchez-la pour y aller.<br>2. Les couleurs : <b>vert</b> = fait, <b>orange</b> = à faire, <b>rouge</b> = à régler.<br>3. Cette page s’ouvre au démarrage quand des équipes existent déjà.</p>',
   ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter ».<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b>. Vous voyez d’abord un aperçu, puis vous cochez ce qui est juste avant de valider.</p>',
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Touchez le bouton orange : il devient vert « PAYÉ ».<br>3. En haut, le total encaissé se met à jour.</p>',
-  eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
-  par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».</p>',
+  eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir : « Fermer » vous ramène au récap.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
+  par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».<br>5. Si les deux scores sont égaux, l’appli vous le signale.</p>',
   cla:'<p><b>Cette étape</b> montre le classement.</p><p>1. On compare les victoires, puis le goal average (points marqués moins points encaissés).<br>2. Ajoutez la photo des équipes gagnantes.<br>3. Le bouton violet crée le PDF des résultats.<br>4. Le bouton vert envoie le classement dans LINE.<br>5. Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
-  plus:'<p><b>Cette étape</b> regroupe les réglages et les sauvegardes.</p><p>1. <b>Annexe</b> : liste de tous les membres du groupe LINE, avec leurs photos. Touchez un nom pour l’ajouter comme joueur.<br>2. <b>Importer les membres (fichier)</b> : à faire une fois sur chaque téléphone.<br>3. <b>Sauvegarde par mail</b> : envoie le PDF et une sauvegarde complète.<br>4. <b>♻️ Restaurer une sauvegarde</b> : pour remettre vos données sur un nouveau téléphone. Cela remplace les données actuelles.<br>5. <b>Nouveau mercredi</b> : pour recommencer la semaine. Les noms sont gardés.</p>'
+  plus:'<p><b>Cette étape</b> regroupe les réglages et les sauvegardes.</p><p>1. <b>Annexe</b> : liste de tous les membres du groupe LINE, avec leurs photos. Touchez un nom pour l’ajouter comme joueur.<br>2. <b>Importer les membres (fichier)</b> : à faire une fois sur chaque téléphone.<br>3. <b>Sauvegarde par mail</b> : envoie le PDF et une sauvegarde complète.<br>4. <b>♻️ Restaurer une sauvegarde</b> : pour remettre vos données sur un nouveau téléphone. Cela remplace les données actuelles.<br>5. <b>Nouveau mercredi</b> : pour recommencer la semaine. Les noms sont gardés.<br>6. <b>Avant « Nouveau mercredi » ou « Tout effacer »</b> : envoyez d’abord la sauvegarde par mail.<br>7. <b>Mode simple</b> (Réglages) : une seule étape à l’écran. Le bouton « ☰ autres étapes » ouvre le menu ; « Mode simple : arrêter » revient à l’affichage complet.<br>8. <b>Dans l’annexe</b> : « Chercher les doublons » montre les noms en double ; « Garder celle-ci » efface les autres lignes du même nom.</p>'
 };
 /* ---------- Vues ---------- */
 // Inscrits sans photo : rappel en haut de l'écran Inscrits
@@ -1004,7 +1011,20 @@ function showGuide(i){
     (i<GUIDE.length-1?'<button class="btn" data-a="gnext" data-i="'+(i+1)+'">Suivant →</button>':'<button class="btn" data-a="gend">'+(S.teams||inscrits().some(function(p){return p.p})?'▶ Reprendre où j’en étais':'C’est parti !')+'</button>')+(i>0?'<button class="btn g sm" data-a="gnext" data-i="'+(i-1)+'">← Précédent</button>':''));
 }
 /* ---------- Affichage principal ---------- */
-var STEPS=[['ins','1','Inscrits'],['pay','2','Paiement'],['eq','3','Équipes'],['par','4','Parties'],['cla','5','Résultats'],['plus','⋯','Plus']];
+var STEPS=[['home','🏠','Accueil'],['ins','1','Inscrits'],['pay','2','Paiement'],['eq','3','Équipes'],['par','4','Parties'],['cla','5','Résultats'],['plus','⋯','Plus']];
+// Accueil : l'état du mercredi en un coup d'œil ; vert = fait, orange = à faire, rouge = à régler
+function homeRow(cls,step,title,txt){return '<button class="hv '+cls+'" data-a="go" data-s="'+step+'"><b>'+title+'</b><span>'+txt+'</span></button>'}
+function viewHome(){
+  var ins=inscrits(),n=ins.length,paid=ins.filter(function(p){return p.p}).length,h='<div class="card"><h2>🏠 Accueil : le mercredi en un coup d’œil</h2>';
+  var c1=n===0?'r':(n<18?'o':'g');
+  h+=homeRow(c1,'ins','1. Inscrits',n+' joueur'+(n>1?'s':'')+(n<18?' · il en faut au moins 18':' · OK'));
+  var c2=n===0?'o':(paid===n?'g':'o');
+  h+=homeRow(c2,'pay','2. Paiement',paid+'/'+n+' payés'+(paid<n?' · reste '+((n-paid)*PRICE)+' THB':' · tout est encaissé'));
+  h+=homeRow(S.teams?'g':'o','eq','3. Équipes',S.teams?T()+' équipes faites':'pas encore faites');
+  if(S.teams){var st=stats();h+=homeRow(st.done===st.total&&st.total>0?'g':'o','par','4. Parties',st.parties+'/3 parties terminées · '+st.done+'/'+st.total+' matchs saisis')}else h+=homeRow('o','par','4. Parties','à faire après les équipes');
+  h+=homeRow(S.teams&&stats().done===stats().total&&stats().total>0?'g':'o','cla','5. Résultats',S.teams&&stats().done===stats().total&&stats().total>0?'classement prêt':'classement après les matchs');
+  return h+'</div>';
+}
 function stepDone(k){
   var ins=inscrits();
   if(k==='ins')return ins.length>=18;if(k==='pay')return ins.length>0&&ins.every(function(p){return p.p});
@@ -1012,6 +1032,7 @@ function stepDone(k){
   if(k==='cla'){if(!S.teams)return false;var s2=stats();return s2.done===s2.total}return false;
 }
 function modeBtn(){return '<button class="st modeb" data-a="focus"><b>'+(S.focus?'🧭':'📱')+'</b><span>'+(S.focus?'Mode complet':'Mode simple')+'</span></button>'}
+function focusStatus(){var st2=stats?0:0;try{if(S.step==='ins')return inscrits().length+' inscrits';if(S.step==='pay'){var ins=inscrits();return ins.filter(function(p){return p.p}).length+'/'+ins.length+' payés'}if(S.step==='par'){if(!S.teams)return 'équipes à faire';var s=stats();return s.done+'/'+s.total+' matchs'}if(S.step==='cla')return S.teams?'classement':'équipes à faire';return T()?T()+' équipes':'pas encore d’équipes'}catch(e){return ''}}
 function render(){
   try{syncAvatars()}catch(e){}
   document.documentElement.className=S.fs?'fs'+S.fs:'';
@@ -1023,9 +1044,9 @@ function render(){
     $('view').innerHTML=tv+tresView();
     return;
   }
-  if(S.focus){var cs=STEPS.filter(function(x){return x[0]===S.step})[0]||STEPS[0];$('steps').innerHTML='<button class="st on s0" data-a="menu" style="flex:1"><b>'+cs[1]+'</b><span>'+cs[2]+' · ☰ autres étapes</span></button>'+modeBtn()}else
-  $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>'}).join('')+modeBtn();
-  var v=S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():S.step==='annex'?viewAnnex():viewPlus();
+  if(S.focus){var cs=STEPS.filter(function(x){return x[0]===S.step})[0]||STEPS[0];$('steps').innerHTML='<button class="st on s0" data-a="menu" style="flex:1"><b>'+cs[1]+'</b><span>'+cs[2]+' · '+focusStatus()+' · ☰</span></button>'+modeBtn()}else
+  $('steps').innerHTML=STEPS.map(function(x,i){return '<button class="st s'+i+(S.step===x[0]?' on':'')+(stepDone(x[0])?' ok':'')+'" data-a="go" data-s="'+x[0]+'"'+(x[0]==='home'?' aria-label="Accueil" title="Accueil"':'')+'><b>'+x[1]+'</b>'+(x[0]==='home'?'':'<span>'+x[2]+'</span>')+'</button>'}).join('')+modeBtn();
+  var v=S.step==='home'?viewHome():S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():S.step==='annex'?viewAnnex():viewPlus();
   if(LASTSTEP!==S.step){MORE=false;LASTSTEP=S.step}
   var mb=mainBarHtml();$('mainbar').innerHTML=mb;$('mainbar').hidden=!mb;
   $('view').innerHTML=dateWarn()+bandHtml()+v+'<div class="cred">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
@@ -1617,7 +1638,7 @@ document.addEventListener('click',function(e){
     case 'sharec':shareText(rankText());break;
     case 'sun':S.sun=!S.sun;save();render();break;
     case 'focus':S.focus=!S.focus;save();render();toast(S.focus?'Mode simple : une seule étape à l’écran':'Toutes les étapes sont affichées');break;
-    case 'menu':openModal(STEPS.map(function(x){return '<button class="btn '+(S.step===x[0]?'p':'g')+'" onclick="closeModal();go(\''+x[0]+'\')">'+x[1]+'. '+x[2]+'</button>'}).join('')+'<button class="btn g sm" onclick="closeModal()">Fermer</button>');break;
+    case 'menu':openModal('<h3 style="text-align:center">Aller à une étape</h3>'+STEPS.filter(function(x){return x[0]!=='plus'}).map(function(x){return '<button class="btn '+(S.step===x[0]?'p':'g')+'" onclick="closeModal();go(\''+x[0]+'\')">'+x[1]+'. '+x[2]+'</button>'}).join('')+'<button class="btn b" onclick="closeModal();go(\'plus\')">⋯ Plus (Réglages)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');break;
     case 'fs':S.fs=+el.getAttribute('data-i');save();render();break;
     case 'board':openBoard();break;
     case 'bm':BM=el.getAttribute('data-m');openBoard();break;
