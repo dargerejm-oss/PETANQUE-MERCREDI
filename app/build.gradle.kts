@@ -8,7 +8,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.example.petanqueauto"
+        applicationId = "com.example.petanqueauto2"
         minSdk = 26
         targetSdk = 34
         versionCode = 1

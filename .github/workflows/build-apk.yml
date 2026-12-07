@@ -27,12 +27,12 @@ jobs:
         run: gradle :app:assembleDebug --no-daemon
 
       - name: Prepare APK file
-        run: cp app/build/outputs/apk/debug/app-debug.apk PetanqueAuto.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk PetanqueAuto2.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: PetanqueAuto-debug-apk
-          path: PetanqueAuto.apk
+          path: PetanqueAuto2.apk
 
       - name: Publish release with APK
         uses: softprops/action-gh-release@v2
@@ -41,4 +41,4 @@ jobs:
           name: Pétanque Auto (dernière version de test)
           prerelease: true
           make_latest: false
-          files: PetanqueAuto.apk
+          files: PetanqueAuto2.apk

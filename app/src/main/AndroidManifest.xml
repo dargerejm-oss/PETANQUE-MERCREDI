@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <application
-        android:label="Pétanque Auto"
+        android:label="Pétanque Auto 2"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault.Light.DarkActionBar">
 
@@ -20,7 +20,7 @@
         <service
             android:name=".PetanqueListener"
             android:exported="true"
-            android:label="Pétanque Auto"
+            android:label="Pétanque Auto 2"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
