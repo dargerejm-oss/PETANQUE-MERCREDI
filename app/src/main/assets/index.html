@@ -1041,6 +1041,12 @@ function modeBtn(){return ''}
 function modeHdr(){var b=$('bMode');if(b)b.innerHTML='<b>'+((S.focus||S.tres)?'🧭':'📱')+'</b>'+((S.focus||S.tres)?'Complet':'Simple')}
 function focusStatus(){var st2=stats?0:0;try{if(S.step==='ins')return inscrits().length+' inscrits';if(S.step==='pay'){var ins=inscrits();return ins.filter(function(p){return p.p}).length+'/'+ins.length+' payés'}if(S.step==='par'){if(!S.teams)return 'équipes à faire';var s=stats();return s.done+'/'+s.total+' matchs'}if(S.step==='cla')return S.teams?'classement':'équipes à faire';return T()?T()+' équipes':'pas encore d’équipes'}catch(e){return ''}}
 function render(){
+  try{renderBrut()}catch(e){
+    var v=$('view');if(v)v.innerHTML='<div class="card"><h2>⚠️ Erreur d’affichage</h2><p>Vos données sont toujours là. Touchez « Revenir à l’accueil » ci-dessous, ou fermez et rouvrez l’appli.</p><p><small>'+esc(String(e&&e.message||e))+'</small></p><button class="btn b" data-a="go" data-s="home">Revenir à l’accueil</button></div>';
+    try{console.error(e)}catch(x){}
+  }
+}
+function renderBrut(){
   try{syncAvatars()}catch(e){}
   try{modeHdr()}catch(e){}
   document.documentElement.className=S.fs?'fs'+S.fs:'';
