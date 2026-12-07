@@ -35,7 +35,9 @@ jobs:
           path: PetanqueAuto2.apk
 
       - name: Fichier de version pour les mises à jour
-        run: echo "{\"versionCode\": $GITHUB_RUN_NUMBER, \"versionName\": \"1.0.$GITHUB_RUN_NUMBER\", \"apk\": \"https://github.com/${GITHUB_REPOSITORY}/releases/download/petanque-auto-apk/PetanqueAuto2.apk\"}" > version.json && cat version.json
+        run: |
+          printf '{"versionCode": %s, "versionName": "1.0.%s", "apk": "https://github.com/%s/releases/download/petanque-auto-apk/PetanqueAuto2.apk"}\n' "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" "$GITHUB_REPOSITORY" > version.json
+          cat version.json
 
       - name: Publish release with APK
         uses: softprops/action-gh-release@v2
