@@ -1101,7 +1101,7 @@ function renderBrut(){
   var v=S.step==='home'?viewHome():S.step==='ins'?viewIns():S.step==='pay'?viewPay():S.step==='eq'?viewEq():S.step==='par'?viewParty():S.step==='cla'?viewRank():S.step==='annex'?viewAnnex():viewPlus();
   if(LASTSTEP!==S.step){MORE=false;LASTSTEP=S.step}
   var mb=mainBarHtml();$('mainbar').innerHTML=mb;$('mainbar').hidden=!mb;
-  $('view').innerHTML=dateWarn()+bandHtml()+v+'<div class="cred">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
+  $('view').innerHTML=dateWarn()+bandHtml()+v+'<div class="cred">Développé par JM.DARGERE pour MICK et avec son aide · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   if(!$('board').hidden){$('board').className=S.sun?'sunb':'';$('board').innerHTML=boardHtml()}
   if(S.step==='cla')setTimeout(maybeAskMail,600);
   setTimeout(autoStep,700);
@@ -1145,7 +1145,7 @@ function buildPdf(){
       h+='<div class="mt">Terrain '+(m+1)+' : Éq. '+mt[0]+' <b>'+(a===''?'–':a)+'</b> — <b>'+(b===''?'–':b)+'</b> Éq. '+mt[1]+'</div>'});
     if(rd.bye.length)h+='<div class="mt">Au repos : Éq. '+rd.bye.join(', ')+'</div>';
   });
-  h+='<div class="sub" style="margin-top:12pt;text-align:center;font-size:.72rem;font-weight:500">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
+  h+='<div class="sub" style="margin-top:12pt;text-align:center;font-size:.72rem;font-weight:500">Développé par JM.DARGERE pour MICK et avec son aide · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   $('pa').innerHTML=h;
 }
 function makePdf(){
@@ -1211,7 +1211,7 @@ function exporterInscrits(){
   },900);
 }
 /* ---------- PDF / image à envoyer dans LINE ---------- */
-var PW=1240,PH=1754,CREDIT='Développé par JM Dargère · Instagram @jean_michel_dargere';
+var PW=1240,PH=1754,CREDIT='Développé par JM.DARGERE pour MICK et avec son aide · Instagram @jean_michel_dargere';
 function loadImg(src){return new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
 function wrapT(c,t,x,y,mw,lh){var w=t.split(' '),l='';w.forEach(function(q){var n=l?l+' '+q:q;if(c.measureText(n).width>mw&&l){c.fillText(l,x,y);y+=lh;l=q}else l=n});if(l){c.fillText(l,x,y);y+=lh}return y}
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
@@ -1946,7 +1946,7 @@ window.__jmBack=function(){
 };
 window.__jmUpdate=function(s){
   var j={};try{j=JSON.parse(s)}catch(e){}
-  var u=$('upd');u.innerHTML='<span>🟠 Nouvelle version '+esc(j.versionName||'')+' disponible<small style="display:block;font-weight:500;font-size:.72rem;opacity:.95">Développé par JM Dargère · Instagram @jean_michel_dargere</small></span><button data-a="updgo">Télécharger</button>';u.hidden=false;
+  var u=$('upd');u.innerHTML='<span>🟠 Nouvelle version '+esc(j.versionName||'')+' disponible<small style="display:block;font-weight:500;font-size:.72rem;opacity:.95">Développé par JM.DARGERE pour MICK et avec son aide · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></small></span><button data-a="updgo">Télécharger</button>';u.hidden=false;
   $('steps').style.top=(u.offsetHeight+46)+'px';
 };
 window.__jmLine=function(){if(S.step==='ins'&&!document.activeElement.matches('input,textarea,select'))render()};
