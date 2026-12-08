@@ -781,7 +781,7 @@ function viewIns(){
   h+=placeNewCard()+lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
-  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="printteams">📤 Envoyer le PDF : WhatsApp / LINE</button> <button class="btn b sm" data-a="shareins"'+(n?'':' disabled')+'>📤 PDF des inscrits : LINE, WhatsApp…</button> <button class="btn b sm" data-a="mailins"'+(n?'':' disabled')+'>✉️ PDF des inscrits par mail</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
+  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="sendhub">📤 Envoyer…</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
     '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span class="fsym">♀</span><span>Semaine</span><span>Payé</span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':f==='fem'?(p.in&&p.f):f==='nop'?(p.in&&!AVM[p.id]&&!AVS[p.id]):f==='pre'?(p.in&&p.r!=='T'&&p.r!=='P'):true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
@@ -814,7 +814,7 @@ function viewPay(){
     '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
-    '<button class="btn o sm" data-a="sharemoney">💰 Récapitulation d’argent (PDF)</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
+    ''+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
   return h;
 }
 function viewEq(){
@@ -943,8 +943,8 @@ function viewTeamsDone(){
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
   h+=controleEq();
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
-  h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button>';
-  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn p sm" data-a="histopen">📜 Historique des actions</button><button class="btn g sm" data-a="printteams">📤 Envoyer le PDF : WhatsApp / LINE</button><button class="btn p sm" data-a="recap">🖼️ Recap photos : équipes et parties (LINE, WhatsApp)</button><button class="btn p sm" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
+  h+='<button class="btn b" data-a="sendhub">📤 Envoyer…</button>';
+  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
   return h;
 }
 function matchCard(p,m,mt){
@@ -1006,7 +1006,7 @@ function viewRank(){
   var s=stats(),h=where('cla')+seasonCard();
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
-    photoCard()+'<button class="btn p" data-a="sharepdf">📄 PDF des résultats → LINE</button><button class="btn b" data-a="shareimg">🖼️ Image du podium → LINE</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores. Le bouton ouvre le partage : choisissez LINE.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button><button class="btn" data-a="sharec">📤 Envoyer le classement dans LINE</button>';
+    photoCard()+'<button class="btn b" data-a="sendhub">📤 Envoyer…</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores. Le bouton ouvre le partage : choisissez LINE.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button>';
   return h;
 }
 function viewPlus(){
@@ -1396,8 +1396,28 @@ async function sendListes(app){
   try{if(window.JMNative&&JMNative.shareFileTo){JMNative.shareFileTo(b64,name,'application/pdf',app==='wa'?'com.whatsapp':'jp.naver.line.android');return}}catch(e){}
   sendFile(b64,name,'application/pdf');
 }
+/* ---------- Menu « Envoyer » : tous les envois au même endroit ---------- */
+function sendAllModal(){openModal('<h3>📤 Tout envoyer dans LINE</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé en un seul message :</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:.5rem;border-radius:.5rem">'+esc(allText())+'</pre><button class="btn" data-a="sendallgo">📤 Envoyer dans LINE</button><button class="btn g sm" data-a="askno">Annuler</button>')}
+function sendHub(){
+  var it=[
+    ['listes','📄 Listes : joueurs, équipes, parties','PDF de 6 pages, WhatsApp ou LINE'],
+    ['sharepdf','🏆 Résultats et classement','PDF de 3 pages'],
+    ['shareimg','🥇 Podium','Image à envoyer'],
+    ['sharec','📋 Classement en texte','Message LINE'],
+    ['sharemoney','💰 Récapitulation d’argent','PDF'],
+    ['recap','🖼️ Photos des équipes et des parties','Images'],
+    ['progall','🗓️ Programme complet','Images, une par équipe'],
+    ['sendall','📤 Tout en un message','Équipes et programme, LINE'],
+    ['shareq','👥 Équipes en texte','Message LINE'],
+    ['histopen','📜 Historique des actions','Liste des modifications'],
+    ['mailsend','📧 Sauvegarde par mail','Résultats et données jointes']
+  ];
+  return '<h3>📤 Envoyer</h3><p class="note">Touchez ce que vous voulez envoyer ou afficher.</p>'+
+    it.map(function(x){return '<button class="btn b" data-a="hubdo" data-v="'+x[0]+'"><b>'+x[1]+'</b><br><small>'+x[2]+'</small></button>'}).join('')+
+    '<button class="btn g" onclick="closeModal()">Fermer</button>';
+}
 function printOpts(){
-  return '<h3>📤 Envoyer le PDF (joueurs, équipes, parties)</h3><p class="note">Un seul fichier PDF de 3 pages. 🎯 = tireur · <span class="fsym">♀</span> = femme</p>'+
+  return '<h3>📤 Envoyer le PDF (joueurs, équipes, parties)</h3><p class="note">Un seul fichier PDF de 6 pages : joueurs, équipes, parties, bilan, solutions et historique. 🎯 = tireur · <span class="fsym">♀</span> = femme</p>'+
     '<button class="btn b sm" data-a="printphoto" data-v="all">🖼️ Photos : '+(phOn('all')?'oui':'non')+'</button>'+
     '<button class="btn g" data-a="sendwa">📤 Envoyer sur WhatsApp</button>'+
     '<button class="btn b" data-a="sendline">📤 Envoyer sur LINE (au cas où)</button>'+
@@ -1405,32 +1425,6 @@ function printOpts(){
 }
 function printTeams(){openModal(printOpts())}
 /* Liste des inscrits en pages A4 (JPEG) avec les photos, pour le PDF à partager */
-async function listePages(){
-  var ins=inscrits(),W=1240,H=1754,M=60,CW=(W-2*M)/4,PH=CW-50,RH=PH+95,PER=4*4,pages=[];
-  for(var i=0;i<ins.length;i+=PER){
-    var cv=rcMk(W,H),c=cv.getContext('2d');
-    c.fillStyle='#1f5130';c.fillRect(0,0,W,110);c.fillStyle='#fff';c.font='bold 46px sans-serif';
-    c.fillText('Inscrits - Pétanque du mercredi',M,68);
-    c.font='26px sans-serif';c.fillText(ins.length+' joueur(s) inscrit(s)'+(S.weekDate?' · '+S.weekDate:'')+(pages.length?' · page '+(pages.length+1):''),M,100);
-    for(var k=0;k<PER&&i+k<ins.length;k++){
-      var p=ins[i+k],x=M+(k%4)*CW,y=140+Math.floor(k/4)*RH,cx=x+CW/2,u=AVM[p.id]||AVS[p.id],im=await loadImg(u);
-      if(im){var sq=Math.min(im.width,im.height),sx=(im.width-sq)/2,sy=(im.height-sq)/2;c.drawImage(im,sx,sy,sq,sq,cx-PH/2,y,PH,PH)}
-      else{c.fillStyle='#e8efe9';c.fillRect(cx-PH/2,y,PH,PH);c.fillStyle='#1f5130';c.font='bold 90px sans-serif';c.textAlign='center';c.fillText((p.n||'?').charAt(0).toUpperCase(),cx,y+PH/2+32);c.textAlign='left'}
-      c.strokeStyle='#1f5130';c.lineWidth=3;c.strokeRect(cx-PH/2,y,PH,PH);
-      c.fillStyle='#111111';c.textAlign='left';rcName(c,(p.n||'').trim()||'(sans nom)',cx,y+PH+46,CW-10,34);
-    }
-    pages.push(cv);
-  }
-  if(!pages.length)pages.push(rcMk(W,H));
-  return pages.map(function(cv){return jpegBytes(cv)});
-}
-async function partagerInscrits(mode){
-  if(!inscrits().length){toast('Aucun inscrit à partager');return}
-  toast('Création du PDF…');
-  var b64=bytesToB64(jpegsToPdf(await listePages())),name='Inscrits_petanque_'+S.weekDate+'.pdf';
-  if(mode==='mail'){try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Inscrits pétanque du '+weekShort(),'Liste des inscrits ('+inscrits().length+' joueurs).',JSON.stringify([{name:name,mime:'application/pdf',b64:b64}]));return}}catch(e){}}
-  sendFile(b64,name,'application/pdf');
-}
 /* ---------- PDF / image à envoyer dans LINE ---------- */
 var PW=1240,PH=1754,CREDIT='Développé par JM.DARGERE pour MICK et avec son aide · Instagram @jean_michel_dargere';
 function loadImg(src){return new Promise(function(ok){if(!src){ok(null);return}var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
@@ -2005,6 +1999,8 @@ document.addEventListener('click',function(e){
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'printteams':printTeams();break;
     case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();openModal(printOpts());break}
+    case 'sendhub':openModal(sendHub());break;
+    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,sharepdf:sharePdf,shareimg:shareImage,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())},mailsend:mailBackup};if(HUB[hv])HUB[hv]();break}
     case 'sendwa':closeModal();sendListes('wa');break;
     case 'sendline':closeModal();sendListes('line');break;
     case 'sharepdf':sharePdf();break;
@@ -2019,8 +2015,6 @@ document.addEventListener('click',function(e){
     case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
     case 'undo':undoScore();break;
     case 'filter':S.filter=el.getAttribute('data-f');save();render();break;
-    case 'shareins':partagerInscrits('share');break;
-    case 'mailins':partagerInscrits('mail');break;
     case 'undolist':if(UNDO.length){S.players=JSON.parse(UNDO.pop());LASTP=JSON.stringify(S.players);save();render();toast('Dernière modification annulée')}else toast('Rien à annuler');break;
     case 'restpick':$('restfile').click();break;
     case 'recap':openRecap();break;
@@ -2073,7 +2067,7 @@ document.addEventListener('click',function(e){
       if(ax.a&&!AVH[ep.id]){AVM[ep.id]=ax.a;try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}}
       save();$('anxlist').innerHTML=anxList();toast(ax.n+' ajouté aux inscrits');break}
     case 'noop':break;
-    case 'sendall':openModal('<h3>📤 Tout envoyer dans LINE</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé en un seul message :</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:.5rem;border-radius:.5rem">'+esc(allText())+'</pre><button class="btn" data-a="sendallgo">📤 Envoyer dans LINE</button><button class="btn g sm" data-a="askno">Annuler</button>');break;
+    case 'sendall':sendAllModal();break;
     case 'sendallgo':closeModal();shareText(allText());break;
     case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
     case 'sharec':shareText(rankText());break;
