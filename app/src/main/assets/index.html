@@ -262,7 +262,36 @@ function purgeHorsInscrits(){
   var msgs=[];ids.forEach(function(id){var p=byId(id);if(!p||!p.in){var m=retirerDeEquipe(id);if(m)msgs.push(m)}});
   if(msgs.length)setTimeout(function(){toast('Retiré des équipes (plus inscrit) : '+msgs.join(' · '),6000)},0);
 }
-function save(){purgeHorsInscrits();var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
+/* Journal des modifications : compare l'état à la sauvegarde précédente */
+function journalSnap(){
+  var pl={};(S.players||[]).forEach(function(p){pl[p.id]={n:p.n,in:!!p.in}});
+  var tm={};(S.teams||[]).forEach(function(t,i){t.forEach(function(id){tm[id]=i+1})});
+  return {players:pl,team:tm,teamsOn:!!(S.teams&&S.teams.length),teamsLen:(S.teams||[]).length};
+}
+function journalDiff(){
+  var cur=journalSnap(),prev=S.snap;S.snap=cur;
+  if(!prev)return;
+  var msgs=[];
+  if(!prev.teamsOn&&cur.teamsOn)msgs.push('Équipes tirées ('+cur.teamsLen+')');
+  if(prev.teamsOn&&!cur.teamsOn)msgs.push('Équipes effacées');
+  var ids={};Object.keys(prev.players).concat(Object.keys(cur.players)).forEach(function(k){ids[k]=1});
+  Object.keys(ids).forEach(function(k){
+    var pp=prev.players[k],cp=cur.players[k];
+    if(!pp&&cp){msgs.push('Nouveau joueur : '+cp.n);return}
+    if(pp&&!cp){msgs.push('Supprimé de la liste : '+pp.n);return}
+    if(pp.in!==cp.in)msgs.push((cp.in?'Inscrit : ':'Désinscrit : ')+cp.n);
+    var a=prev.team[k]||0,b=cur.team[k]||0;
+    if(a!==b){
+      if(a&&b)msgs.push(cp.n+' : équipe '+a+' → équipe '+b);
+      else if(b)msgs.push(cp.n+' ajouté à l’équipe '+b);
+      else msgs.push(cp.n+' retiré de l’équipe '+a);
+    }
+  });
+  if(!msgs.length)return;
+  var t=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  S.journal=(S.journal||[]).concat(msgs.map(function(m){return {t:t,m:m}})).slice(-300);
+}
+function save(){purgeHorsInscrits();journalDiff();var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
@@ -1342,6 +1371,12 @@ function bilanBlocks(){
   row('Équipes',NT);row('Parties',has?schedule(NT).length:0);row('Joueurs non payés',nonPaye);row('Joueurs sans photo',sansPh);row('Prénoms en double',hom);
   L.push({segs:[{t:'♀ où sont les femmes : ',b:1},{t:'équipes '+list(fE)}]});
   L.push({segs:[{t:'Tireurs : '+tir+' pour '+NT+' équipes'+(tir<NT?' ('+(NT-tir)+' de moins)':''),b:1}]});
+  var J=S.journal||[],since=J.slice(S.pdfIdx||0);
+  L.push({h:'Modifications depuis le dernier PDF ('+since.length+')'});
+  if(!since.length)L.push({segs:[{t:'Aucune modification'}]});
+  since.slice(-12).reverse().forEach(function(e){L.push({segs:[{t:e.t+' · '+e.m}]})});
+  L.push({h:'Journal (20 dernières)'});
+  J.slice(-20).reverse().forEach(function(e){L.push({segs:[{t:e.t+' · '+e.m}]})});
   var DB=doublettesList();
   L.push({h:'Doublettes ('+DB.length+')'});
   if(!DB.length)L.push({segs:[{t:'Aucune doublette'}]});
@@ -1397,6 +1432,7 @@ async function sendListes(app){
   if(!inscrits().length){toast('Aucun joueur à envoyer');return}
   toast('Création du PDF…');
   var b64=bytesToB64(await listesPdfBytes()),name='Petanque_listes_'+S.weekDate+'.pdf';
+  S.pdfIdx=(S.journal||[]).length;save();
   try{if(window.JMNative&&JMNative.shareFileTo){JMNative.shareFileTo(b64,name,'application/pdf',app==='wa'?'com.whatsapp':'jp.naver.line.android');return}}catch(e){}
   sendFile(b64,name,'application/pdf');
 }
