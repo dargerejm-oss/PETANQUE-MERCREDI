@@ -1169,20 +1169,31 @@ function buildPdf(){
   h+='<div class="sub" style="margin-top:12pt;text-align:center;font-size:.72rem;font-weight:500">Développé par JM.DARGERE pour MICK et avec son aide · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   $('pa').innerHTML=h;
 }
-/* Impression des équipes et des parties : noms des joueurs seulement, sans photos */
-function teamNames(tm){return (S.teams[tm-1]||[]).map(function(id){return esc((byId(id)||{n:'?'}).n)}).join(', ')}
+/* Impression des équipes et des parties : noms avec 🎯 tireur et ♀ femme ; photos au choix */
+function teamNames(tm,withPh){return (S.teams[tm-1]||[]).map(function(id){
+  var q=byId(id)||{n:'?'},u=withPh?(AVM[id]||AVS[id]):null;
+  return '<span style="white-space:nowrap">'+(q.r==='T'?'🎯 ':'')+esc(q.n)+(q.f?' <span class="fsym">♀</span>':'')+(u?' <img src="'+u+'" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:middle">':'')+'</span>';
+}).join(', ')}
 function buildTeamsPrint(){
-  var n=T(),h='<h1>🎯 PÉTANQUE MERCREDI</h1><div class="sub">'+esc(weekLabel())+' · '+n+' équipes</div><h2>Les équipes</h2>';
-  for(var t=1;t<=n;t++)h+='<h3>Équipe '+t+'</h3><div>'+teamNames(t)+'</div>';
+  var n=T(),ph=!!S.printPh,h='<h1>🎯 PÉTANQUE MERCREDI</h1><div class="sub">'+esc(weekLabel())+' · '+n+' équipes</div><h2>Les équipes</h2>';
+  for(var t=1;t<=n;t++)h+='<h3>Équipe '+t+'</h3><div>'+teamNames(t,ph)+'</div>';
   h+='<h2>Les parties</h2>';
   schedule(n).forEach(function(rd,p){
     h+='<h3>Partie '+(p+1)+'</h3>';
-    rd.matches.forEach(function(mt,m){h+='<div class="mt">Terrain '+(m+1)+' : '+teamNames(mt[0])+' — '+teamNames(mt[1])+'</div>'});
+    rd.matches.forEach(function(mt,m){h+='<div class="mt">Terrain '+(m+1)+' : '+teamNames(mt[0],ph)+' — '+teamNames(mt[1],ph)+'</div>'});
     if(rd.bye.length)h+='<div class="mt">Au repos : Équipe '+rd.bye.join(', ')+'</div>';
   });
   $('pa').innerHTML=h;
 }
-function printTeams(){
+function printOpts(){
+  return '<h3>🖨️ Imprimer les équipes et les parties</h3><p class="note">🎯 = tireur · <span class="fsym">♀</span> = femme</p>'+
+    '<button class="btn b sm" data-a="printphoto">🖼️ Photos : '+(S.printPh?'oui':'non')+'</button>'+
+    '<button class="btn g sm" data-a="printgo">🖨️ Imprimer</button>'+
+    '<button class="btn" onclick="closeModal()">Annuler</button>';
+}
+function printTeams(){openModal(printOpts())}
+function printGo(){
+  closeModal();
   buildTeamsPrint();
   var name='Equipes_petanque_'+S.weekDate;
   toast('Choisissez « Enregistrer au format PDF »');
@@ -1818,6 +1829,8 @@ document.addEventListener('click',function(e){
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'pdf':makePdf();break;
     case 'printteams':printTeams();break;
+    case 'printphoto':S.printPh=!S.printPh;save();openModal(printOpts());break;
+    case 'printgo':printGo();break;
     case 'sharepdf':sharePdf();break;
     case 'shareimg':shareImage();break;
     case 'sharemoney':moneyPdf();break;
