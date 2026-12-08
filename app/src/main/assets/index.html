@@ -330,7 +330,8 @@ function journalDiff(){
   S.journal=(S.journal||[]).concat(ent).slice(-300);
 }
 var ACT=0;
-function save(){purgeHorsInscrits();journalDiff();var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
+var SNAPS=[],LASTSNAP=null,RESTORING=false;
+function save(){purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
@@ -711,6 +712,7 @@ function where(step){
     pay:{n:2,t:'Encaisser les '+PRICE+' THB',d:[],r:[],x:'Touchez le bouton orange à côté du nom de chaque joueur qui a payé : il devient vert.'},
     eq:{n:3,t:'Faire les équipes',d:[],r:[],x:'Choisissez une façon de tirer les équipes. Chaque équipe a un tireur et deux autres joueurs.'},
     par:{n:4,t:'Jouer les 3 parties',d:[],r:[],x:'Pour chaque match, touchez + (ou 13) à côté de l’équipe qui marque. Le score se sauvegarde tout seul.'},
+    plus:{n:0,t:'Réglages, sauvegarde et saison',d:[],r:[],x:'Ouvrez une section pour la régler. Faites une sauvegarde avant « Nouveau mercredi » ou « Tout effacer ».'},
     cla:{n:5,t:'Les résultats',d:[],r:[],x:'Le classement se calcule tout seul : victoires, puis goal average (points marqués moins points encaissés).'}}[step];
   if(!W)return '';
   W.d.push(n+' joueur'+(n>1?'s':'')+' inscrit'+(n>1?'s':''));
@@ -719,7 +721,8 @@ function where(step){
   if(step==='eq'){if(S.teams){W.d.push(T()+' équipes faites');W.r.push('Touchez « Lancer la partie 1 »')}else{W.r.push('Choisir comment tirer les équipes')}}
   if(step==='par'){if(!S.teams){W.r.push('Faire d’abord les équipes (étape 3)')}else{W.d.push(st.parties+' partie'+(st.parties>1?'s':'')+' terminée'+(st.parties>1?'s':'')+' sur 3');W.r.push(st.done+' match'+(st.done>1?'s':'')+' saisi'+(st.done>1?'s':'')+' sur '+st.total)}}
   if(step==='cla'){if(!S.teams)W.r.push('Faire d’abord les équipes');else if(st.done<st.total)W.r.push('Il reste '+(st.total-st.done)+' match(s) à saisir');else W.d.push('Tous les matchs sont saisis')}
-  return '<div class="where"><div class="t">Étape '+W.n+' sur 5 – '+W.t+'</div><div class="l" style="margin-bottom:.4rem">'+W.x+'</div>'+
+  return '<div class="where"><div class="t">'+(W.n?'Étape '+W.n+' sur 5 – ':'')+W.t+'</div><div class="l" style="margin-bottom:.4rem">'+W.x+'</div>'+
+    (SNAPS.length?'<button class="btn g sm" data-a="undoany" style="margin-bottom:.4rem">↶ Annuler la dernière action</button>':'')+
     W.d.map(function(x){return '<div class="l done">✔ '+esc(x)+'</div>'}).join('')+
     W.r.map(function(x){return '<div class="l todo">➜ '+esc(x)+'</div>'}).join('')+'</div>';
 }
@@ -781,7 +784,7 @@ function viewIns(){
   h+=placeNewCard()+lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
-  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="sendhub">📤 Envoyer…</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
+  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn b sm" data-a="sendhub">📤 Envoyer…</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
     '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span class="fsym">♀</span><span>Semaine</span><span>Payé</span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':f==='fem'?(p.in&&p.f):f==='nop'?(p.in&&!AVM[p.id]&&!AVS[p.id]):f==='pre'?(p.in&&p.r!=='T'&&p.r!=='P'):true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
@@ -968,7 +971,7 @@ function viewParty(){
   var h=where('par')+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard();
   sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
-  h+='<div class="row2"><button class="btn o sm" data-a="undo">↩️ Annuler le dernier score</button><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button><button class="btn p sm" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button></div>';
+  h+='<div class="row2"><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button><button class="btn p sm" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button></div>';
   h+=moreBox('<div class="row2"><button class="btn p sm" data-a="sayparty" data-p="'+p+'">🔊 Annoncer les terrains</button><button class="btn b sm" data-a="partylist" data-p="'+p+'">📋 Liste des noms (sans annonce)</button><button class="btn b sm" data-a="sendline" data-p="'+p+'">🎙️ Envoyer l’annonce vocale sur LINE</button><button class="btn g sm" data-a="saystop">⏹ Stop</button></div><div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div>');
   return h;
 }
@@ -1009,31 +1012,44 @@ function viewRank(){
     photoCard()+'<button class="btn b" data-a="sendhub">📤 Envoyer…</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores. Le bouton ouvre le partage : choisissez LINE.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button>';
   return h;
 }
+/* Sections repliables de l'écran Plus : on garde en mémoire celles que l'utilisateur a ouvertes */
+window.PLUSOPEN=window.PLUSOPEN||{reglages:true};
+function plusSec(id,title,body){
+  var o=window.PLUSOPEN[id]!==undefined?window.PLUSOPEN[id]:false;
+  return '<details class="card" data-sec="'+id+'"'+(o?' open':'')+' ontoggle="window.PLUSOPEN[\''+id+'\']=this.open"><summary style="font-size:1.1rem;font-weight:800;cursor:pointer;padding:.3rem 0">'+title+'</summary>'+body+'</details>';
+}
 function viewPlus(){
-  var h='<div class="card"><h2>Réglages</h2><div class="row2"><button class="btn b sm" data-a="sun">'+(S.sun?'☀️ Plein soleil : OUI':'☀️ Plein soleil : non')+'</button><button class="btn b sm" data-a="focus">'+(S.focus?'📱 Mode simple : OUI':'📱 Mode simple : non')+'</button><button class="btn g sm" data-a="board">📺 Affichage grand écran</button></div>'+
-    '<p class="note">Taille du texte :</p><div class="row2" style="grid-template-columns:repeat(3,1fr)">'+['Normal','Grand','Très grand'].map(function(x,i){return '<button class="chip'+(S.fs===i?' on':'')+'" data-a="fs" data-i="'+i+'">'+x+'</button>'}).join('')+'</div></div>';
-  h+='<div class="card"><h2>📇 Annexe : membres du groupe</h2><p class="note" style="margin-top:0">'+(ANX.length?ANX.length+' membres avec leur photo.':'Liste à part des membres du groupe LINE, avec leurs photos.')+'</p><button class="btn b sm" data-a="go" data-s="annex">Ouvrir l’annexe</button><input type="file" accept=".json,application/json" id="anxfile" style="display:none"><button class="btn g sm" data-a="anxpick">Importer les membres (fichier)</button></div><div class="card"><h2>♻️ Restaurer une sauvegarde</h2><p class="note" style="margin-top:0">Choisissez le fichier « Sauvegarde_petanque » reçu par mail. Il remplace les données actuelles de l’appli (joueurs, photos, annexe).</p><input type="file" accept=".json,application/json" id="restfile" style="display:none"><button class="btn g sm" data-a="restpick">Choisir le fichier de sauvegarde</button></div>';
-  h+=alarmCard()+'<div class="card"><h2>📅 Nouveau mercredi</h2><p>Garde tous les noms. Remet à zéro les inscriptions, paiements, équipes et scores. Le résultat de ce mercredi est gardé dans l’historique.</p><button class="btn o" data-a="newweek">Préparer le prochain mercredi</button></div>';
-  var ss=seasonStats(),bp=bestPlayers();
-  h+='<div class="card"><h2>📊 Statistiques de la saison</h2>';
-  if(!ss.wed)h+='<p class="note">Elles apparaissent après le premier mercredi terminé.</p>';
+  var fsBtns='<p class="note">Taille du texte :</p><div class="row2" style="grid-template-columns:repeat(3,1fr)">'+['Normal','Grand','Très grand'].map(function(x,i){return '<button class="chip'+(S.fs===i?' on':'')+'" data-a="fs" data-i="'+i+'">'+x+'</button>'}).join('')+'</div>';
+  var reglages=plusSec('reglages','⚙️ Réglages et appli',
+    '<div class="row2"><button class="btn b sm" data-a="sun">'+(S.sun?'☀️ Plein soleil : OUI':'☀️ Plein soleil : non')+'</button><button class="btn b sm" data-a="focus">'+(S.focus?'📱 Mode simple : OUI':'📱 Mode simple : non')+'</button><button class="btn g sm" data-a="board">📺 Affichage grand écran</button></div>'+
+    fsBtns+
+    '<p>Version <b id="ver">'+(window.JMNative&&JMNative.version?esc(JMNative.version()):'web')+'</b></p><button class="btn b sm" data-a="chkupd">Chercher une mise à jour</button> <button class="btn g sm" data-a="guide">Revoir le guide de démarrage</button>');
+  var sauv=plusSec('sauv','💾 Sauvegarde et restauration',
+    '<p class="note" style="margin-top:0">Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="backupfile">💾 Sauvegarde complète (fichier, avec photos)</button> <button class="btn g sm" data-a="backup">Envoyer la sauvegarde (texte, sans photos)</button>'+
+    '<h2 style="margin-top:1rem">♻️ Restaurer</h2><p class="note" style="margin-top:0">Choisissez le fichier « Sauvegarde_petanque » reçu par mail. Il remplace les données actuelles de l’appli (joueurs, photos, annexe).</p><input type="file" accept=".json,application/json" id="restfile" style="display:none"><button class="btn g sm" data-a="restpick">Choisir le fichier de sauvegarde</button>'+
+    '<details style="margin-top:.6rem"><summary>Ou coller le texte de la sauvegarde</summary><textarea id="rest" placeholder="Collez ici le texte de la sauvegarde" style="margin-top:.4rem"></textarea><button class="btn g sm" data-a="restore">Restaurer</button></details>');
+  var annexe=plusSec('annexe','📇 Annexe des membres',
+    '<p class="note" style="margin-top:0">'+(ANX.length?ANX.length+' membres avec leur photo.':'Liste à part des membres du groupe LINE, avec leurs photos.')+'</p><button class="btn b sm" data-a="go" data-s="annex">Ouvrir l’annexe</button> <button class="btn g sm" data-a="anxpick">Importer les membres (fichier)</button><input type="file" accept=".json,application/json" id="anxfile" style="display:none">');
+  var mercredi=plusSec('mercredi','📅 Mercredi suivant et rappels',
+    '<p>Garde tous les noms. Remet à zéro les inscriptions, paiements, équipes et scores. Le résultat de ce mercredi est gardé dans la saison.</p><button class="btn o" data-a="newweek">Préparer le prochain mercredi</button>'+
+    '<div style="margin-top:.6rem">'+alarmCard()+'</div><button class="btn r sm" data-a="reset">Tout effacer</button>');
+  var ss=seasonStats(),bp=bestPlayers(),saison='';
+  if(!ss.wed)saison+='<p class="note" style="margin-top:0">Elles apparaissent après le premier mercredi terminé.</p>';
   else{
-    h+='<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b>'+ss.wed+'</b><span>mercredis</span></div><div class="stat"><b>'+ss.avg+'</b><span>joueurs en moyenne</span></div><div class="stat"><b>'+ss.money+'</b><span>THB encaissés</span></div></div>'+
+    saison+='<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b>'+ss.wed+'</b><span>mercredis</span></div><div class="stat"><b>'+ss.avg+'</b><span>joueurs en moyenne</span></div><div class="stat"><b>'+ss.money+'</b><span>THB encaissés</span></div></div>'+
       '<b>Les plus présents</b>'+ss.pres.map(function(x,i){return '<div class="hist">'+(i+1)+'. '+esc(x.n)+' : '+x.pres+' mercredi'+(x.pres>1?'s':'')+'</div>'}).join('')+
       '<b style="display:block;margin-top:.6rem">Le plus de victoires</b>'+ss.vic.map(function(x,i){return '<div class="hist">'+(i+1)+'. '+esc(x.n)+' : '+x.v+' victoires</div>'}).join('')+
       (ss.tit.length?'<b style="display:block;margin-top:.6rem">🥇 Équipes gagnantes</b>'+ss.tit.map(function(x){return '<div class="hist">'+esc(x.n)+' : '+x.tit+' fois</div>'}).join(''):'');
   }
-  h+='</div>';
-  h+='<div class="card"><h2>🏅 Historique</h2>';
-  if(!S.hist.length)h+='<p class="note">Rien pour l’instant : l’historique se remplit quand vous terminez un mercredi.</p>';
+  saison+='<h2 style="margin-top:1rem">🏅 Mercredis passés</h2>';
+  if(!S.hist.length)saison+='<p class="note">Rien pour l’instant : cette liste se remplit quand vous terminez un mercredi.</p>';
   else{
-    h+=S.hist.slice(0,8).map(function(x){var w=x.teams.filter(function(t){return t.rank===1})[0];var d=new Date(x.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+    saison+=S.hist.slice(0,8).map(function(x){var w=x.teams.filter(function(t){return t.rank===1})[0];var d=new Date(x.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
       return '<div class="hist"><b>'+d+'</b> · '+x.joueurs+' joueurs<br>🥇 Équipe '+w.n+' : '+esc(w.names.join(', '))+' ('+w.v+' V, '+(w.ga>0?'+':'')+w.ga+')</div>'}).join('');
-    h+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b>'+esc(x.n)+'</b> : '+x.v+' victoires en '+x.w+' mercredi'+(x.w>1?'s':'')+', goal average '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
+    saison+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b>'+esc(x.n)+'</b> : '+x.v+' victoires en '+x.w+' mercredi'+(x.w>1?'s':'')+', goal average '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
   }
-  h+='</div><div class="card"><h2>💾 Sauvegarde</h2><p>Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="backupfile">💾 Sauvegarde complète (fichier, avec photos)</button><button class="btn g sm" data-a="backup">Envoyer la sauvegarde (texte, sans photos)</button><textarea id="rest" placeholder="Pour restaurer : collez ici le texte de la sauvegarde" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="restore">Restaurer</button></div>';
-  h+='<div class="card"><h2>ℹ️ L’appli</h2><p>Version <b id="ver">'+(window.JMNative&&JMNative.version?esc(JMNative.version()):'web')+'</b></p><button class="btn b sm" data-a="chkupd">Chercher une mise à jour</button><button class="btn g sm" data-a="guide">Revoir le guide de démarrage</button><button class="btn r sm" data-a="reset">Tout effacer</button></div>';
-  return h;
+  var stat=plusSec('saison','📊 Saison',saison);
+  return where('plus')+reglages+sauv+annexe+mercredi+stat;
 }
 /* ---------- Affichage grand écran ---------- */
 var BM='cla';
@@ -1053,6 +1069,7 @@ var ZSTACK=null;
 function closeModal(){ZSTACK=null;$('modal').hidden=true}
 // Agrandissement d'une photo : on revient à la fenêtre précédente (ex. récap des équipes)
 function zoomBack(){if(ZSTACK!==null){var h=ZSTACK;ZSTACK=null;$('mbox').innerHTML=h;$('modal').hidden=false}else closeModal()}
+function askSave(msg,cb){ASK=cb;openModal('<p style="font-size:1.1rem">'+msg+'</p><button class="btn b" data-a="backupfile">💾 Sauvegarder d’abord (fichier)</button><button class="btn r" data-a="askyes">Oui, continuer sans sauvegarder</button><button class="btn g" data-a="askno">Annuler</button>')}
 function ask(msg,cb){ASK=cb;openModal('<p style="font-size:1.1rem">'+msg+'</p><button class="btn r" data-a="askyes">Oui</button><button class="btn g" data-a="askno">Annuler</button>')}
 var ASK=null;
 var GUIDE=[
@@ -1369,13 +1386,14 @@ function histBlocks(){
   return {L:L,R:R};
 }
 function histPage(){var D=histBlocks();return drawTwoCols('Historique des actions',D.L,D.R)}
+function histStep(g){var t=g.items.map(function(e){return e.sent||''}).join(' ');return /Score/.test(t)?'par':/équipe|Tirage/.test(t)?'eq':'ins'}
 function histHtml(){
   var n=S.histN===undefined?5:S.histN,G=histGroups(),h='<h3>📜 Historique des actions</h3><p class="note">Choisissez combien d’actions afficher et dans le PDF.</p><div class="chips">';
   [[5,'5'],[10,'10'],[20,'20'],[0,'Toutes']].forEach(function(o){h+='<button class="chip'+(n===o[0]?' on':'')+'" data-a="histn" data-v="'+o[0]+'">'+o[1]+'</button>'});
   h+='</div>';
   if(!G.length)h+='<p>Aucune action enregistrée.</p>';
   G.forEach(function(g){
-    h+='<div class="card" style="margin:.4rem 0"><b>'+esc(g.t)+' · '+g.items.length+' modification(s)</b>';
+    h+='<div class="card" style="margin:.4rem 0"><b>'+esc(g.t)+' · '+g.items.length+' modification(s)</b> <button class="btn g sm" data-a="histgo" data-s="'+histStep(g)+'">Voir</button>';
     g.items.forEach(function(e){h+='<p style="margin:.2rem 0;font-size:.95rem">• '+esc(e.sent||(e.n+' : '+e.av+' → '+e.ap))+'</p>';if(e.res&&e.res!=='—')h+='<p class="note" style="margin:0 0 .2rem">Équipes : '+esc(e.res)+'</p>'});
     var bil=g.items[g.items.length-1].bil;if(bil)h+='<p class="note" style="margin:0">Bilan : '+esc(bil)+'</p>';
     h+='</div>';
@@ -1978,6 +1996,7 @@ document.addEventListener('click',function(e){
     case 'absentlist':absentList();break;
     case 'placenew':placeNewPlayers();break;
     case 'histopen':openModal(histHtml());break;
+    case 'histgo':closeModal();S.step=el.getAttribute('data-s');save();render();window.scrollTo(0,0);break;
     case 'histn':S.histN=+el.getAttribute('data-v');save();openModal(histHtml());break;
     case 'absent1':removeAbsent(id);break;
     case 'latelist':lateList();break;
@@ -2013,7 +2032,7 @@ document.addEventListener('click',function(e){
     case 'moneymail':if(MONEY_PDF){closeModal();var mf=[{name:MONEY_PDF.name,mime:'application/pdf',b64:MONEY_PDF.b64}],mb='Récapitulation d’argent du tournoi de pétanque du '+weekShort()+'.';try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Récap argent pétanque – '+weekShort(),mb,JSON.stringify(mf));break}}catch(e){}sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf')}break;
     case 'party':S.party=+el.getAttribute('data-p');S.step='par';save();render();window.scrollTo(0,0);break;
     case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
-    case 'undo':undoScore();break;
+    case 'undo':case 'undoany':{if(!SNAPS.length){toast('Rien à annuler');break}var sn=JSON.parse(SNAPS.pop());S.players=sn[0];S.teams=sn[1];S.tnotes=sn[2];S.scores=sn[3];RESTORING=true;save();RESTORING=false;render();toast('Dernière action annulée');break}
     case 'filter':S.filter=el.getAttribute('data-f');save();render();break;
     case 'undolist':if(UNDO.length){S.players=JSON.parse(UNDO.pop());LASTP=JSON.stringify(S.players);save();render();toast('Dernière modification annulée')}else toast('Rien à annuler');break;
     case 'restpick':$('restfile').click();break;
@@ -2078,11 +2097,11 @@ document.addEventListener('click',function(e){
     case 'board':openBoard();break;
     case 'bm':BM=el.getAttribute('data-m');openBoard();break;
     case 'closeboard':$('board').hidden=true;break;
-    case 'newweek':ask('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){
+    case 'newweek':askSave('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.',function(){
       archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
       var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d)<nextWed()?nextWed():iso(d);
       S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
-    case 'reset':ask('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.<br><small>Conseil : faites d’abord la sauvegarde par mail (rubrique Plus).</small>',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{kvSet(AVK,'{}');kvSet(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
+    case 'reset':askSave('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{kvSet(AVK,'{}');kvSet(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
     case 'backupfile':{closeModal();S.lastBackup=Date.now();save();var fb=JSON.stringify(fullBackup());sendFile(btoa(unescape(encodeURIComponent(fb))),'Sauvegarde_petanque_'+S.weekDate+'.json','application/json');break}
     case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
     case 'restore':{var t=($('rest').value||'').trim().replace(/^SAUVEGARDE-PETANQUE\s*/,'');try{var o=JSON.parse(t);if(!o||!o.players)throw 0;ask('Remplacer toutes les données par la sauvegarde ?',function(){S=fresh();for(var k in o)S[k]=o[k];save();render();toast('Sauvegarde restaurée ✔')})}catch(er){toast('Texte de sauvegarde non reconnu')}break}
