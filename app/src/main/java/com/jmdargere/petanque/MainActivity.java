@@ -512,7 +512,7 @@ public class MainActivity extends Activity {
 
         /* ---- annonce vocale d'une partie : fichier WAV (voix du téléphone) envoyé à LINE ---- */
         @JavascriptInterface
-        public void shareSpeech(final String text, final String name) {
+        public void shareSpeech(final String text, final String name, final String caption) {
             runOnUiThread(() -> {
                 final java.io.File dir = new java.io.File(getCacheDir(), "photos");
                 dir.mkdirs();
@@ -535,6 +535,8 @@ public class MainActivity extends Activity {
                                     Intent i = new Intent(Intent.ACTION_SEND);
                                     i.setType("audio/wav");
                                     i.putExtra(Intent.EXTRA_STREAM, u);
+                                    i.putExtra(Intent.EXTRA_TEXT, caption);
+                                    i.putExtra(Intent.EXTRA_SUBJECT, caption);
                                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                     try {
                                         i.setPackage("jp.naver.line.android");
