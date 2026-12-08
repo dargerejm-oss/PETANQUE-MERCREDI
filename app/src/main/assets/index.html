@@ -1009,7 +1009,7 @@ function viewRank(){
   var s=stats(),h=where('cla')+seasonCard();
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
-    photoCard()+'<button class="btn b" data-a="sendhub">📤 Envoyer…</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Le PDF (3 pages) contient les 3 équipes gagnantes avec leur photo, leurs scores et leur goal average, le classement complet et tous les scores. Le bouton ouvre le partage : choisissez LINE.</p><button class="btn g sm" data-a="pdf">🖨️ Imprimer ou enregistrer le PDF</button>';
+    photoCard()+'<button class="btn b" data-a="sendhub">📤 Envoyer…</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Pour envoyer le PDF des résultats (3 pages : les 3 équipes gagnantes, le classement complet et tous les scores), touchez « 📤 Envoyer… ».</p>';
   return h;
 }
 /* Sections repliables de l'écran Plus : on garde en mémoire celles que l'utilisateur a ouvertes */
@@ -1981,10 +1981,6 @@ document.addEventListener('click',function(e){
     case 'goins':closeModal();AUTOGO=false;NAVMAN=Date.now();go('ins');break;
     case 'partyrecap':{var pn=+el.getAttribute('data-p');if(!S.teams){toast('Faites d’abord les équipes');break}RC.pnum=pn;openModal('<h3>📸 Récap de la partie '+(pn+1)+'</h3><p class="note">Qui joue contre qui, avec les noms et les photos.</p><div>'+rcPartyHtml(pn)+'</div><button class="btn b" data-a="prsend">📤 Envoyer (LINE, WhatsApp…)</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');break}
     case 'prsend':{var pn2=RC.pnum;rcLoadPhotos().then(function(IM){rcSendAll([rcPartyCanvas(pn2,IM)],'Recap_partie_'+(pn2+1)+'_'+S.weekDate,false)});break}
-    case 'ttir':{var tt=byId(id);tt.r=tt.r==='T'?'':'T';save();render();break}
-    case 'tfem':{var tf=byId(id);tf.f=!tf.f;save();render();break}
-    case 'trole':{var tr=byId(id);tr.r=tr.r===''?'T':tr.r==='T'?'P':'';save();render();break}
-    case 'tpres':{var tp=byId(id);if(tp.in&&tp.p){tp.in=false;tp.p=false}else{tp.in=true;tp.p=true}save();render();break}
     case 'tiragego':gateDraw(function(){closeModal();doAutoDraw();window.scrollTo(0,0);toast('Tirage fait ✔')});break;
     case 'fixdate':S.weekDate=nextWed();save();render();toast('Date mise au '+isoShort(S.weekDate));break;
     case 'sayteams':sayTeams();break;
@@ -2027,14 +2023,12 @@ document.addEventListener('click',function(e){
     case 'sharemoney':moneyPdf();break;
     case 'progall':progShare();break;
     case 'progimg':case 'progsend':rcSendAll(PROGS,'Programme_petanque_'+S.weekDate,false);break;
-    case 'progtxt':closeModal();shareText(progText());break;
     case 'moneysend':if(MONEY_PDF)sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf');break;
     case 'moneymail':if(MONEY_PDF){closeModal();var mf=[{name:MONEY_PDF.name,mime:'application/pdf',b64:MONEY_PDF.b64}],mb='Récapitulation d’argent du tournoi de pétanque du '+weekShort()+'.';try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Récap argent pétanque – '+weekShort(),mb,JSON.stringify(mf));break}}catch(e){}sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf')}break;
     case 'party':S.party=+el.getAttribute('data-p');S.step='par';save();render();window.scrollTo(0,0);break;
     case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
     case 'undo':case 'undoany':{if(!SNAPS.length){toast('Rien à annuler');break}var sn=JSON.parse(SNAPS.pop());S.players=sn[0];S.teams=sn[1];S.tnotes=sn[2];S.scores=sn[3];RESTORING=true;save();RESTORING=false;render();toast('Dernière action annulée');break}
     case 'filter':S.filter=el.getAttribute('data-f');save();render();break;
-    case 'undolist':if(UNDO.length){S.players=JSON.parse(UNDO.pop());LASTP=JSON.stringify(S.players);save();render();toast('Dernière modification annulée')}else toast('Rien à annuler');break;
     case 'restpick':$('restfile').click();break;
     case 'recap':openRecap();break;
     case 'rcsend':rcSend();break;
