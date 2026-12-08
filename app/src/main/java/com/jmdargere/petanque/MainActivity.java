@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
     private android.speech.tts.TextToSpeech tts;
     private boolean ttsReady;
     private String ttsPending;
+    private Uri pendingVoiceUri;
     static final int REQ_FILE = 7;
     static final int REQ_SCAN = 9;
     static final int REQ_VOICE = 8;
@@ -192,6 +193,46 @@ public class MainActivity extends Activity {
         super.onResume();
         if (web != null) {
             web.evaluateJavascript("window.__jmLine&&window.__jmLine()", null);
+        }
+        if (pendingVoiceUri != null) {
+            Uri u = pendingVoiceUri;
+            pendingVoiceUri = null;
+            startVoiceShare(u);
+        }
+    }
+
+    /* Envoi du fichier vocal (après la légende) : LINE directement, sinon le menu de partage */
+    private void startVoiceShare(Uri u) {
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("audio/wav");
+            i.putExtra(Intent.EXTRA_STREAM, u);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            try {
+                i.setPackage("jp.naver.line.android");
+                startActivity(i);
+            } catch (Exception noLine) {
+                i.setPackage(null);
+                startActivity(Intent.createChooser(i, "Envoyer vers..."));
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    /* Envoi d'une légende en texte vers LINE (LINE directement, sinon menu de partage) */
+    private void startTextShare(String text) {
+        try {
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType("text/plain");
+            i.putExtra(Intent.EXTRA_TEXT, text);
+            try {
+                i.setPackage("jp.naver.line.android");
+                startActivity(i);
+            } catch (Exception noLine) {
+                i.setPackage(null);
+                startActivity(Intent.createChooser(i, "Envoyer vers..."));
+            }
+        } catch (Exception ignored) {
         }
     }
 
@@ -532,18 +573,8 @@ public class MainActivity extends Activity {
                                 try {
                                     Uri u = androidx.core.content.FileProvider.getUriForFile(
                                             MainActivity.this, getPackageName() + ".fp", f);
-                                    Intent i = new Intent(Intent.ACTION_SEND);
-                                    i.setType("audio/wav");
-                                    i.putExtra(Intent.EXTRA_STREAM, u);
-                                                                        i.putExtra(Intent.EXTRA_SUBJECT, caption);
-                                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                                    try {
-                                        i.setPackage("jp.naver.line.android");
-                                        startActivity(i);
-                                    } catch (Exception noLine) {
-                                        i.setPackage(null);
-                                        startActivity(Intent.createChooser(i, "Envoyer vers..."));
-                                    }
+                                    pendingVoiceUri = u;
+                                    startTextShare(caption);
                                 } catch (Exception ignored) {
                                 }
                             });
@@ -554,26 +585,6 @@ public class MainActivity extends Activity {
                     });
                     tts[0].synthesizeToFile(text, null, f, "annonce");
                 });
-            });
-        }
-
-        /* ---- légende d'une partie envoyée en texte (LINE) ---- */
-        @JavascriptInterface
-        public void shareText(final String text) {
-            runOnUiThread(() -> {
-                try {
-                    Intent i = new Intent(Intent.ACTION_SEND);
-                    i.setType("text/plain");
-                    i.putExtra(Intent.EXTRA_TEXT, text);
-                    try {
-                        i.setPackage("jp.naver.line.android");
-                        startActivity(i);
-                    } catch (Exception noLine) {
-                        i.setPackage(null);
-                        startActivity(Intent.createChooser(i, "Envoyer vers..."));
-                    }
-                } catch (Exception ignored) {
-                }
             });
         }
 

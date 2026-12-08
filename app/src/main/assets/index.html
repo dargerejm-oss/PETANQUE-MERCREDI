@@ -845,7 +845,7 @@ function viewParty(){
   sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
   h+='<div class="row2"><button class="btn o sm" data-a="undo">↩️ Annuler le dernier score</button><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button><button class="btn p sm" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button></div>';
-  h+=moreBox('<div class="row2"><button class="btn p sm" data-a="sayparty" data-p="'+p+'">🔊 Annoncer les terrains</button><button class="btn b sm" data-a="partylist" data-p="'+p+'">📋 Liste des noms (sans annonce)</button><button class="btn b sm" data-a="sendcap" data-p="'+p+'">📝 1. Envoyer la légende sur LINE</button><button class="btn b sm" data-a="sendline" data-p="'+p+'">🎙️ 2. Envoyer le fichier vocal sur LINE</button><button class="btn g sm" data-a="saystop">⏹ Stop</button></div><div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div>');
+  h+=moreBox('<div class="row2"><button class="btn p sm" data-a="sayparty" data-p="'+p+'">🔊 Annoncer les terrains</button><button class="btn b sm" data-a="partylist" data-p="'+p+'">📋 Liste des noms (sans annonce)</button><button class="btn b sm" data-a="sendline" data-p="'+p+'">🎙️ Envoyer l’annonce vocale sur LINE</button><button class="btn g sm" data-a="saystop">⏹ Stop</button></div><div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div>');
   return h;
 }
 function rankTable(){
@@ -1652,13 +1652,6 @@ function sayParty(p){speakText(speechPartyText(p))}
 /* Liste écrite des équipes et des joueurs d'une partie (sans annonce vocale) */
 /* Envoi à LINE du fichier audio de l'annonce vocale d'une partie, avec légende */
 function frDate(){try{return new Date(S.weekDate+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}catch(err){return 'mercredi'}}
-/* Étape 1 : la légende en texte, envoyée à LINE avant le fichier */
-function sendPartyCaption(p){
-  var date=frDate();
-  var cap='🎯 Pétanque '+date+' · Partie '+(p+1)+'\nAnnonce vocale des terrains (fichier audio à suivre)';
-  try{if(window.JMNative&&JMNative.shareText){JMNative.shareText(cap);return}}catch(err){}
-  toast('Envoi sur LINE disponible dans l’appli Android');
-}
 function sendPartyLine(p){
   var date=frDate(),cleaned=speechPartyText(p).replace(/\s*♀/g,'').replace(/🎯\s*/g,'');
   var txt='Pétanque '+date+'. '+cleaned;
@@ -1759,7 +1752,6 @@ document.addEventListener('click',function(e){
     case 'sayparty':sayParty(+el.getAttribute('data-p'));break;
     case 'partylist':openModal(partyListHtml(+el.getAttribute('data-p')));break;
     case 'sendline':sendPartyLine(+el.getAttribute('data-p'));break;
-    case 'sendcap':sendPartyCaption(+el.getAttribute('data-p'));break;
     case 'plphoto':{var lp=+el.getAttribute('data-p');S.plPhoto=!S.plPhoto;save();openModal(partyListHtml(lp));break}
     case 'saystop':stopSpeak();break;
     case 'absentlist':absentList();break;
