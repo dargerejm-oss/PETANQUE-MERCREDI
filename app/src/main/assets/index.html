@@ -417,38 +417,6 @@ function doAutoDraw(){
   setTeams(best.t);S.lastRepeat=best.r;S.lastSpread=best.sp;save();render();apresTirage();
 }
 /* ---------- Tirage en direct ---------- */
-function liveInfo(){
-  var ins=pool(),n=ins.length,t=Math.ceil(n/3),cap=caps(n),a=S.live.a,cnt=[],hasT=[],i;
-  for(i=0;i<t;i++){cnt.push(0);hasT.push(false)}
-  for(var id in a){cnt[a[id].team]++;if(a[id].bag==='T')hasT[a[id].team]=true}
-  var tirs=ins.filter(function(p){return p.r==='T'});
-  var tirsLeft=tirs.filter(function(p){return !a[p.id]}).length;
-  return {ins:ins,n:n,t:t,cap:cap,cnt:cnt,hasT:hasT,tirs:tirs,tirsLeft:tirsLeft,drawn:Object.keys(a).length};
-}
-function livePick(pid){
-  var I=liveInfo(),p=byId(pid),i,c=[],bag;
-  var tUsed=I.hasT.filter(function(x){return x}).length;
-  if(p.r==='T'&&tUsed<I.t){bag='T';for(i=0;i<I.t;i++)if(!I.hasT[i])c.push(i)}
-  else{
-    if(I.tirsLeft>0&&p.r!=='T'){toast('Les tireurs tirent d’abord');return}
-    bag='O';for(i=0;i<I.t;i++){if(p.f&&I.cap[i]===2)continue;for(var k=0;k<I.cap[i]-I.cnt[i];k++)c.push(i)}
-  }
-  if(!c.length){toast('Plus de place');return}
-  var team=c[Math.floor(Math.random()*c.length)];
-  S.live.a[pid]={team:team,bag:bag};S.live.last=pid;save();
-  vib(60);
-  showReveal(pid,team);
-}
-function liveFinish(){
-  var I=liveInfo(),teams=[],i;for(i=0;i<I.t;i++)teams.push([]);
-  I.ins.forEach(function(p){var a=S.live.a[p.id];if(a)teams[a.team].push(p.id)});
-  setTeams(teams);S.mode='';render();toast('Équipes faites ✔');
-}
-function showReveal(pid,team){
-  var p=byId(pid);
-  openModal('<h3>'+esc(p.n)+'</h3><p>Votre numéro est le :</p><div class="big">'+(team+1)+'</div><p style="text-align:center;font-weight:800">ÉQUIPE '+(team+1)+'</p>'+
-    '<button class="btn" data-a="revok">OK, suivant</button><button class="btn g sm" data-a="revundo" data-id="'+pid+'">↩️ Annuler ce tirage</button>');
-}
 /* ---------- Programme ---------- */
 var SCH={};
 function schedule(t){
@@ -708,7 +676,7 @@ function viewAnnex(){
 function where(step){
   var ins=inscrits(),n=ins.length,paid=ins.filter(function(p){return p.p}).length,st=T()?stats():null;
   var W={ins:{n:1,t:'Qui joue ce mercredi ?',d:[],r:[],x:'Cochez ceux qui viennent. Ajoutez les nouveaux. Pour chacun, indiquez s’il est 🎯 tireur ou pointeur.'},
-    pay:{n:2,t:'Encaisser les '+PRICE+' THB',d:[],r:[],x:'Touchez le bouton orange à côté du nom de chaque joueur qui a payé : il devient vert.'},
+    pay:{n:2,t:'Vérifier les paiements ('+PRICE+' THB)',d:[],r:[],x:'Cette étape sert à vérifier. Le paiement se coche dans la liste des inscrits (case Payé).'},
     eq:{n:3,t:'Faire les équipes',d:[],r:[],x:'Choisissez une façon de tirer les équipes. Chaque équipe a un tireur et deux autres joueurs.'},
     par:{n:4,t:'Jouer les 3 parties',d:[],r:[],x:'Pour chaque match, touchez + (ou 13) à côté de l’équipe qui marque. Le score se sauvegarde tout seul.'},
     plus:{n:0,t:'Réglages, sauvegarde et saison',d:[],r:[],x:'Ouvrez une section pour la régler. Faites une sauvegarde avant « Nouveau mercredi » ou « Tout effacer ».'},
@@ -803,7 +771,7 @@ function payList(){
   if(!list.length)return '<p class="note">Personne dans cette liste.</p>';
   return list.map(function(p){
     return '<div class="pay"><div class="nm">'+avHtml(p)+(p.r==='T'?'🎯 ':'')+esc(p.n)+'<small>'+(p.r==='T'?'🎯 tireur':p.r==='P'?'pointeur':'')+'</small></div>'+
-      '<button class="pb '+(p.p?'yes':'no')+'" data-a="pay" data-id="'+p.id+'">'+(p.p?'✔ PAYÉ':PRICE+' THB')+'</button></div>';
+      '<span class="pb '+(p.p?'yes':'no')+'" style="pointer-events:none">'+(p.p?'✔ PAYÉ':'À payer '+PRICE+' THB')+'</span></div>';
   }).join('');
 }
 function payStats(){
@@ -816,14 +784,13 @@ function viewPay(){
     '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
-    ''+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
+    '<p class="note"><b>Pour cocher un paiement</b>, utilisez la case « Payé » dans la liste des inscrits.</p><button class="btn b sm" data-a="go" data-s="ins">← Aller aux inscrits</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
   return h;
 }
 function viewEq(){
   var ins=pool(),n=ins.length,h=where("eq")+unpaidWarn();
   if(S.teams)return h+viewTeamsDone();
   if(n<18)return h+'<div class="card"><div class="warn">Il faut au moins 18 joueurs inscrits.</div><button class="btn" data-a="go" data-s="ins">← Retour aux inscrits</button></div>';
-  if(S.mode==='live'){S.mode='';S.live=null}
   if(S.mode==='paper')return h+viewPaper();
   var t=Math.ceil(n/3),dbl=3*t-n,tir=ins.filter(function(p){return p.r==='T'}).length;
   h+='<div class="card"><h2>'+n+' joueurs → '+t+' équipes</h2><p class="note" style="margin-top:0">'+(t-dbl)+' triplette'+(t-dbl>1?'s':'')+(dbl?' et '+dbl+' doublette'+(dbl>1?'s':''):'')+' · '+tir+' tireur'+(tir>1?'s':'')+'. Choisissez comment tirer :</p>'+
@@ -831,19 +798,6 @@ function viewEq(){
     '<label class="hide-intro"><input type="checkbox" id="balance"'+(S.balance!==false?' checked':'')+'><span><b>⚖️ Équilibrer les niveaux</b> (selon l’historique des mercredis)</span></label>'+
     '<div class="good">🎲 <b>Tirage automatique</b> : l’appli tire tout d’un coup. Touchez le gros bouton vert en bas de l’écran.</div>'+
     '<button class="method m2" data-a="startpaper">✍️ Papiers ou boules<small>Vous tirez de vrais papiers. Ensuite vous saisissez le numéro de chacun et l’appli vérifie tout.</small></button></div>';
-  return h;
-}
-function viewLive(){
-  var I=liveInfo(),h='<div class="card live"><h2>Tirage en direct</h2><div class="good">Les <b>tireurs</b> touchent leur nom en premier. Quand ils ont tous tiré, les autres peuvent tirer. Chacun découvre son numéro d’équipe.</div>'+
-    '<div class="bar'+(I.drawn===I.n?' done':'')+'"><i style="width:'+Math.round(100*I.drawn/I.n)+'%"></i></div><b>'+I.drawn+' / '+I.n+' ont tiré</b>';
-  var order=I.ins.slice().sort(function(a,b){return (a.r==='T'?0:1)-(b.r==='T'?0:1)});
-  order.forEach(function(p){
-    var a=S.live.a[p.id],lock=!a&&p.r!=='T'&&I.tirsLeft>0;
-    h+='<div class="pl"><button class="'+(a?'d':lock?'lk':'')+'" data-a="liveclick" data-id="'+p.id+'"'+(a?' disabled':'')+'>'+(p.r==='T'?'🎯 ':'')+esc(p.n)+'</button>'+(a?'<span>Éq. '+(a.team+1)+'</span>':'<span></span>')+'</div>';
-  });
-  h+='<button class="btn b sm" data-a="liveall">Tirer tout le reste automatiquement</button>';
-  if(I.drawn===I.n)h+='<button class="btn" data-a="livefin">✔ Valider les équipes</button>';
-  h+='<button class="btn g sm" data-a="cancelmode">Annuler et choisir une autre façon</button></div>';
   return h;
 }
 function paperInfo(){
@@ -1440,8 +1394,7 @@ function sendHub(){
     ['progall','🗓️ Programme complet','Images, une par équipe'],
     ['sendall','📤 Tout en un message','Équipes et programme, LINE'],
     ['shareq','👥 Équipes en texte','Message LINE'],
-    ['histopen','📜 Historique des actions','Liste des modifications'],
-    ['mailsend','📧 Sauvegarde par mail','Résultats et données jointes']
+    ['histopen','📜 Historique des actions','Liste des modifications']
   ];
   return '<h3>📤 Envoyer</h3><p class="note">Touchez ce que vous voulez envoyer ou afficher.</p>'+
     it.map(function(x){return '<button class="btn b" data-a="hubdo" data-v="'+x[0]+'"><b>'+x[1]+'</b><br><small>'+x[2]+'</small></button>'}).join('')+
@@ -2028,7 +1981,7 @@ document.addEventListener('click',function(e){
     case 'printteams':printTeams();break;
     case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();openModal(printOpts());break}
     case 'sendhub':openModal(sendHub());break;
-    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,sharepdf:sharePdf,shareimg:shareImage,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())},mailsend:mailBackup};if(HUB[hv])HUB[hv]();break}
+    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,sharepdf:sharePdf,shareimg:shareImage,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())}};if(HUB[hv])HUB[hv]();break}
     case 'sendwa':closeModal();sendListes('wa');break;
     case 'sendline':closeModal();sendListes('line');break;
     case 'sharepdf':sharePdf();break;
@@ -2050,7 +2003,6 @@ document.addEventListener('click',function(e){
       S.players.forEach(function(p){if(ff==='tir'?p.r==='T':true)p.in=v});
       save();render();toast(v?'Tous les joueurs de la liste sont inscrits':'Tous les joueurs de la liste sont désinscrits');break}
     case 'pf':S.payFilter=el.getAttribute('data-f');save();render();break;
-    case 'pay':{var p=byId(id);p.p=!p.p;save();$('paylist').innerHTML=payList();$('paystats').innerHTML=payStats();var w=document.querySelector('.where');if(w)w.outerHTML=where('pay');$('steps').querySelector('.s1').classList.toggle('ok',stepDone('pay'));break}
     case 'outweek':{var qo=byId(id);ask('Retirer <b>'+esc(qo.n)+'</b> de la liste de cette semaine ?<br><small>Le joueur reste dans la liste générale.</small>',function(){qo.in=false;save();render()});break}
     case 'inweek':{var qi=byId(id);qi.in=true;save();render();toast(qi.n+' ajouté à la semaine');break}
     case 'del':{var q=byId(id);ask('Supprimer <b>'+esc(q.n)+'</b> de la liste ?',function(){S.players=S.players.filter(function(x){return x.id!==id});nettoyerRef();dropPhotos(id);save();render()});break}
@@ -2065,15 +2017,9 @@ document.addEventListener('click',function(e){
     case 'simno':{if(PENDNEW){S.players.push({id:S.nextId++,n:PENDNEW.n,r:PENDNEW.r,in:true,p:false});PENDNEW=null}S.filter='in';save();closeModal();render();toast('Nouveau joueur ajouté');break}
     case 'addbulk':{var c=0;$('bulk').value.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x){S.players.push({id:S.nextId++,n:x,r:'',in:true,p:false});c++}});save();render();toast(c+' joueur(s) ajouté(s)');break}
     case 'auto':gateDraw(function(){closeModal();doAutoDraw();toast('Tirage fait ✔');window.scrollTo(0,0)});break;
-    case 'startlive':S.mode='live';S.live={a:{}};save();render();break;
     case 'startpaper':S.mode='paper';S.paper={};save();render();break;
     case 'cancelmode':S.mode='';S.live=null;S.paper={};save();render();break;
-    case 'liveclick':livePick(id);break;
     case 'revok':closeModal();render();break;
-    case 'revundo':delete S.live.a[id];save();closeModal();render();toast('Tirage annulé : la personne peut retirer');break;
-    case 'liveall':{var I=liveInfo();var rest=I.ins.filter(function(p){return !S.live.a[p.id]});rest.sort(function(x,y){return (x.r==='T'?0:1)-(y.r==='T'?0:1)});
-      var oldM=window.showReveal;window.showReveal=function(){};rest.forEach(function(p){livePick(p.id)});window.showReveal=oldM;render();break}
-    case 'livefin':liveFinish();break;
     case 'paperfin':{var I2=paperInfo(),teams=[],i;for(i=0;i<I2.t;i++)teams.push([]);I2.ins.forEach(function(p){teams[+S.paper[p.id]-1].push(p.id)});setTeams(teams);render();toast('Équipes faites ✔');setTimeout(apresTirage,1500);break}
     case 'editteam':S.editTeam=+el.getAttribute('data-n');save();render();break;
     case 'mvopen':openModal(mvOpen(+el.getAttribute('data-n')));break;
