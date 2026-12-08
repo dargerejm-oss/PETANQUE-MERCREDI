@@ -510,6 +510,52 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* ---- annonce vocale d'une partie : fichier WAV (voix du téléphone) envoyé à LINE ---- */
+        @JavascriptInterface
+        public void shareSpeech(final String text, final String name) {
+            runOnUiThread(() -> {
+                final java.io.File dir = new java.io.File(getCacheDir(), "photos");
+                dir.mkdirs();
+                final java.io.File f = new java.io.File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                final android.speech.tts.TextToSpeech[] tts = new android.speech.tts.TextToSpeech[1];
+                tts[0] = new android.speech.tts.TextToSpeech(MainActivity.this, status -> {
+                    if (status != android.speech.tts.TextToSpeech.SUCCESS) {
+                        tts[0].shutdown();
+                        return;
+                    }
+                    tts[0].setLanguage(java.util.Locale.FRENCH);
+                    tts[0].setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                        @Override public void onStart(String id) {}
+                        @Override public void onDone(String id) {
+                            runOnUiThread(() -> {
+                                tts[0].shutdown();
+                                try {
+                                    Uri u = androidx.core.content.FileProvider.getUriForFile(
+                                            MainActivity.this, getPackageName() + ".fp", f);
+                                    Intent i = new Intent(Intent.ACTION_SEND);
+                                    i.setType("audio/wav");
+                                    i.putExtra(Intent.EXTRA_STREAM, u);
+                                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                    try {
+                                        i.setPackage("jp.naver.line.android");
+                                        startActivity(i);
+                                    } catch (Exception noLine) {
+                                        i.setPackage(null);
+                                        startActivity(Intent.createChooser(i, "Envoyer vers..."));
+                                    }
+                                } catch (Exception ignored) {
+                                }
+                            });
+                        }
+                        @Override public void onError(String id) {
+                            runOnUiThread(() -> tts[0].shutdown());
+                        }
+                    });
+                    tts[0].synthesizeToFile(text, null, f, "annonce");
+                });
+            });
+        }
+
         /* ---- inscriptions LINE (notifications du groupe petanque uniquement) ---- */
         @JavascriptInterface
         public boolean lineAllowed() {
