@@ -265,7 +265,7 @@ function purgeHorsInscrits(){
 /* Journal des modifications détaillé : joueur, avant, après, résultat sur les équipes, effet sur le bilan */
 function journalSnap(){
   var pl={};(S.players||[]).forEach(function(p){pl[p.id]={n:p.n,in:!!p.in,r:p.r||'',f:!!p.f}});
-  return {players:pl,teams:(S.teams||[]).map(function(t){return t.slice()}),teamsOn:!!(S.teams&&S.teams.length)};
+  return {players:pl,teams:(S.teams||[]).map(function(t){return t.slice()}),teamsOn:!!(S.teams&&S.teams.length),scores:JSON.parse(JSON.stringify(S.scores||{}))};
 }
 function snapCounts(s){
   var ins=Object.keys(s.players).map(function(k){return s.players[k]}).filter(function(p){return p.in});
@@ -288,26 +288,40 @@ function bilanDelta(p,c){
 }
 function journalDiff(){
   var cur=journalSnap(),prev=S.snap;S.snap=cur;
+  var today=new Date().toDateString();
+  if(S.dayKey!==today){S.dayKey=today;S.daySnap=prev||cur}
   if(!prev)return;
   var ent=[];
   if(!prev.teamsOn&&cur.teamsOn)ent.push({n:'Tirage des équipes',av:'pas d’équipes',ap:'équipes tirées ('+cur.teams.length+')',res:'',bil:''});
   if(prev.teamsOn&&!cur.teamsOn)ent.push({n:'Équipes effacées',av:'équipes',ap:'aucune',res:'',bil:''});
   var ids={};Object.keys(prev.players).concat(Object.keys(cur.players)).forEach(function(k){ids[k]=1});
+  var drew=!prev.teamsOn&&cur.teamsOn;   /* tirage : une seule ligne, pas une par joueur */
   var tIdx=function(s,id){for(var i=0;i<s.teams.length;i++)if(s.teams[i].indexOf(+id)>=0)return i+1;return 0};
   Object.keys(ids).forEach(function(k){
     var pp=prev.players[k],cp=cur.players[k],id=+k;
     if(!pp&&cp){ent.push({n:cp.n,av:'n’existait pas',ap:cp.in?'inscrit':'hors liste',res:'',bil:''});return}
     if(pp&&!cp){ent.push({n:pp.n,av:snapTeamTxt(prev,tIdx(prev,id)),ap:'supprimé de la liste',res:'',bil:''});return}
     var a=tIdx(prev,id),b=tIdx(cur,id);
-    if(pp.in===cp.in&&a===b)return;
+    var teamChg=!drew&&a!==b;
+    if(pp.in===cp.in&&!teamChg)return;
     var nm=cp.n+(cp.r==='T'?' 🎯':'')+(cp.f?' ♀':'');
     var av=!pp.in?'non inscrit':snapTeamTxt(prev,a),ap=!cp.in?'désinscrit':snapTeamTxt(cur,b);
-    var res=[];if(b)res.push(snapTeamState(cur,b));if(a&&a!==b)res.push(snapTeamState(cur,a));
+    var res=[];if(teamChg&&b)res.push(snapTeamState(cur,b));if(teamChg&&a&&a!==b)res.push(snapTeamState(cur,a));
     ent.push({n:nm,av:av,ap:ap,res:res.join(' · ')||'—',bil:''});
   });
+  var sk={};Object.keys(prev.scores||{}).concat(Object.keys(cur.scores||{})).forEach(function(k){sk[k]=1});
+  Object.keys(sk).forEach(function(k){
+    var o=JSON.stringify((prev.scores||{})[k]||['','']),nw=JSON.stringify((cur.scores||{})[k]||['','']);
+    if(o===nw)return;
+    var pm=k.split('-'),p=+pm[0],m=+pm[1],sch=(cur.teamsOn&&schedule(T()))||[],mt=(sch[p]&&sch[p].matches[m])||null;
+    var lab='Partie '+(p+1)+' · Terrain '+(m+1);
+    var res=mt?'équipe '+mt[0]+' – équipe '+mt[1]:'';
+    var o2=(prev.scores||{})[k]||['',''],n2=(cur.scores||{})[k]||['',''];
+    ent.push({n:lab,av:(o2[0]===''&&o2[1]==='')?'pas de score':o2[0]+' – '+o2[1],ap:(n2[0]===''&&n2[1]==='')?'effacé':n2[0]+' – '+n2[1],res:res,bil:''});
+  });
   if(!ent.length)return;
-  var bil=bilanDelta(prev,cur),t=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-  ent.forEach(function(x){x.t=t;x.bil=bil});
+  var t=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),ts=Date.now();
+  ent.forEach(function(x){x.t=t;x.ts=ts});
   S.journal=(S.journal||[]).concat(ent).slice(-300);
 }
 function save(){purgeHorsInscrits();journalDiff();var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
@@ -1390,16 +1404,15 @@ function bilanBlocks(){
   row('Équipes',NT);row('Parties',has?schedule(NT).length:0);row('Joueurs non payés',nonPaye);row('Joueurs sans photo',sansPh);row('Prénoms en double',hom);
   L.push({segs:[{t:'♀ où sont les femmes : ',b:1},{t:'équipes '+list(fE)}]});
   L.push({segs:[{t:'Tireurs : '+tir+' pour '+NT+' équipes'+(tir<NT?' ('+(NT-tir)+' de moins)':''),b:1}]});
-  var J=S.journal||[],since=J.slice(S.pdfIdx||0);
-  var line=function(x){
-    if(!x.n)return [{segs:[{t:x.t+' · '+x.m}]}];
-    return [{segs:[{t:x.t+' · '+x.n+' : ',b:1},{t:x.av+' → '+x.ap}]},{segs:[{t:'Résultat : '+x.res}]},{segs:[{t:'Bilan : '+x.bil}]}];
-  };
-  L.push({h:'Modifications depuis le dernier PDF ('+since.length+')'});
-  if(!since.length)L.push({segs:[{t:'Aucune modification'}]});
-  since.slice(-8).reverse().forEach(function(x){line(x).forEach(function(b){L.push(b)})});
-  L.push({h:'Journal (8 dernières)'});
-  J.slice(-8).reverse().forEach(function(x){line(x).forEach(function(b){L.push(b)})});
+  var J=S.journal||[],t0=new Date().setHours(0,0,0,0),today=J.filter(function(x){return x.ts&&x.ts>=t0});
+  L.push({h:'Modifications d’aujourd’hui ('+today.length+')'});
+  if(S.daySnap&&S.snap)L.push({segs:[{t:'Bilan du jour : ',b:1},{t:bilanDelta(S.daySnap,S.snap)}]});
+  if(!today.length)L.push({segs:[{t:'Aucune modification aujourd’hui'}]});
+  today.slice(-30).reverse().forEach(function(x){
+    if(!x.n){L.push({segs:[{t:x.t+' · '+x.m}]});return}
+    L.push({segs:[{t:x.t+' · '+x.n+' : ',b:1},{t:x.av+' → '+x.ap},{t:x.res?'  ['+x.res+']':'',red:0}]});
+  });
+  if(today.length>30)L.push({segs:[{t:'… et '+(today.length-30)+' autre(s)'}]});
   var DB=doublettesList();
   L.push({h:'Doublettes ('+DB.length+')'});
   if(!DB.length)L.push({segs:[{t:'Aucune doublette'}]});
