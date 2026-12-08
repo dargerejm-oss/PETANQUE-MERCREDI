@@ -710,7 +710,7 @@ function viewIns(){
     hom.forEach(function(g){g.forEach(function(p){h+='<div class="prow">'+avHtml(p)+'<span style="font-weight:700">'+esc(p.n)+'</span><input type="text" data-id="'+p.id+'" data-k="pr" placeholder="Précision" value="'+esc(p.pr||'')+'" style="min-width:0"></div>'});h+='<hr>'});
     h+='</div>'}
   h+='</div>';
-  h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
+  h+=placeNewCard()+lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="printteams">📤 Envoyer le PDF : WhatsApp / LINE</button> <button class="btn b sm" data-a="shareins"'+(n?'':' disabled')+'>📤 PDF des inscrits : LINE, WhatsApp…</button> <button class="btn b sm" data-a="mailins"'+(n?'':' disabled')+'>✉️ PDF des inscrits par mail</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
@@ -1268,6 +1268,35 @@ function solFor(x){
   if(x.indexOf('Pas de femme')===0)return 'Déplacer une femme vers cette équipe (↔️ Déplacer), sans créer de deuxième femme ailleurs.';
   return 'Vérifier l’équipe concernée (✏️ / ↔️ / ⇄).';
 }
+/* Nouveaux inscrits (hors équipes) : placés dans les doublettes sans retirage, selon les règles */
+function horsEquipes(){return inscrits().filter(function(p){return teamOf(p.id)<0})}
+function placeNewPlayers(){
+  if(!S.teams||!S.teams.length){toast('Faites d’abord le tirage des équipes');return}
+  var pend=horsEquipes(),placed=[],reserve=[];
+  pend.forEach(function(p){
+    var cands=[];
+    S.teams.forEach(function(t,i){if(t.length===2)cands.push(i)});
+    var hasT=function(i){return S.teams[i].some(function(id){return (byId(id)||{}).r==='T'})};
+    var ok=cands.filter(function(i){
+      if(p.f)return false;                            /* pas de femme dans une doublette */
+      if(p.r==='T')return !hasT(i);                   /* tireur : doublette sans tireur */
+      return hasT(i);                                 /* autre : doublette qui a déjà un tireur */
+    });
+    if(!ok.length&&p.r!=='T'&&!p.f){ok=cands.filter(function(i){return !S.teams[i].some(function(id){return (byId(id)||{}).f})})}
+    if(!ok.length){reserve.push(p.n+(p.f?' ♀':'')+(p.r==='T'?' 🎯':''));return}
+    var i=ok[0];S.teams[i].push(p.id);delete S.tnotes[i+1];placed.push(p.n+' → équipe '+(i+1));
+  });
+  save();closeModal();render();
+  var msg=placed.length?placed.join(' · '):'Aucun joueur à placer';
+  if(reserve.length)msg+=' · En réserve (à placer à la main) : '+reserve.join(', ');
+  toast(msg,9000);
+}
+function placeNewCard(){
+  if(!S.teams||!S.teams.length)return '';
+  var n=horsEquipes().length;
+  if(!n)return '';
+  return '<div class="warn" style="font-weight:700">➕ '+n+' inscrit(s) pas encore dans une équipe.<br><button class="btn b sm" data-a="placenew" style="margin-top:.4rem">➕ Placer les nouveaux joueurs dans les doublettes (sans retirage)</button></div>';
+}
 function alertesAppli(){
   var A=[],ins=inscrits(),has=!!(S.teams&&S.teams.length),NT=has?S.teams.length:0;
   if(!has)A.push({x:'Équipes pas encore tirées',s:'Faire le tirage (étape Équipes).'});
@@ -1279,6 +1308,8 @@ function alertesAppli(){
   }
   var nonP=ins.filter(function(p){return !p.p}).length;
   if(nonP)A.push({x:nonP+' joueur(s) non payé(s)',s:'Encaisser, ou accepter : ils sont tirés quand même.'});
+  var hors=has?horsEquipes().length:0;
+  if(hors)A.push({x:hors+' inscrit(s) pas encore dans une équipe',s:'Touchez « Placer les nouveaux joueurs » (inscrits), ou ↔️ Déplacer pour une femme.'});
   var hb=homBlock().length;
   if(hb)A.push({x:hb+' prénom(s) en double sans précision',s:'Ajouter une précision (ex. « Jean M. ») dans la fiche du joueur.'});
   return A;
@@ -1990,6 +2021,7 @@ document.addEventListener('click',function(e){
     case 'plphoto':{var lp=+el.getAttribute('data-p');S.plPhoto=!S.plPhoto;save();openModal(partyListHtml(lp));break}
     case 'saystop':stopSpeak();break;
     case 'absentlist':absentList();break;
+    case 'placenew':placeNewPlayers();break;
     case 'absent1':removeAbsent(id);break;
     case 'latelist':lateList();break;
     case 'late1':addLate(id);break;
