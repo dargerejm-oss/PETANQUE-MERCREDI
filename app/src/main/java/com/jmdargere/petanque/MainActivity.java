@@ -18,8 +18,6 @@ import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions;
 import android.webkit.WebChromeClient;
-import android.print.PrintAttributes;
-import android.print.PrintManager;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -509,28 +507,10 @@ public class MainActivity extends Activity {
         /* partage un fichier (PDF, image) fourni en base64 vers LINE, WhatsApp, mail... */
         @JavascriptInterface
         public void shareFile(final String b64, final String name, final String mime) {
-            runOnUiThread(() -> {
-                try {
-                    byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
-                    java.io.File dir = new java.io.File(getCacheDir(), "photos");
-                    dir.mkdirs();
-                    java.io.File f = new java.io.File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
-                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
-                        o.write(data);
-                    }
-                    Uri u = androidx.core.content.FileProvider.getUriForFile(
-                            MainActivity.this, getPackageName() + ".fp", f);
-                    Intent i = new Intent(Intent.ACTION_SEND);
-                    i.setType(mime);
-                    i.putExtra(Intent.EXTRA_STREAM, u);
-                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    startActivity(Intent.createChooser(i, "Envoyer vers..."));
-                } catch (Exception ignored) {
-                }
-            });
+            shareFileTo(b64, name, mime, null);
         }
 
-        /* partage un PDF vers une appli précise (WhatsApp, LINE). Si elle n'est pas installée : choix normal */
+        /* partage un fichier vers une appli précise (WhatsApp, LINE). Si elle n'est pas installée ou pkg est vide : choix normal */
         @JavascriptInterface
         public void shareFileTo(final String b64, final String name, final String mime, final String pkg) {
             runOnUiThread(() -> {
@@ -548,7 +528,7 @@ public class MainActivity extends Activity {
                     i.setType(mime);
                     i.putExtra(Intent.EXTRA_STREAM, u);
                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    i.setPackage(pkg);
+                    if (pkg != null) i.setPackage(pkg);
                     try {
                         startActivity(i);
                     } catch (android.content.ActivityNotFoundException e) {
@@ -801,18 +781,6 @@ public class MainActivity extends Activity {
         }
 
         /* imprime / enregistre la page en PDF (choisir « Enregistrer au format PDF ») */
-        @JavascriptInterface
-        public void printPdf(final String name) {
-            runOnUiThread(() -> {
-                try {
-                    PrintManager pm = (PrintManager) getSystemService(PRINT_SERVICE);
-                    pm.print(name, web.createPrintDocumentAdapter(name),
-                            new PrintAttributes.Builder().build());
-                } catch (Exception ignored) {
-                }
-            });
-        }
-
         @JavascriptInterface
         public String version() {
             return myVersionName();

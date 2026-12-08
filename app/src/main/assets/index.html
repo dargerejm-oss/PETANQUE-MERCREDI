@@ -997,6 +997,10 @@ function seasonCard(){
 function fullMini(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id];
   return '<div style="display:flex;align-items:center;justify-content:center;gap:.4rem;margin:.2rem 0">'+(u?'<img src="'+u+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none">':'')+'<span style="font-size:.95rem;font-weight:700">'+(q.r==='T'?'🎯 ':'')+esc(q.n)+(q.f?' <span class="fsym">♀</span>':'')+'</span></div>';
 }
+var LIMG={},PW=1240,PHT=1754,PM=70,TOPY=250,CGAP=40,COLW=(1240-2*70-40)/2,MC=document.createElement('canvas').getContext('2d');
+function teamSegs(tm,ph){var sg=[];(S.teams[tm-1]||[]).forEach(function(id,i){if(i)sg.push({t:', '});sg=sg.concat(nameSegs(byId(id)||{n:'?'},ph))});return sg}
+function nameSegs(q,ph){var sg=[],u=ph?(AVM[q.id]||AVS[q.id]):null;if(u)sg.push({img:u});if(q.r==='T')sg.push({t:'🎯 '});sg.push({t:q.n,b:1});if(q.f)sg.push({t:' ♀',red:1,b:1});return sg}
+function phOn(k){return !!(S.pPh&&S.pPh[k])}
 function viewRank(){
   if(!S.teams)return where('cla')+'<div class="card"><button class="btn" data-a="go" data-s="eq">← Faire d’abord les équipes</button></div>';
   var s=stats(),h=where('cla')+seasonCard();
@@ -1130,30 +1134,6 @@ function photoCard(){
   }
   return h+'</div></div>';
 }
-function buildPdf(){
-  var s=stats(),h='<h1>🎯 PÉTANQUE MERCREDI</h1><div class="sub">'+esc(weekLabel())+' · '+inscrits().length+' joueurs · '+T()+' équipes'+(s.done<s.total?' · <b>résultats provisoires</b>':'')+'</div>';
-  for(var r=1;r<=3;r++){var t=s.arr[r-1];if(!t)continue;
-    h+='<div class="pod">'+(S.photos[r]?'<img src="'+S.photos[r]+'">':'<div class="nophoto">pas de photo</div>')+
-      '<div class="tx"><h2>'+(r===1?'🥇 1re place':r===2?'🥈 2e place':'🥉 3e place')+' — Équipe '+t.n+'</h2><div class="pl">'+teamList(t.n).map(function(x){return femH(x)}).join(', ')+'</div>'+
-      '<div class="sc"><b>'+t.v+' victoire'+(t.v>1?'s':'')+'</b> sur 3<br>Partie 1 : '+(t.pts[0]===null?'–':t.pts[0])+' · Partie 2 : '+(t.pts[1]===null?'–':t.pts[1])+' · Partie 3 : '+(t.pts[2]===null?'–':t.pts[2])+'<br>Points marqués : '+t.pf+' · encaissés : '+t.pa+'<br>Goal average : <b>'+(t.ga>0?'+':'')+t.ga+'</b></div></div></div>';
-  }
-  h+='<h3>Classement complet</h3><table><tr><th>Rang</th><th>Équipe</th><th>V</th><th>P1</th><th>P2</th><th>P3</th><th>Marq.</th><th>Enc.</th><th>Goal avg</th></tr>';
-  s.arr.forEach(function(t){h+='<tr><td>'+t.rank+'</td><td class="nm"><b>Éq. '+t.n+'</b> '+teamList(t.n).map(function(x){return femH(x)}).join(', ')+'</td><td>'+t.v+'</td>'+t.pts.map(function(x){return '<td>'+(x===null?'–':x)+'</td>'}).join('')+'<td>'+t.pf+'</td><td>'+t.pa+'</td><td>'+(t.ga>0?'+':'')+t.ga+'</td></tr>'});
-  h+='</table>';
-  schedule(T()).forEach(function(rd,p){
-    h+='<h3'+(p===0?' class="brk"':'')+'>Partie '+(p+1)+'</h3>';
-    rd.matches.forEach(function(mt,m){var a=sc(p,m,0),b=sc(p,m,1);
-      h+='<div class="mt">Terrain '+(m+1)+' : Éq. '+mt[0]+' <b>'+(a===''?'–':a)+'</b> — <b>'+(b===''?'–':b)+'</b> Éq. '+mt[1]+'</div>'});
-    if(rd.bye.length)h+='<div class="mt">Au repos : Éq. '+rd.bye.join(', ')+'</div>';
-  });
-  h+='<div class="sub" style="margin-top:12pt;text-align:center;font-size:.72rem;font-weight:500">Développé par JM.DARGERE pour MICK et avec son aide · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
-  $('pa').innerHTML=h;
-}
-/* PDF des listes (joueurs avant tirage, équipes, parties) : une page A4 chacune, 2 colonnes équilibrées, texte ajusté pour tenir sur la page ; envoi WhatsApp puis LINE */
-function phOn(k){return !!(S.pPh&&S.pPh[k])}
-var LIMG={},PW=1240,PHT=1754,PM=70,TOPY=250,CGAP=40,COLW=(1240-2*70-40)/2,MC=document.createElement('canvas').getContext('2d');
-function nameSegs(q,ph){var sg=[],u=ph?(AVM[q.id]||AVS[q.id]):null;if(u)sg.push({img:u});if(q.r==='T')sg.push({t:'🎯 '});sg.push({t:q.n,b:1});if(q.f)sg.push({t:' ♀',red:1,b:1});return sg}
-function teamSegs(tm,ph){var sg=[];(S.teams[tm-1]||[]).forEach(function(id,i){if(i)sg.push({t:', '});sg=sg.concat(nameSegs(byId(id)||{n:'?'},ph))});return sg}
 function listeBlocks(k,ph){
   var B=[];
   if(k==='j'){inscrits().slice().sort(function(a,b){return a.n.localeCompare(b.n,'fr')}).forEach(function(q){B.push({segs:nameSegs(q,ph)})});return B}
@@ -1406,7 +1386,7 @@ async function listesPdfBytes(){
   var ph=phOn('all');
   if(ph){var urls={};S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}))}
   var pages=['j','e','p'].map(function(k){return drawListePage(k,ph)}).concat([bilanPage(),solutionsPage(),histPage()]);
-  return jpegsToPdf(pages.map(function(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.92).split(',')[1])}));
+  return jpegsToPdf(pages.map(function(cv){return jpegBytes(cv)}));
 }
 async function sendListes(app){
   if(!inscrits().length){toast('Aucun joueur à envoyer');return}
@@ -1424,32 +1404,7 @@ function printOpts(){
     '<button class="btn" onclick="closeModal()">Fermer</button>';
 }
 function printTeams(){openModal(printOpts())}
-function makePdf(){
-  buildPdf();
-  var name='Resultats_petanque_'+S.weekDate;
-  toast('Choisissez « Enregistrer au format PDF »');
-  setTimeout(function(){
-    try{if(window.JMNative&&JMNative.printPdf){JMNative.printPdf(name);return}}catch(e){}
-    window.print();
-  },900);
-}
-/* Liste des inscrits en PDF avec photos (même zone d'impression que les résultats) */
-function buildListePdf(){
-  var ins=inscrits();
-  var h='<h1>Inscrits - Pétanque du mercredi</h1><p style="margin:0 0 10pt">'+ins.length+' joueur(s) inscrit(s)'+(S.weekDate?' · '+esc(S.weekDate):'')+'</p>';
-  h+='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10pt">';
-  ins.forEach(function(p){
-    var u=AVM[p.id]||AVS[p.id];
-    h+='<div style="text-align:center;break-inside:avoid">'+(u
-      ?'<img src="'+u+'" style="width:100%;aspect-ratio:1;object-fit:cover;border:1pt solid #14532d;border-radius:6pt" alt="">'
-      :'<div style="width:100%;aspect-ratio:1;background:#e8efe9;border:1pt solid #14532d;border-radius:6pt;display:flex;align-items:center;justify-content:center;font-size:34pt;font-weight:700;color:#14532d">'+esc((p.n||'?').charAt(0).toUpperCase())+'</div>')+
-      '<div style="font-weight:700;font-size:11pt;margin-top:3pt">'+esc(p.n)+'</div></div>';
-  });
-  h+='</div>';
-  $('pa').innerHTML=h;
-}
 /* Liste des inscrits en pages A4 (JPEG) avec les photos, pour le PDF à partager */
-function loadImg(src){return new Promise(function(ok){if(!src){ok(null);return}var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src=src})}
 async function listePages(){
   var ins=inscrits(),W=1240,H=1754,M=60,CW=(W-2*M)/4,PH=CW-50,RH=PH+95,PER=4*4,pages=[];
   for(var i=0;i<ins.length;i+=PER){
@@ -1467,7 +1422,7 @@ async function listePages(){
     pages.push(cv);
   }
   if(!pages.length)pages.push(rcMk(W,H));
-  return pages.map(function(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.92).split(',')[1])});
+  return pages.map(function(cv){return jpegBytes(cv)});
 }
 async function partagerInscrits(mode){
   if(!inscrits().length){toast('Aucun inscrit à partager');return}
@@ -1476,19 +1431,9 @@ async function partagerInscrits(mode){
   if(mode==='mail'){try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Inscrits pétanque du '+weekShort(),'Liste des inscrits ('+inscrits().length+' joueurs).',JSON.stringify([{name:name,mime:'application/pdf',b64:b64}]));return}}catch(e){}}
   sendFile(b64,name,'application/pdf');
 }
-function exporterInscrits(){
-  if(!inscrits().length){toast('Aucun inscrit à exporter');return}
-  buildListePdf();
-  var name='Inscrits_petanque_'+S.weekDate;
-  toast('Choisissez « Enregistrer au format PDF »');
-  setTimeout(function(){
-    try{if(window.JMNative&&JMNative.printPdf){JMNative.printPdf(name);return}}catch(e){}
-    window.print();
-  },900);
-}
 /* ---------- PDF / image à envoyer dans LINE ---------- */
 var PW=1240,PH=1754,CREDIT='Développé par JM.DARGERE pour MICK et avec son aide · Instagram @jean_michel_dargere';
-function loadImg(src){return new Promise(function(ok){var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
+function loadImg(src){return new Promise(function(ok){if(!src){ok(null);return}var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=src})}
 function wrapT(c,t,x,y,mw,lh){var w=t.split(' '),l='';w.forEach(function(q){var n=l?l+' '+q:q;if(c.measureText(n).width>mw&&l){c.fillText(l,x,y);y+=lh;l=q}else l=n});if(l){c.fillText(l,x,y);y+=lh}return y}
 function rrect(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function newPage(title,sub){
@@ -1533,6 +1478,7 @@ async function makePages(){
     if(rd.bye.length){y3+=46;c.fillStyle='#456';c.fillText('Au repos : Éq. '+rd.bye.join(', '),70,y3)}y3+=70});
   return [P1,P2,P3].map(function(x){return x.cv});
 }
+function jpegBytes(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.9).split(',')[1])}
 function b64ToBytes(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 function bytesToB64(a){var s='',n=8192;for(var i=0;i<a.length;i+=n)s+=String.fromCharCode.apply(null,a.subarray(i,i+n));return btoa(s)}
 function jpegsToPdf(jp){
@@ -1556,10 +1502,10 @@ function sendFile(b64,name,mime){
   try{if(window.JMNative&&JMNative.shareFile){JMNative.shareFile(b64,name,mime);return}}catch(e){}
   var a=document.createElement('a');a.href='data:'+mime+';base64,'+b64;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);toast('Fichier téléchargé');
 }
+async function resultsPdfB64(){return bytesToB64(jpegsToPdf((await makePages()).map(jpegBytes)))}
 async function sharePdf(){
-  toast('Création du PDF…');var pg=await makePages();
-  var jp=pg.map(function(c){return b64ToBytes(c.toDataURL('image/jpeg',0.82).split(',')[1])});
-  sendFile(bytesToB64(jpegsToPdf(jp)),'Resultats_petanque_'+S.weekDate+'.pdf','application/pdf');
+  toast('Création du PDF…');
+  sendFile(await resultsPdfB64(),'Resultats_petanque_'+S.weekDate+'.pdf','application/pdf');
 }
 async function shareImage(){
   toast('Création de l’image…');var pg=await makePages();
@@ -1736,7 +1682,7 @@ function moneyPages(){
 }
 async function moneyPdf(){
   toast('Création du PDF…');
-  var jp=moneyPages().map(function(c){return b64ToBytes(c.toDataURL('image/jpeg',0.85).split(',')[1])});
+  var jp=moneyPages().map(function(c){return jpegBytes(c)});
   MONEY_PDF={b64:bytesToB64(jpegsToPdf(jp)),name:'Recap_argent_'+S.weekDate+'.pdf'};
   var mpv=moneyPages()[0].toDataURL('image/jpeg',0.6);
   openModal('<h3>💰 Récapitulation</h3><img src="'+mpv+'" style="width:100%;border:2px solid #14532d;border-radius:8px;margin-bottom:8px"><p>Le PDF montre ce qui est encaissé, ce qui reste, et le détail joueur par joueur.</p><p><b>Comment l’envoyer ?</b></p><button class="btn b" data-a="moneysend">📤 Envoyer… (LINE, mail ou autre)</button><button class="btn g" data-a="moneymail">📧 Par mail'+(S.mailTo?' à '+esc(S.mailTo):'')+'</button><button class="btn r sm" data-a="askno">Fermer</button>');
@@ -2003,8 +1949,7 @@ window.__jmAutoFetch=function(){go('ins');setTimeout(function(){try{lineFetch()}
 /* ---------- Sauvegarde par mail ---------- */
 async function mailBackup(){
   toast('Préparation du mail…');S.lastBackup=Date.now();save();
-  var pg=await makePages(),jp=pg.map(function(c){return b64ToBytes(c.toDataURL('image/jpeg',0.8).split(',')[1])});
-  var files=[{name:'Resultats_petanque_'+S.weekDate+'.pdf',mime:'application/pdf',b64:bytesToB64(jpegsToPdf(jp))},{name:'Sauvegarde_petanque_'+S.weekDate+'.json',mime:'application/json',b64:btoa(unescape(encodeURIComponent(JSON.stringify(fullBackup()))))}];
+  var files=[{name:'Resultats_petanque_'+S.weekDate+'.pdf',mime:'application/pdf',b64:await resultsPdfB64()},{name:'Sauvegarde_petanque_'+S.weekDate+'.json',mime:'application/json',b64:btoa(unescape(encodeURIComponent(JSON.stringify(fullBackup()))))}];
   var body='Résultats et sauvegarde du tournoi de pétanque du '+weekShort()+'.\n\nPour restaurer : Plus > Sauvegarde.';
   try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Pétanque du '+weekShort(),body,JSON.stringify(files));return}}catch(e){}
   files.forEach(function(f){sendFile(f.b64,f.name,f.mime)});
@@ -2058,7 +2003,6 @@ document.addEventListener('click',function(e){
     case 'lineall':S.lineAll=!S.lineAll;save();render();break;
     case 'lineclear':ask('Vider tous les messages LINE gardés sur ce téléphone ?',function(){JMNative.lineClear();S.lineProp=[];save();render()});break;
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
-    case 'pdf':makePdf();break;
     case 'printteams':printTeams();break;
     case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();openModal(printOpts());break}
     case 'sendwa':closeModal();sendListes('wa');break;
