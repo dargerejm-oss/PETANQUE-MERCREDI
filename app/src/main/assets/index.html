@@ -593,8 +593,7 @@ function statusItems(){
 function bandHtml(){
   var it=statusItems();if(!it||!it.length)return '';
   var lv=it.some(function(e){return e.l==='er'})?'er':it.some(function(e){return e.l==='wn'})?'wn':'ok',ic={ok:'✅',wn:'⚠️',er:'⛔','in':'ℹ️'};
-  var redo=(lv==='er'&&S.step==='eq'&&S.teams)?'<button class="btn r" data-a="redrawnow" style="margin:.4rem 0 0">🔁 Refaire le tirage</button>':'';
-  return '<div class="band '+lv+'"><div class="bt">'+ic[lv]+' '+(lv==='ok'?'Tout est bon':lv==='wn'?'À vérifier':'Problème à corriger')+'</div>'+it.map(function(e){return '<div class="bl">'+ic[e.l]+' '+esc(e.x)+'</div>'}).join('')+redo+'</div>';
+  return '<div class="band '+lv+'"><div class="bt">'+ic[lv]+' '+(lv==='ok'?'Tout est bon':lv==='wn'?'À vérifier':'Problème à corriger')+'</div>'+it.map(function(e){return '<div class="bl">'+ic[e.l]+' '+esc(e.x)+'</div>'}).join('')+'</div>';
 }
 function mainBarHtml(){
   var st=S.step,n=inscrits().length;
@@ -903,17 +902,30 @@ function mvSwapOpen(id,from,to){
 function mvSwap(id,from,to,oid){
   var a=S.teams[from-1]||[],b=S.teams[to-1]||[];
   if(a.indexOf(id)<0||b.indexOf(oid)<0){toast('Liste changée : rouvrez le menu Déplacer');closeModal();return}
-  S.teams[from-1]=a.map(function(x){return x===id?oid:x});
-  S.teams[to-1]=b.map(function(x){return x===oid?id:x});
+  var na2=a.map(function(x){return x===id?oid:x}),nb2=b.map(function(x){return x===oid?id:x}),e1=hardErr(na2),e2=hardErr(nb2);
+  if(e1||e2){toast('Échange refusé : '+(e2||e1)+' dans l’équipe '+(e2?to:from));return}
+  S.teams[from-1]=na2;
+  S.teams[to-1]=nb2;
   delete S.tnotes[from];delete S.tnotes[to];
   save();closeModal();render();
   toast((byId(id)||{n:'Joueur'}).n+' ⇄ '+(byId(oid)||{n:'Joueur'}).n+' échangés'+(dblBad(S.teams)?' · ⚠️ voir les contrôles':''),5000);
 }
+/* Règles absolues : jamais deux tireurs, jamais deux femmes (une femme par équipe), jamais une femme dans une doublette */
+function hardErr(team){
+  var tn=team.filter(function(id){return byId(id).r==='T'}).length,fn=nbF(team);
+  if(tn>1)return 'deux tireurs';
+  if(oneFOn()&&fn>1)return 'deux femmes';
+  if(team.length===2&&fn>0)return 'une femme dans une doublette';
+  return '';
+}
 function mvTo(id,from,to){
   var a=S.teams[from-1]||[],b=S.teams[to-1]||[];
   if(a.length<=1){toast('L’équipe '+from+' ne peut pas perdre un joueur');return}
-  S.teams[from-1]=a.filter(function(x){return x!==id});
-  S.teams[to-1]=b.concat([id]);
+  var na=a.filter(function(x){return x!==id}),nb=b.concat([id]),ea=hardErr(na),eb=hardErr(nb);
+  if(eb){toast('Déplacement refusé : '+eb+' dans l’équipe '+to);return}
+  if(ea){toast('Déplacement refusé : '+ea+' dans l’équipe '+from);return}
+  S.teams[from-1]=na;
+  S.teams[to-1]=nb;
   delete S.tnotes[from];delete S.tnotes[to];
   save();closeModal();render();
   toast((byId(id)||{n:'Joueur'}).n+' déplacé vers l’équipe '+to+(dblBad(S.teams)?' · ⚠️ voir les contrôles':''),5000);
@@ -947,7 +959,7 @@ function viewTeamsDone(){
   h+=controleEq();
   h+='<button class="btn r" data-a="redrawnow" style="margin:.4rem 0">🔁 Refaire le tirage</button><p class="note" style="margin:0 0 .6rem">Le nouveau tirage efface les équipes et les scores. Vous pouvez l’annuler avec « ↶ Annuler la dernière action ».</p>';
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
-  h+='<button class="btn b" data-a="sendhub">📤 Envoyer…</button>';
+  h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button><button class="btn g" data-a="sendhub">📤 Autres envois…</button>';
   h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>')+'</div>';
   return h;
 }
