@@ -1656,7 +1656,7 @@ function sendPartyLine(p){
   var date=frDate(),cleaned=speechPartyText(p).replace(/\s*♀/g,'').replace(/🎯\s*/g,'');
   var txt='Pétanque '+date+'. '+cleaned;
   var caption='🎯 Pétanque '+date+' · Partie '+(p+1)+'\nAnnonce vocale des terrains (fichier audio à écouter)';
-  var name='petanque-mercredi-'+(S.weekDate||'date')+'-partie'+(p+1)+'.wav';
+  var name='Pétanque '+date+' - Partie '+(p+1)+' - annonce vocale.wav';
   try{if(window.JMNative&&JMNative.shareSpeech){JMNative.shareSpeech(txt,name,caption);return}}catch(err){}
   toast('Envoi sur LINE disponible dans l’appli Android');
 }

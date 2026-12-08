@@ -53,7 +53,6 @@ public class MainActivity extends Activity {
     private android.speech.tts.TextToSpeech tts;
     private boolean ttsReady;
     private String ttsPending;
-    private Uri pendingVoiceUri;
     static final int REQ_FILE = 7;
     static final int REQ_SCAN = 9;
     static final int REQ_VOICE = 8;
@@ -194,37 +193,17 @@ public class MainActivity extends Activity {
         if (web != null) {
             web.evaluateJavascript("window.__jmLine&&window.__jmLine()", null);
         }
-        if (pendingVoiceUri != null) {
-            Uri u = pendingVoiceUri;
-            pendingVoiceUri = null;
-            startVoiceShare(u);
-        }
     }
 
-    /* Envoi du fichier vocal (après la légende) : LINE directement, sinon le menu de partage */
-    private void startVoiceShare(Uri u) {
+    /* Envoi du fichier vocal avec sa légende (même message) : LINE directement, sinon le menu de partage */
+    private void startVoiceShare(Uri u, String caption) {
         try {
             Intent i = new Intent(Intent.ACTION_SEND);
             i.setType("audio/wav");
             i.putExtra(Intent.EXTRA_STREAM, u);
+            i.putExtra(Intent.EXTRA_TEXT, caption);
+            i.putExtra(Intent.EXTRA_SUBJECT, caption);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            try {
-                i.setPackage("jp.naver.line.android");
-                startActivity(i);
-            } catch (Exception noLine) {
-                i.setPackage(null);
-                startActivity(Intent.createChooser(i, "Envoyer vers..."));
-            }
-        } catch (Exception ignored) {
-        }
-    }
-
-    /* Envoi d'une légende en texte vers LINE (LINE directement, sinon menu de partage) */
-    private void startTextShare(String text) {
-        try {
-            Intent i = new Intent(Intent.ACTION_SEND);
-            i.setType("text/plain");
-            i.putExtra(Intent.EXTRA_TEXT, text);
             try {
                 i.setPackage("jp.naver.line.android");
                 startActivity(i);
@@ -557,7 +536,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 final java.io.File dir = new java.io.File(getCacheDir(), "photos");
                 dir.mkdirs();
-                final java.io.File f = new java.io.File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                final java.io.File f = new java.io.File(dir, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
                 final android.speech.tts.TextToSpeech[] tts = new android.speech.tts.TextToSpeech[1];
                 tts[0] = new android.speech.tts.TextToSpeech(MainActivity.this, status -> {
                     if (status != android.speech.tts.TextToSpeech.SUCCESS) {
@@ -573,8 +552,7 @@ public class MainActivity extends Activity {
                                 try {
                                     Uri u = androidx.core.content.FileProvider.getUriForFile(
                                             MainActivity.this, getPackageName() + ".fp", f);
-                                    pendingVoiceUri = u;
-                                    startTextShare(caption);
+                                    startVoiceShare(u, caption);
                                 } catch (Exception ignored) {
                                 }
                             });
