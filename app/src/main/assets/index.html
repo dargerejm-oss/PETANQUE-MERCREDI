@@ -505,7 +505,8 @@ function statusItems(){
 function bandHtml(){
   var it=statusItems();if(!it||!it.length)return '';
   var lv=it.some(function(e){return e.l==='er'})?'er':it.some(function(e){return e.l==='wn'})?'wn':'ok',ic={ok:'✅',wn:'⚠️',er:'⛔','in':'ℹ️'};
-  return '<div class="band '+lv+'"><div class="bt">'+ic[lv]+' '+(lv==='ok'?'Tout est bon':lv==='wn'?'À vérifier':'Problème à corriger')+'</div>'+it.map(function(e){return '<div class="bl">'+ic[e.l]+' '+esc(e.x)+'</div>'}).join('')+'</div>';
+  var redo=(lv==='er'&&S.step==='eq'&&S.teams)?'<button class="btn r" data-a="redrawnow" style="margin:.4rem 0 0">🔁 Refaire le tirage</button>':'';
+  return '<div class="band '+lv+'"><div class="bt">'+ic[lv]+' '+(lv==='ok'?'Tout est bon':lv==='wn'?'À vérifier':'Problème à corriger')+'</div>'+it.map(function(e){return '<div class="bl">'+ic[e.l]+' '+esc(e.x)+'</div>'}).join('')+redo+'</div>';
 }
 function mainBarHtml(){
   var st=S.step,n=inscrits().length;
