@@ -1405,14 +1405,14 @@ function bilanBlocks(){
   L.push({segs:[{t:'♀ où sont les femmes : ',b:1},{t:'équipes '+list(fE)}]});
   L.push({segs:[{t:'Tireurs : '+tir+' pour '+NT+' équipes'+(tir<NT?' ('+(NT-tir)+' de moins)':''),b:1}]});
   var J=S.journal||[],t0=new Date().setHours(0,0,0,0),today=J.filter(function(x){return x.ts&&x.ts>=t0});
-  L.push({h:'Modifications d’aujourd’hui ('+today.length+')'});
-  if(S.daySnap&&S.snap)L.push({segs:[{t:'Bilan du jour : ',b:1},{t:bilanDelta(S.daySnap,S.snap)}]});
-  if(!today.length)L.push({segs:[{t:'Aucune modification aujourd’hui'}]});
-  today.slice(-30).reverse().forEach(function(x){
-    if(!x.n){L.push({segs:[{t:x.t+' · '+x.m}]});return}
-    L.push({segs:[{t:x.t+' · '+x.n+' : ',b:1},{t:x.av+' → '+x.ap},{t:x.res?'  ['+x.res+']':'',red:0}]});
+  var M=[{h:'Modifications d’aujourd’hui ('+today.length+')'}];
+  if(S.daySnap&&S.snap)M.push({segs:[{t:'Bilan du jour : ',b:1},{t:bilanDelta(S.daySnap,S.snap)}]});
+  if(!today.length)M.push({segs:[{t:'Aucune modification aujourd’hui'}]});
+  today.slice(-8).reverse().forEach(function(x){
+    if(!x.n){M.push({segs:[{t:x.t+' · '+x.m}]});return}
+    M.push({segs:[{t:x.t+' · '+x.n+' : ',b:1},{t:x.av+' → '+x.ap},{t:x.res?'  ['+x.res+']':''}]});
   });
-  if(today.length>30)L.push({segs:[{t:'… et '+(today.length-30)+' autre(s)'}]});
+  if(today.length>8)M.push({segs:[{t:'… et '+(today.length-8)+' autre(s) modification(s)'}]});
   var DB=doublettesList();
   L.push({h:'Doublettes ('+DB.length+')'});
   if(!DB.length)L.push({segs:[{t:'Aucune doublette'}]});
@@ -1428,7 +1428,7 @@ function bilanBlocks(){
     R.push({segs:teamSegs(x.n,false)});
     R.push({segs:[{t:'Parties : '+(x.parties.length?x.parties.join(' · '):'aucune')}]});
   });
-  return {L:L,R:R};
+  return {L:L,R:R,M:M};
 }
 function solutionsBlocks(){
   var A=alertesAppli(),L=[{h:'Solutions'}],R=[{h:'Actions dans l’appli'}];
@@ -1456,7 +1456,24 @@ function drawTwoCols(title,L,R){
   [L,R].forEach(function(col,ci){var x=PM+ci*(COLW+CGAP),y=TOPY;col.forEach(function(b){y+=blockHeight(c,b,fs,COLW,true,x,y)})});
   return cv;
 }
-function bilanPage(){var D=bilanBlocks();return drawTwoCols('Bilan et alertes',D.L,D.R)}
+function bilanPage(){
+  var D=bilanBlocks(),cv=rcMk(PW,PHT),c=cv.getContext('2d');
+  var WF=PW-2*PM,fm=28,hm=0;
+  D.M.forEach(function(b){hm+=blockHeight(MC,b,fm,WF-40,false,0,0)});
+  var boxH=hm+50,y0=TOPY+boxH+40,fs,ok=false;
+  for(fs=34;fs>=16;fs-=2){
+    var hl=0,hr=0;D.L.forEach(function(b){hl+=blockHeight(MC,b,fs,COLW,false,0,0)});D.R.forEach(function(b){hr+=blockHeight(MC,b,fs,COLW,false,0,0)});
+    if(Math.max(hl,hr)<=PHT-y0-70){ok=true;break}
+  }
+  c.fillStyle='#14532d';c.font='bold 60px sans-serif';c.fillText('🎯 PÉTANQUE MERCREDI',PM,100);
+  c.fillStyle='#456';c.font='34px sans-serif';c.fillText(weekLabel()+' · Bilan et alertes',PM,150);
+  c.fillStyle='#14532d';c.fillRect(PM,175,PW-2*PM,4);
+  /* encart des modifications */
+  c.fillStyle='#f1f7f2';c.strokeStyle='#14532d';c.lineWidth=4;rrect(c,PM,TOPY-20,WF,boxH,18);c.fill();c.stroke();
+  var yy=TOPY+10;D.M.forEach(function(b){yy+=blockHeight(c,b,fm,WF-40,true,PM+20,yy)});
+  [D.L,D.R].forEach(function(col,ci){var x=PM+ci*(COLW+CGAP),y=y0;col.forEach(function(b){y+=blockHeight(c,b,fs,COLW,true,x,y)})});
+  return cv;
+}
 function solutionsPage(){var D=solutionsBlocks();return drawTwoCols('Solutions',D.L,D.R)}
 async function listesPdfBytes(){
   var ph=phOn('all');
