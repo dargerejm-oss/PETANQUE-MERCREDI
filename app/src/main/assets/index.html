@@ -1256,10 +1256,38 @@ function drawListePage(k,ph){
   for(var ci=0;ci<2;ci++){var x=PM+ci*(COLW+CGAP),y=TOPY;lay.cols[ci].forEach(function(i){y+=blockHeight(c,B[i],fs,COLW,true,x,y)})}
   return cv;
 }
+/* 4e page : bilan (totaux, alertes et annonces) */
+function bilanPage(){
+  var cv=rcMk(PW,PHT),c=cv.getContext('2d'),ins=inscrits(),has=!!(S.teams&&S.teams.length),teams=has?S.teams:[];
+  var n=ins.length,tir=ins.filter(function(p){return p.r==='T'}).length,poi=ins.filter(function(p){return p.r==='P'}).length,
+      fem=ins.filter(function(p){return p.f}).length,nonPaye=ins.filter(function(p){return !p.p}).length,
+      sansPh=ins.filter(function(p){return !AVM[p.id]&&!AVS[p.id]}).length,hom=homonyms().length;
+  var sansT=teams.filter(function(t){return !t.some(function(id){return (byId(id)||{}).r==='T'})}).length,
+      dbl=teams.filter(function(t){return t.length===2}).length,
+      deuxF=has?equipesDeuxF():[],dbad=has?dblBad(S.teams):0,parties=has?schedule(T()).length:0;
+  var rows=[['Joueurs inscrits',n],['🎯 Tireurs',tir],['♀ Femmes',fem],['Pointeurs',poi],['Équipes',teams.length],['Équipes sans tireur',sansT],['Doublettes',dbl],['Parties',parties],['Joueurs non payés',nonPaye],['Joueurs sans photo',sansPh],['Prénoms en double',hom]];
+  var al=[];
+  if(!has)al.push('Équipes pas encore tirées');
+  if(deuxF.length)al.push('Deux femmes ensemble dans l’équipe '+deuxF.join(', '));
+  if(dbad)al.push(dbad+' doublette(s) à corriger (femme ou tireur manquant)');
+  if(sansT)al.push(sansT+' équipe(s) sans tireur');
+  if(nonPaye)al.push(nonPaye+' joueur(s) pas encore payé(s)');
+  if(hom)al.push(hom+' prénom(s) en double à préciser');
+  if(!al.length)al.push('Aucune alerte ✔');
+  c.fillStyle='#14532d';c.font='bold 60px sans-serif';c.fillText('🎯 PÉTANQUE MERCREDI',PM,100);
+  c.fillStyle='#456';c.font='34px sans-serif';c.fillText(weekLabel()+' · Bilan',PM,150);
+  c.fillStyle='#14532d';c.fillRect(PM,175,PW-2*PM,4);
+  var y=250;
+  rows.forEach(function(r){c.fillStyle='#111';c.font='bold 40px sans-serif';c.textAlign='left';c.fillText(r[0],PM,y);c.textAlign='right';c.fillText(String(r[1]),PW-PM,y);c.textAlign='left';c.fillStyle='#ccc';c.fillRect(PM,y+16,PW-2*PM,2);y+=72});
+  y+=40;c.fillStyle='#14532d';c.font='bold 48px sans-serif';c.fillText('Alertes et annonces',PM,y);y+=70;
+  c.fillStyle='#111';c.font='36px sans-serif';
+  al.forEach(function(a){y=wrapT(c,'• '+a,PM,y,PW-2*PM,50)+12});
+  return cv;
+}
 async function listesPdfBytes(){
   var ph=phOn('all');
   if(ph){var urls={};S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}))}
-  var pages=['j','e','p'].map(function(k){return drawListePage(k,ph)});
+  var pages=['j','e','p'].map(function(k){return drawListePage(k,ph)}).concat([bilanPage()]);
   return jpegsToPdf(pages.map(function(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.92).split(',')[1])}));
 }
 async function sendListes(app){
