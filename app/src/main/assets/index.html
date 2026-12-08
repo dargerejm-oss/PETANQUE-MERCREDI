@@ -841,7 +841,7 @@ function viewTeamsDone(){
   h+=controleEq();
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
   h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button>';
-  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn p sm" data-a="recap">🖼️ Recap photos : équipes et parties (LINE, WhatsApp)</button><button class="btn p sm" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
+  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn g sm" data-a="printteams">🖨️ Imprimer les équipes et les parties (noms seulement)</button><button class="btn p sm" data-a="recap">🖼️ Recap photos : équipes et parties (LINE, WhatsApp)</button><button class="btn p sm" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
   return h;
 }
 function matchCard(p,m,mt){
@@ -1168,6 +1168,28 @@ function buildPdf(){
   });
   h+='<div class="sub" style="margin-top:12pt;text-align:center;font-size:.72rem;font-weight:500">Développé par JM.DARGERE pour MICK et avec son aide · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   $('pa').innerHTML=h;
+}
+/* Impression des équipes et des parties : noms des joueurs seulement, sans photos */
+function teamNames(tm){return (S.teams[tm-1]||[]).map(function(id){return esc((byId(id)||{n:'?'}).n)}).join(', ')}
+function buildTeamsPrint(){
+  var n=T(),h='<h1>🎯 PÉTANQUE MERCREDI</h1><div class="sub">'+esc(weekLabel())+' · '+n+' équipes</div><h2>Les équipes</h2>';
+  for(var t=1;t<=n;t++)h+='<h3>Équipe '+t+'</h3><div>'+teamNames(t)+'</div>';
+  h+='<h2>Les parties</h2>';
+  schedule(n).forEach(function(rd,p){
+    h+='<h3>Partie '+(p+1)+'</h3>';
+    rd.matches.forEach(function(mt,m){h+='<div class="mt">Terrain '+(m+1)+' : '+teamNames(mt[0])+' — '+teamNames(mt[1])+'</div>'});
+    if(rd.bye.length)h+='<div class="mt">Au repos : Équipe '+rd.bye.join(', ')+'</div>';
+  });
+  $('pa').innerHTML=h;
+}
+function printTeams(){
+  buildTeamsPrint();
+  var name='Equipes_petanque_'+S.weekDate;
+  toast('Choisissez « Enregistrer au format PDF »');
+  setTimeout(function(){
+    try{if(window.JMNative&&JMNative.printPdf){JMNative.printPdf(name);return}}catch(e){}
+    window.print();
+  },400);
 }
 function makePdf(){
   buildPdf();
@@ -1795,6 +1817,7 @@ document.addEventListener('click',function(e){
     case 'lineclear':ask('Vider tous les messages LINE gardés sur ce téléphone ?',function(){JMNative.lineClear();S.lineProp=[];save();render()});break;
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'pdf':makePdf();break;
+    case 'printteams':printTeams();break;
     case 'sharepdf':sharePdf();break;
     case 'shareimg':shareImage();break;
     case 'sharemoney':moneyPdf();break;
