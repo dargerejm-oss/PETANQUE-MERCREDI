@@ -1256,32 +1256,60 @@ function drawListePage(k,ph){
   for(var ci=0;ci<2;ci++){var x=PM+ci*(COLW+CGAP),y=TOPY;lay.cols[ci].forEach(function(i){y+=blockHeight(c,B[i],fs,COLW,true,x,y)})}
   return cv;
 }
-/* 4e page : bilan (totaux, alertes et annonces) */
-function bilanPage(){
-  var cv=rcMk(PW,PHT),c=cv.getContext('2d'),ins=inscrits(),has=!!(S.teams&&S.teams.length),teams=has?S.teams:[];
+/* 4e page : bilan complet (totaux, alertes regroupées, femmes, tireurs) et liste des équipes avec leurs parties */
+function bilanBlocks(){
+  var ins=inscrits(),has=!!(S.teams&&S.teams.length),teams=has?S.teams:[],NT=teams.length;
   var n=ins.length,tir=ins.filter(function(p){return p.r==='T'}).length,poi=ins.filter(function(p){return p.r==='P'}).length,
-      fem=ins.filter(function(p){return p.f}).length,nonPaye=ins.filter(function(p){return !p.p}).length,
+      femList=ins.filter(function(p){return p.f}),nonPaye=ins.filter(function(p){return !p.p}).length,
       sansPh=ins.filter(function(p){return !AVM[p.id]&&!AVS[p.id]}).length,hom=homonyms().length;
-  var sansT=teams.filter(function(t){return !t.some(function(id){return (byId(id)||{}).r==='T'})}).length,
-      dbl=teams.filter(function(t){return t.length===2}).length,
-      deuxF=has?equipesDeuxF():[],dbad=has?dblBad(S.teams):0,parties=has?schedule(T()).length:0;
-  var rows=[['Joueurs inscrits',n],['🎯 Tireurs',tir],['♀ Femmes',fem],['Pointeurs',poi],['Équipes',teams.length],['Équipes sans tireur',sansT],['Doublettes',dbl],['Parties',parties],['Joueurs non payés',nonPaye],['Joueurs sans photo',sansPh],['Prénoms en double',hom]];
-  var al=[];
-  if(!has)al.push('Équipes pas encore tirées');
-  if(deuxF.length)al.push('Deux femmes ensemble dans l’équipe '+deuxF.join(', '));
-  if(dbad)al.push(dbad+' doublette(s) à corriger (femme ou tireur manquant)');
-  if(sansT)al.push(sansT+' équipe(s) sans tireur');
-  if(nonPaye)al.push(nonPaye+' joueur(s) pas encore payé(s)');
-  if(hom)al.push(hom+' prénom(s) en double à préciser');
-  if(!al.length)al.push('Aucune alerte ✔');
+  var info=teams.map(function(t,i){
+    var fs2=t.map(function(id){return byId(id)||{}}),tt=fs2.filter(function(q){return q.r==='T'}).length,ff=fs2.filter(function(q){return q.f}).length;
+    return {n:i+1,nb:t.length,tir:tt,fem:ff,sansT:tt===0,deuxF:ff>1,dbl:t.length===2&&(ff>0||tt===0),parties:[]};
+  });
+  if(has)schedule(NT).forEach(function(rd,p){
+    rd.matches.forEach(function(mt,m){[mt[0],mt[1]].forEach(function(tm){if(info[tm-1])info[tm-1].parties.push('P'+(p+1)+' T'+(m+1))})});
+    rd.bye.forEach(function(tm){if(info[tm-1])info[tm-1].parties.push('P'+(p+1)+' repos')});
+  });
+  var list=function(arr){return arr.length?arr.join(', '):'aucune'};
+  var sT=info.filter(function(x){return x.sansT}).map(function(x){return x.n}),
+      dF=info.filter(function(x){return x.deuxF}).map(function(x){return x.n}),
+      dB=info.filter(function(x){return x.dbl}).map(function(x){return x.n}),
+      fE=info.filter(function(x){return x.fem>0}).map(function(x){return x.n});
+  var L=[{h:'Bilan total'}],R=[{h:'Équipes et parties'}];
+  var row=function(a,b){L.push({segs:[{t:a+' : ',b:1},{t:String(b)}]})};
+  row('Joueurs inscrits',n);row('🎯 Tireurs',tir);row('♀ Femmes',femList.length);row('Pointeurs',poi);
+  row('Équipes',NT);row('Parties',has?schedule(NT).length:0);row('Joueurs non payés',nonPaye);row('Joueurs sans photo',sansPh);row('Prénoms en double',hom);
+  L.push({segs:[{t:'♀ où sont les femmes : ',b:1},{t:'équipes '+list(fE)}]});
+  L.push({segs:[{t:'Tireurs : '+tir+' pour '+NT+' équipes'+(tir<NT?' ('+(NT-tir)+' de moins)':''),b:1}]});
+  L.push({h:'Alertes et annonces'});
+  if(!has)L.push({segs:[{t:'• Équipes pas encore tirées',red:1,b:1}]});
+  else{
+    if(sT.length)L.push({segs:[{t:'• Équipes sans tireur : '+list(sT),red:1,b:1}]});
+    if(dF.length)L.push({segs:[{t:'• Deux femmes ensemble : équipes '+list(dF),red:1,b:1}]});
+    if(dB.length)L.push({segs:[{t:'• Doublettes à corriger (femme ou tireur) : équipes '+list(dB),red:1,b:1}]});
+    if(nonPaye)L.push({segs:[{t:'• '+nonPaye+' joueur(s) pas encore payé(s)'}]});
+    if(hom)L.push({segs:[{t:'• '+hom+' prénom(s) en double à préciser'}]});
+    if(!sT.length&&!dF.length&&!dB.length&&!nonPaye&&!hom)L.push({segs:[{t:'• Aucune alerte ✔'}]});
+  }
+  if(!has)R.push({segs:[{t:'Les équipes ne sont pas encore tirées.'}]});
+  else info.forEach(function(x){
+    var fl=[];if(x.sansT)fl.push('sans tireur');if(x.deuxF)fl.push('2 femmes');if(x.dbl)fl.push('doublette à corriger');
+    R.push({segs:[{t:'Équipe '+x.n+' ('+x.nb+') · 🎯 '+x.tir+' · ♀ '+x.fem+(fl.length?' · ⚠️ '+fl.join(', '):''),b:1,red:fl.length?1:0}]});
+    R.push({segs:teamSegs(x.n,false)});
+    R.push({segs:[{t:'Parties : '+(x.parties.length?x.parties.join(' · '):'aucune')}]});
+  });
+  return {L:L,R:R};
+}
+function bilanPage(){
+  var D=bilanBlocks(),cv=rcMk(PW,PHT),c=cv.getContext('2d'),fs=34,ok=false;
+  for(fs=34;fs>=16;fs-=2){
+    var hl=0,hr=0;D.L.forEach(function(b){hl+=blockHeight(MC,b,fs,COLW,false,0,0)});D.R.forEach(function(b){hr+=blockHeight(MC,b,fs,COLW,false,0,0)});
+    if(Math.max(hl,hr)<=PHT-TOPY-70){ok=true;break}
+  }
   c.fillStyle='#14532d';c.font='bold 60px sans-serif';c.fillText('🎯 PÉTANQUE MERCREDI',PM,100);
-  c.fillStyle='#456';c.font='34px sans-serif';c.fillText(weekLabel()+' · Bilan',PM,150);
+  c.fillStyle='#456';c.font='34px sans-serif';c.fillText(weekLabel()+' · Bilan et alertes',PM,150);
   c.fillStyle='#14532d';c.fillRect(PM,175,PW-2*PM,4);
-  var y=250;
-  rows.forEach(function(r){c.fillStyle='#111';c.font='bold 40px sans-serif';c.textAlign='left';c.fillText(r[0],PM,y);c.textAlign='right';c.fillText(String(r[1]),PW-PM,y);c.textAlign='left';c.fillStyle='#ccc';c.fillRect(PM,y+16,PW-2*PM,2);y+=72});
-  y+=40;c.fillStyle='#14532d';c.font='bold 48px sans-serif';c.fillText('Alertes et annonces',PM,y);y+=70;
-  c.fillStyle='#111';c.font='36px sans-serif';
-  al.forEach(function(a){y=wrapT(c,'• '+a,PM,y,PW-2*PM,50)+12});
+  [D.L,D.R].forEach(function(col,ci){var x=PM+ci*(COLW+CGAP),y=TOPY;col.forEach(function(b){y+=blockHeight(c,b,fs,COLW,true,x,y)})});
   return cv;
 }
 async function listesPdfBytes(){
