@@ -183,7 +183,7 @@ tr.p1 td{background:#fff8d6}tr.p2 td{background:#eceff1}tr.p3 td{background:#fbe
  #pa .mt{font-size:10pt;padding:2pt 0}
  #pa .brk{page-break-before:always}
 }
-.cred{text-align:center;font-size:.85rem;color:#456;padding:.8rem .5rem 0}.cred a{color:#1565c0;font-weight:800}
+.cred{text-align:center;font-size:.72rem;font-weight:500;color:#456;padding:.8rem .5rem 0}.cred a{color:#1565c0;font-weight:800}
 .dots{display:flex;justify-content:center;gap:.4rem;margin:.6rem 0}
 .dots i{width:.7rem;height:.7rem;border-radius:50%;background:#cfd8dc}
 .dots i.on{background:#2e7d32}
@@ -1145,7 +1145,7 @@ function buildPdf(){
       h+='<div class="mt">Terrain '+(m+1)+' : Éq. '+mt[0]+' <b>'+(a===''?'–':a)+'</b> — <b>'+(b===''?'–':b)+'</b> Éq. '+mt[1]+'</div>'});
     if(rd.bye.length)h+='<div class="mt">Au repos : Éq. '+rd.bye.join(', ')+'</div>';
   });
-  h+='<div class="sub" style="margin-top:12pt;text-align:center">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
+  h+='<div class="sub" style="margin-top:12pt;text-align:center;font-size:.72rem;font-weight:500">Développé par JM Dargère · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   $('pa').innerHTML=h;
 }
 function makePdf(){
