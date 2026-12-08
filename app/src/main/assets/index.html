@@ -791,6 +791,27 @@ function viewPaper(){
   return h;
 }
 function equipesDeuxF(){var r=[];(S.teams||[]).forEach(function(t,i){if(nbF(t)>1)r.push(i+1)});return r}
+/* Déplacer un joueur d'une équipe vers une équipe incomplète, sans refaire le tirage */
+function mvOpen(n){
+  var h='<h3>↔️ Déplacer un joueur de l’équipe '+n+'</h3><p class="note">Touchez le joueur à déplacer.</p>';
+  (S.teams[n-1]||[]).forEach(function(id){var q=byId(id)||{n:'?'};h+='<button class="btn g" style="display:block;width:100%;margin:.3rem 0;font-size:1.1rem" data-a="mvpick" data-id="'+id+'" data-n="'+n+'">'+(q.r==='T'?'🎯 ':'')+esc(q.n)+'</button>'});
+  return h+'<button class="btn" onclick="closeModal()">Annuler</button>';
+}
+function mvPick(id,n){
+  var q=byId(id)||{n:'?'},h='<h3>Déplacer '+esc(q.n)+' vers…</h3><p class="note">Équipes de moins de 3 joueurs (dont les doublettes).</p>',k=0;
+  for(var t=1;t<=T();t++){if(t===n)continue;var sz=(S.teams[t-1]||[]).length;if(sz<3){k++;h+='<button class="btn b" style="display:block;width:100%;margin:.3rem 0" data-a="mvto" data-id="'+id+'" data-from="'+n+'" data-to="'+t+'">Équipe '+t+' ('+sz+' joueur'+(sz>1?'s':'')+')</button>'}}
+  if(!k)h+='<p>Aucune équipe incomplète.</p>';
+  return h+'<button class="btn" onclick="closeModal()">Annuler</button>';
+}
+function mvTo(id,from,to){
+  var a=S.teams[from-1]||[],b=S.teams[to-1]||[];
+  if(a.length<=1){toast('L’équipe '+from+' ne peut pas perdre un joueur');return}
+  S.teams[from-1]=a.filter(function(x){return x!==id});
+  S.teams[to-1]=b.concat([id]);
+  delete S.tnotes[from];delete S.tnotes[to];
+  save();closeModal();render();
+  toast((byId(id)||{n:'Joueur'}).n+' déplacé vers l’équipe '+to+(dblBad(S.teams)?' · ⚠️ voir les contrôles':''),5000);
+}
 function alerteF(){if(!oneFOn())return '';var r=equipesDeuxF();return r.length?'<div class="warn" style="font-weight:800;border:2px solid #c62828">⚠️ Deux femmes ensemble dans l’équipe '+r.join(', ')+'. Utilisez « Refaire le tirage » ou modifiez l’équipe (✏️).</div><button class="btn r" data-a="redrawnow" style="margin-top:.4rem">🔁 Refaire le tirage maintenant</button>':''}
 function apresTirage(){
   var bad=dblBad(S.teams||[]);
@@ -814,7 +835,7 @@ function viewTeamsDone(){
   for(var n=1;n<=T();n++){
     var hasT=teamHasT(n);if(!hasT)sans++;
     if(S.editTeam===n)h+='<div class="tc"><div class="tb">'+n+'</div><input type="text" data-tn="'+n+'" value="'+esc(tplayers(n))+'"><button data-a="editteam" data-n="0">✔</button></div>';
-    else h+='<div class="tc'+(hasT?'':' nt')+(oneFOn()&&nbF(S.teams[n-1]||[])>1?' nw':(hasT?' ok':''))+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(femH).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button></div>';
+    else h+='<div class="tc'+(hasT?'':' nt')+(oneFOn()&&nbF(S.teams[n-1]||[])>1?' nw':(hasT?' ok':''))+'"><div class="tb">'+n+'</div><div class="tl">'+teamList(n).map(femH).join('<br>')+'</div><button data-a="editteam" data-n="'+n+'">✏️</button><button class="btn b sm" data-a="mvopen" data-n="'+n+'">↔️ Déplacer</button></div>';
   }
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
   h+=controleEq();
@@ -939,7 +960,7 @@ function tresCheck(){
 function tresTeamBlock(i){
   var n=i+1;
   if(S.editTeam===n)return '<div class="mc"><div class="ct">Équipe '+n+'</div><input type="text" data-tn="'+n+'" value="'+esc(tplayers(n))+'"><button class="btn b sm" data-a="editteam" data-n="0">✔ Enregistrer</button></div>';
-  return '<div class="mc"><div class="ct">Équipe '+n+'</div>'+(S.teams[i]||[]).map(tresMember).join('')+'<button class="btn g sm" data-a="editteam" data-n="'+n+'">✏️ Modifier cette équipe</button></div>';
+  return '<div class="mc"><div class="ct">Équipe '+n+'</div>'+(S.teams[i]||[]).map(tresMember).join('')+'<button class="btn g sm" data-a="editteam" data-n="'+n+'">✏️ Modifier cette équipe</button><button class="btn b sm" data-a="mvopen" data-n="'+n+'">↔️ Déplacer un joueur</button></div>';
 }
 function tresEq(){
   if(!S.teams){
@@ -1823,6 +1844,9 @@ document.addEventListener('click',function(e){
     case 'livefin':liveFinish();break;
     case 'paperfin':{var I2=paperInfo(),teams=[],i;for(i=0;i<I2.t;i++)teams.push([]);I2.ins.forEach(function(p){teams[+S.paper[p.id]-1].push(p.id)});setTeams(teams);render();toast('Équipes faites ✔');setTimeout(apresTirage,1500);break}
     case 'editteam':S.editTeam=+el.getAttribute('data-n');save();render();break;
+    case 'mvopen':openModal(mvOpen(+el.getAttribute('data-n')));break;
+    case 'mvpick':openModal(mvPick(+el.getAttribute('data-id'),+el.getAttribute('data-n')));break;
+    case 'mvto':mvTo(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to'));break;
     case 'redrawnow':{var doNew=function(){closeModal();doAutoDraw();window.scrollTo(0,0);toast('Nouveau tirage fait ✔')};if(Object.keys(S.scores||{}).length)ask('Refaire le tirage <b>efface les scores</b>. Continuer ?',doNew);else doNew();break}
     case 'redraw':ask('Refaire le tirage <b>efface les équipes et les scores</b>. Continuer ?',function(){S.teams=null;S.mode='';S.scores={};S.tnotes={};save();render()});break;
     case 'startparty':S.party=0;S.step='par';save();render();window.scrollTo(0,0);break;
