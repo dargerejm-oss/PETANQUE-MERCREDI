@@ -535,8 +535,7 @@ public class MainActivity extends Activity {
                                     Intent i = new Intent(Intent.ACTION_SEND);
                                     i.setType("audio/wav");
                                     i.putExtra(Intent.EXTRA_STREAM, u);
-                                    i.putExtra(Intent.EXTRA_TEXT, caption);
-                                    i.putExtra(Intent.EXTRA_SUBJECT, caption);
+                                                                        i.putExtra(Intent.EXTRA_SUBJECT, caption);
                                     i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                                     try {
                                         i.setPackage("jp.naver.line.android");
@@ -555,6 +554,26 @@ public class MainActivity extends Activity {
                     });
                     tts[0].synthesizeToFile(text, null, f, "annonce");
                 });
+            });
+        }
+
+        /* ---- légende d'une partie envoyée en texte (LINE) ---- */
+        @JavascriptInterface
+        public void shareText(final String text) {
+            runOnUiThread(() -> {
+                try {
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType("text/plain");
+                    i.putExtra(Intent.EXTRA_TEXT, text);
+                    try {
+                        i.setPackage("jp.naver.line.android");
+                        startActivity(i);
+                    } catch (Exception noLine) {
+                        i.setPackage(null);
+                        startActivity(Intent.createChooser(i, "Envoyer vers..."));
+                    }
+                } catch (Exception ignored) {
+                }
             });
         }
 
