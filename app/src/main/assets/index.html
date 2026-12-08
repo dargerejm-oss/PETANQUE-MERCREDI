@@ -1241,14 +1241,17 @@ function blockHeight(c,b,fs,W,draw,x,y){
   return flowDraw(c,tokensOf(b.segs),x,y,W,fs,!draw)+Math.round(fs*0.6);
 }
 function layoutPage(B,fs){
-  var hs=B.map(function(b){return blockHeight(MC,b,fs,COLW,false,0,0)}),total=hs.reduce(function(a,v){return a+v},0),target=total/2;
+  var hs=B.map(function(b){return blockHeight(MC,b,fs,COLW,false,0,0)});
+  /* un titre reste toujours avec le bloc qui le suit */
+  var G=[],i=0;while(i<B.length){if(B[i].h&&i+1<B.length){G.push([i,i+1]);i+=2}else{G.push([i]);i+=1}}
+  var gh=G.map(function(g){return g.reduce(function(a,k){return a+hs[k]},0)}),total=gh.reduce(function(a,v){return a+v},0),target=total/2;
   var cols=[[],[]],colH=[0,0],col=0,acc=0;
-  B.forEach(function(b,i){if(col===0&&acc>0&&acc+hs[i]/2>target){col=1;acc=0}cols[col].push(i);colH[col]+=hs[i];acc+=hs[i]});
+  G.forEach(function(g,j){if(col===0&&acc>0&&acc+gh[j]/2>target){col=1;acc=0}g.forEach(function(k){cols[col].push(k)});colH[col]+=gh[j];acc+=gh[j]});
   return {cols:cols,ok:Math.max(colH[0],colH[1])<=PHT-TOPY-70};
 }
 function drawListePage(k,ph){
-  var B=listeBlocks(k,ph),fs=40,lay=null;
-  for(fs=40;fs>=20;fs-=2){lay=layoutPage(B,fs);if(lay.ok)break}
+  var B=listeBlocks(k,ph),fs=56,lay=null;
+  for(fs=56;fs>=20;fs-=2){lay=layoutPage(B,fs);if(lay.ok)break}
   var cv=rcMk(PW,PHT),c=cv.getContext('2d');
   c.fillStyle='#14532d';c.font='bold 60px sans-serif';c.fillText('🎯 PÉTANQUE MERCREDI',PM,100);
   c.fillStyle='#456';c.font='34px sans-serif';c.fillText(weekLabel()+' · '+(k==='j'?'Liste des joueurs (avant le tirage)':k==='e'?'Liste des équipes':'Liste des parties'),PM,150);
@@ -1256,14 +1259,37 @@ function drawListePage(k,ph){
   for(var ci=0;ci<2;ci++){var x=PM+ci*(COLW+CGAP),y=TOPY;lay.cols[ci].forEach(function(i){y+=blockHeight(c,B[i],fs,COLW,true,x,y)})}
   return cv;
 }
-/* 4e page : bilan complet (totaux, alertes regroupées, femmes, tireurs) et liste des équipes avec leurs parties */
+/* Alertes : mêmes contrôles que l'écran (teamProblems, homBlock, unpaid), avec la solution proposée */
+function solFor(x){
+  if(x.indexOf('Femme dans une doublette')===0)return 'Déplacer la femme dans une triplette (↔️ Déplacer), ou refaire le tirage.';
+  if(x.indexOf('Deux femmes ensemble')===0)return 'Échanger une des deux femmes avec une équipe qui n’en a pas (⇄ Échanger).';
+  if(x.indexOf('Pas de tireur')===0)return 'Déplacer ou échanger un 🎯 depuis une équipe qui en a deux (↔️ / ⇄).';
+  if(x.indexOf('Deux tireurs')===0)return 'Déplacer un des deux 🎯 vers une équipe sans tireur (↔️ Déplacer).';
+  if(x.indexOf('Pas de femme')===0)return 'Déplacer une femme vers cette équipe (↔️ Déplacer), sans créer de deuxième femme ailleurs.';
+  return 'Vérifier l’équipe concernée (✏️ / ↔️ / ⇄).';
+}
+function alertesAppli(){
+  var A=[],ins=inscrits(),has=!!(S.teams&&S.teams.length),NT=has?S.teams.length:0;
+  if(!has)A.push({x:'Équipes pas encore tirées',s:'Faire le tirage (étape Équipes).'});
+  if(ins.length<18)A.push({x:'Moins de 18 inscrits : il en manque '+(18-ins.length),s:'Inscrire d’autres joueurs dans la liste.'});
+  if(has){
+    teamProblems().forEach(function(pb){A.push({x:pb.x,s:solFor(pb.x)})});
+    var tir=ins.filter(function(p){return p.r==='T'}).length;
+    if(ins.length>=18&&tir<NT)A.push({x:'Tireurs : '+tir+' pour '+NT+' équipes',s:'Cocher 🎯 sur les joueurs qui tirent (liste des inscrits).'});
+  }
+  var nonP=ins.filter(function(p){return !p.p}).length;
+  if(nonP)A.push({x:nonP+' joueur(s) non payé(s)',s:'Encaisser, ou accepter : ils sont tirés quand même.'});
+  var hb=homBlock().length;
+  if(hb)A.push({x:hb+' prénom(s) en double sans précision',s:'Ajouter une précision (ex. « Jean M. ») dans la fiche du joueur.'});
+  return A;
+}
 function bilanBlocks(){
   var ins=inscrits(),has=!!(S.teams&&S.teams.length),teams=has?S.teams:[],NT=teams.length;
   var n=ins.length,tir=ins.filter(function(p){return p.r==='T'}).length,poi=ins.filter(function(p){return p.r==='P'}).length,
       femList=ins.filter(function(p){return p.f}),nonPaye=ins.filter(function(p){return !p.p}).length,
       sansPh=ins.filter(function(p){return !AVM[p.id]&&!AVS[p.id]}).length,hom=homonyms().length;
   var info=teams.map(function(t,i){
-    var fs2=t.map(function(id){return byId(id)||{}}),tt=fs2.filter(function(q){return q.r==='T'}).length,ff=fs2.filter(function(q){return q.f}).length;
+    var q2=t.map(function(id){return byId(id)||{}}),tt=q2.filter(function(q){return q.r==='T'}).length,ff=q2.filter(function(q){return q.f}).length;
     return {n:i+1,nb:t.length,tir:tt,fem:ff,sansT:tt===0,deuxF:ff>1,dbl:t.length===2&&(ff>0||tt===0),parties:[]};
   });
   if(has)schedule(NT).forEach(function(rd,p){
@@ -1271,10 +1297,7 @@ function bilanBlocks(){
     rd.bye.forEach(function(tm){if(info[tm-1])info[tm-1].parties.push('P'+(p+1)+' repos')});
   });
   var list=function(arr){return arr.length?arr.join(', '):'aucune'};
-  var sT=info.filter(function(x){return x.sansT}).map(function(x){return x.n}),
-      dF=info.filter(function(x){return x.deuxF}).map(function(x){return x.n}),
-      dB=info.filter(function(x){return x.dbl}).map(function(x){return x.n}),
-      fE=info.filter(function(x){return x.fem>0}).map(function(x){return x.n});
+  var fE=info.filter(function(x){return x.fem>0}).map(function(x){return x.n});
   var L=[{h:'Bilan total'}],R=[{h:'Équipes et parties'}];
   var row=function(a,b){L.push({segs:[{t:a+' : ',b:1},{t:String(b)}]})};
   row('Joueurs inscrits',n);row('🎯 Tireurs',tir);row('♀ Femmes',femList.length);row('Pointeurs',poi);
@@ -1282,15 +1305,9 @@ function bilanBlocks(){
   L.push({segs:[{t:'♀ où sont les femmes : ',b:1},{t:'équipes '+list(fE)}]});
   L.push({segs:[{t:'Tireurs : '+tir+' pour '+NT+' équipes'+(tir<NT?' ('+(NT-tir)+' de moins)':''),b:1}]});
   L.push({h:'Alertes et annonces'});
-  if(!has)L.push({segs:[{t:'• Équipes pas encore tirées',red:1,b:1}]});
-  else{
-    if(sT.length)L.push({segs:[{t:'• Équipes sans tireur : '+list(sT),red:1,b:1}]});
-    if(dF.length)L.push({segs:[{t:'• Deux femmes ensemble : équipes '+list(dF),red:1,b:1}]});
-    if(dB.length)L.push({segs:[{t:'• Doublettes à corriger (femme ou tireur) : équipes '+list(dB),red:1,b:1}]});
-    if(nonPaye)L.push({segs:[{t:'• '+nonPaye+' joueur(s) pas encore payé(s)'}]});
-    if(hom)L.push({segs:[{t:'• '+hom+' prénom(s) en double à préciser'}]});
-    if(!sT.length&&!dF.length&&!dB.length&&!nonPaye&&!hom)L.push({segs:[{t:'• Aucune alerte ✔'}]});
-  }
+  var A=alertesAppli();
+  if(!A.length)L.push({segs:[{t:'• Aucune alerte ✔',b:1}]});
+  else A.forEach(function(a){L.push({segs:[{t:'• '+a.x,red:1,b:1}]})});
   if(!has)R.push({segs:[{t:'Les équipes ne sont pas encore tirées.'}]});
   else info.forEach(function(x){
     var fl=[];if(x.sansT)fl.push('sans tireur');if(x.deuxF)fl.push('2 femmes');if(x.dbl)fl.push('doublette à corriger');
@@ -1300,22 +1317,36 @@ function bilanBlocks(){
   });
   return {L:L,R:R};
 }
-function bilanPage(){
-  var D=bilanBlocks(),cv=rcMk(PW,PHT),c=cv.getContext('2d'),fs=34,ok=false;
+function solutionsBlocks(){
+  var A=alertesAppli(),L=[{h:'Solutions'}],R=[{h:'Actions dans l’appli'}];
+  if(!A.length)L.push({segs:[{t:'Aucune alerte : rien à corriger ✔',b:1}]});
+  A.forEach(function(a){L.push({segs:[{t:'⚠️ '+a.x,red:1,b:1}]});L.push({segs:[{t:'→ '+a.s}]})});
+  R.push({segs:[{t:'↔️ Déplacer',b:1},{t:' : un joueur vers une équipe de moins de 3.'}]});
+  R.push({segs:[{t:'⇄ Échanger',b:1},{t:' : deux joueurs entre équipes complètes.'}]});
+  R.push({segs:[{t:'✏️ Équipe',b:1},{t:' : modifier une équipe à la main.'}]});
+  R.push({segs:[{t:'🔁 Refaire le tirage',b:1},{t:' : efface les équipes et les scores (à éviter après les premières parties).'}]});
+  R.push({segs:[{t:'Inscrits',b:1},{t:' : cocher 🎯 (tireur), ♀ (femme), payé, ou préciser un prénom en double.'}]});
+  return {L:L,R:R};
+}
+function drawTwoCols(title,L,R){
+  var fs,ok=false;
   for(fs=34;fs>=16;fs-=2){
-    var hl=0,hr=0;D.L.forEach(function(b){hl+=blockHeight(MC,b,fs,COLW,false,0,0)});D.R.forEach(function(b){hr+=blockHeight(MC,b,fs,COLW,false,0,0)});
+    var hl=0,hr=0;L.forEach(function(b){hl+=blockHeight(MC,b,fs,COLW,false,0,0)});R.forEach(function(b){hr+=blockHeight(MC,b,fs,COLW,false,0,0)});
     if(Math.max(hl,hr)<=PHT-TOPY-70){ok=true;break}
   }
+  var cv=rcMk(PW,PHT),c=cv.getContext('2d');
   c.fillStyle='#14532d';c.font='bold 60px sans-serif';c.fillText('🎯 PÉTANQUE MERCREDI',PM,100);
-  c.fillStyle='#456';c.font='34px sans-serif';c.fillText(weekLabel()+' · Bilan et alertes',PM,150);
+  c.fillStyle='#456';c.font='34px sans-serif';c.fillText(weekLabel()+' · '+title,PM,150);
   c.fillStyle='#14532d';c.fillRect(PM,175,PW-2*PM,4);
-  [D.L,D.R].forEach(function(col,ci){var x=PM+ci*(COLW+CGAP),y=TOPY;col.forEach(function(b){y+=blockHeight(c,b,fs,COLW,true,x,y)})});
+  [L,R].forEach(function(col,ci){var x=PM+ci*(COLW+CGAP),y=TOPY;col.forEach(function(b){y+=blockHeight(c,b,fs,COLW,true,x,y)})});
   return cv;
 }
+function bilanPage(){var D=bilanBlocks();return drawTwoCols('Bilan et alertes',D.L,D.R)}
+function solutionsPage(){var D=solutionsBlocks();return drawTwoCols('Solutions',D.L,D.R)}
 async function listesPdfBytes(){
   var ph=phOn('all');
   if(ph){var urls={};S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}))}
-  var pages=['j','e','p'].map(function(k){return drawListePage(k,ph)}).concat([bilanPage()]);
+  var pages=['j','e','p'].map(function(k){return drawListePage(k,ph)}).concat([bilanPage(),solutionsPage()]);
   return jpegsToPdf(pages.map(function(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.92).split(',')[1])}));
 }
 async function sendListes(app){
