@@ -798,10 +798,26 @@ function mvOpen(n){
   return h+'<button class="btn" onclick="closeModal()">Annuler</button>';
 }
 function mvPick(id,n){
-  var q=byId(id)||{n:'?'},h='<h3>Déplacer '+esc(q.n)+' vers…</h3><p class="note">Équipes de moins de 3 joueurs (dont les doublettes).</p>',k=0;
-  for(var t=1;t<=T();t++){if(t===n)continue;var sz=(S.teams[t-1]||[]).length;if(sz<3){k++;h+='<button class="btn b" style="display:block;width:100%;margin:.3rem 0" data-a="mvto" data-id="'+id+'" data-from="'+n+'" data-to="'+t+'">Équipe '+t+' ('+sz+' joueur'+(sz>1?'s':'')+')</button>'}}
-  if(!k)h+='<p>Aucune équipe incomplète.</p>';
+  var q=byId(id)||{n:'?'},h='<h3>Déplacer ou échanger '+esc(q.n)+'</h3><p class="note">Équipe incomplète : le joueur part simplement. Équipe complète (3) : un joueur de cette équipe prend sa place.</p>',k=0;
+  for(var t=1;t<=T();t++){if(t===n)continue;var sz=(S.teams[t-1]||[]).length;k++;
+    if(sz<3)h+='<button class="btn b" style="display:block;width:100%;margin:.3rem 0" data-a="mvto" data-id="'+id+'" data-from="'+n+'" data-to="'+t+'">➜ Déplacer vers l’équipe '+t+' ('+sz+' joueur'+(sz>1?'s':'')+')</button>';
+    else h+='<button class="btn p" style="display:block;width:100%;margin:.3rem 0" data-a="mvswapopen" data-id="'+id+'" data-from="'+n+'" data-to="'+t+'">⇄ Échanger avec l’équipe '+t+' (complète)</button>'}
+  if(!k)h+='<p>Aucune autre équipe.</p>';
   return h+'<button class="btn" onclick="closeModal()">Annuler</button>';
+}
+function mvSwapOpen(id,from,to){
+  var q=byId(id)||{n:'?'},h='<h3>Échanger '+esc(q.n)+' avec…</h3><p class="note">Touchez le joueur de l’équipe '+to+' qui prendra la place de '+esc(q.n)+' dans l’équipe '+from+'.</p>';
+  (S.teams[to-1]||[]).forEach(function(oid){var o=byId(oid)||{n:'?'};h+='<button class="btn p" style="display:block;width:100%;margin:.3rem 0;font-size:1.05rem" data-a="mvswap" data-id="'+id+'" data-from="'+from+'" data-to="'+to+'" data-other="'+oid+'">'+(o.r==='T'?'🎯 ':'')+esc(o.n)+'</button>'});
+  return h+'<button class="btn" onclick="closeModal()">Annuler</button>';
+}
+function mvSwap(id,from,to,oid){
+  var a=S.teams[from-1]||[],b=S.teams[to-1]||[];
+  if(a.indexOf(id)<0||b.indexOf(oid)<0){toast('Liste changée : rouvrez le menu Déplacer');closeModal();return}
+  S.teams[from-1]=a.map(function(x){return x===id?oid:x});
+  S.teams[to-1]=b.map(function(x){return x===oid?id:x});
+  delete S.tnotes[from];delete S.tnotes[to];
+  save();closeModal();render();
+  toast((byId(id)||{n:'Joueur'}).n+' ⇄ '+(byId(oid)||{n:'Joueur'}).n+' échangés'+(dblBad(S.teams)?' · ⚠️ voir les contrôles':''),5000);
 }
 function mvTo(id,from,to){
   var a=S.teams[from-1]||[],b=S.teams[to-1]||[];
@@ -1892,6 +1908,8 @@ document.addEventListener('click',function(e){
     case 'mvopen':openModal(mvOpen(+el.getAttribute('data-n')));break;
     case 'mvpick':openModal(mvPick(+el.getAttribute('data-id'),+el.getAttribute('data-n')));break;
     case 'mvto':mvTo(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to'));break;
+    case 'mvswapopen':openModal(mvSwapOpen(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to')));break;
+    case 'mvswap':mvSwap(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to'),+el.getAttribute('data-other'));break;
     case 'redrawnow':{var doNew=function(){closeModal();doAutoDraw();window.scrollTo(0,0);toast('Nouveau tirage fait ✔')};if(Object.keys(S.scores||{}).length)ask('Refaire le tirage <b>efface les scores</b>. Continuer ?',doNew);else doNew();break}
     case 'redraw':ask('Refaire le tirage <b>efface les équipes et les scores</b>. Continuer ?',function(){S.teams=null;S.mode='';S.scores={};S.tnotes={};save();render()});break;
     case 'startparty':S.party=0;S.step='par';save();render();window.scrollTo(0,0);break;
