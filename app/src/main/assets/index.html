@@ -1888,10 +1888,40 @@ function retirerDeEquipe(id){
   S.teams[i]=S.teams[i].filter(function(x){return x!==id});delete S.tnotes[i+1];
   var msg=p.n+' retiré de l’équipe '+(i+1);
   if(S.teams[i].length<2){
-    var big=-1;S.teams.forEach(function(tm,k){if(big<0&&k!==i&&tm.length===3&&tm.some(function(x){return byId(x).r!=='T'}))big=k});
-    if(big>=0){var cand=S.teams[big].slice().reverse().filter(function(x){return byId(x).r!=='T'});if(oneFOn()){var wi=nbF(S.teams[i]);cand.sort(function(a,b){return ((byId(a).f&&wi>0)?1:0)-((byId(b).f&&wi>0)?1:0)})}var mv=cand[0];S.teams[big]=S.teams[big].filter(function(x){return x!==mv});delete S.tnotes[big+1];S.teams[i].push(mv);msg+=' ; '+byId(mv).n+' passe de l’équipe '+(big+1)+' à l’équipe '+(i+1)}
+    /* Compléter avec un joueur d’une triplette, seulement si aucune règle n’est cassée :
+       pas de femme dans une doublette, et la triplette restante ne doit pas devenir une doublette avec une femme */
+    var done=false;
+    S.teams.forEach(function(tm,k){
+      if(done||k===i||tm.length!==3||nbF(S.teams[i])>0||nbF(tm)>0)return;
+      var cand=tm.filter(function(x){return byId(x).r!=='T'&&!byId(x).f});
+      if(!cand.length)return;
+      var mv=cand[cand.length-1];
+      S.teams[k]=tm.filter(function(x){return x!==mv});delete S.tnotes[k+1];
+      S.teams[i]=S.teams[i].concat([mv]);delete S.tnotes[i+1];
+      msg+=' · '+byId(mv).n+' passe de l’équipe '+(k+1)+' à l’équipe '+(i+1);done=true;
+    });
+    if(!done)msg+=' · ⚠️ équipe '+(i+1)+' incomplète : à compléter avec « ✏️ » ou « ↔️ Déplacer »';
   }
+  msg+=fixDblWoman(i);
   return msg;
+}
+/* Une doublette ne doit pas contenir de femme : on échange la femme avec un joueur non-femme d'une triplette sans femme, même statut de tireur */
+function fixDblWoman(i){
+  if(S.teams[i].length!==2||nbF(S.teams[i])===0)return '';
+  var ws=S.teams[i].filter(function(x){return byId(x).f});
+  for(var w=0;w<ws.length;w++){
+    for(var k=0;k<S.teams.length;k++){
+      if(k===i||S.teams[k].length!==3||nbF(S.teams[k])>0)continue;
+      var fw=ws[w],wT=byId(fw).r==='T'?1:0,iT=S.teams[i].filter(function(y){return byId(y).r==='T'}).length,kT=S.teams[k].filter(function(y){return byId(y).r==='T'}).length;
+      var x=S.teams[k].filter(function(y){if(byId(y).f)return false;var yT=byId(y).r==='T'?1:0;return iT-wT+yT<=1&&kT-yT+wT<=1})[0];
+      if(!x)continue;
+      S.teams[i]=S.teams[i].map(function(y){return y===fw?x:y});
+      S.teams[k]=S.teams[k].map(function(y){return y===x?fw:y});
+      delete S.tnotes[i+1];delete S.tnotes[k+1];
+      return ' · '+byId(fw).n+' ⇄ '+byId(x).n+' échangés (pas de femme dans une doublette)';
+    }
+  }
+  return ' · ⚠️ doublette avec une femme : à corriger avec « ↔️ Déplacer »';
 }
 function lateList(){
   var h='<h3>⏰ Qui arrive en retard ?</h3><p>Il rejoint l’équipe qui a le moins de joueurs (un tireur va dans une équipe sans tireur).</p>'+
