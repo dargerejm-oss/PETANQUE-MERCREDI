@@ -530,6 +530,36 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* partage un PDF vers une appli précise (WhatsApp, LINE). Si elle n'est pas installée : choix normal */
+        @JavascriptInterface
+        public void shareFileTo(final String b64, final String name, final String mime, final String pkg) {
+            runOnUiThread(() -> {
+                try {
+                    byte[] data = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                    java.io.File dir = new java.io.File(getCacheDir(), "photos");
+                    dir.mkdirs();
+                    java.io.File f = new java.io.File(dir, name.replaceAll("[^A-Za-z0-9._-]", "_"));
+                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) {
+                        o.write(data);
+                    }
+                    Uri u = androidx.core.content.FileProvider.getUriForFile(
+                            MainActivity.this, getPackageName() + ".fp", f);
+                    Intent i = new Intent(Intent.ACTION_SEND);
+                    i.setType(mime);
+                    i.putExtra(Intent.EXTRA_STREAM, u);
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    i.setPackage(pkg);
+                    try {
+                        startActivity(i);
+                    } catch (android.content.ActivityNotFoundException e) {
+                        i.setPackage(null);
+                        startActivity(Intent.createChooser(i, "Envoyer vers..."));
+                    }
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
         /* ---- annonce vocale d'une partie : fichier WAV (voix du téléphone) envoyé à LINE ---- */
         @JavascriptInterface
         public void shareSpeech(final String text, final String name, final String caption) {
