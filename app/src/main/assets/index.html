@@ -286,13 +286,14 @@ function bilanDelta(p,c){
   var a=snapCounts(p),b=snapCounts(c);
   return 'Inscrits '+a.n+'→'+b.n+' · Tireurs '+a.tir+'→'+b.tir+' · Femmes '+a.fem+'→'+b.fem+' · Équipes sans tireur '+a.sansT+'→'+b.sansT+' · Doublettes '+a.dbl+'→'+b.dbl;
 }
+function kindOf(n){return n===2?'doublette':n===3?'triplette':n+' joueur(s)'}
 function journalDiff(){
   var cur=journalSnap(),prev=S.snap;S.snap=cur;
   var today=new Date().toDateString();
   if(S.dayKey!==today){S.dayKey=today;S.daySnap=prev||cur}
   if(!prev)return;
   var ent=[];
-  if(!prev.teamsOn&&cur.teamsOn)ent.push({n:'Tirage des équipes',av:'pas d’équipes',ap:'équipes tirées ('+cur.teams.length+')',res:'',bil:''});
+  if(!prev.teamsOn&&cur.teamsOn)ent.push({n:'Tirage des équipes',av:'pas d’équipes',ap:'équipes tirées ('+cur.teams.length+')',res:'',bil:'',sent:'Tirage des équipes : '+cur.teams.length+' équipes'});
   if(prev.teamsOn&&!cur.teamsOn)ent.push({n:'Équipes effacées',av:'équipes',ap:'aucune',res:'',bil:''});
   var ids={};Object.keys(prev.players).concat(Object.keys(cur.players)).forEach(function(k){ids[k]=1});
   var drew=!prev.teamsOn&&cur.teamsOn;   /* tirage : une seule ligne, pas une par joueur */
@@ -307,7 +308,10 @@ function journalDiff(){
     var nm=cp.n+(cp.r==='T'?' 🎯':'')+(cp.f?' ♀':'');
     var av=!pp.in?'non inscrit':snapTeamTxt(prev,a),ap=!cp.in?'désinscrit':snapTeamTxt(cur,b);
     var res=[];if(teamChg&&b)res.push(snapTeamState(cur,b));if(teamChg&&a&&a!==b)res.push(snapTeamState(cur,a));
-    ent.push({n:nm,av:av,ap:ap,res:res.join(' · ')||'—',bil:''});
+    var sb=a?(prev.teams[a-1]||[]).length:0,sa=b?(cur.teams[b-1]||[]).length:0;
+    var sent=cp.n+' : '+(a&&b?'équipe '+a+' → équipe '+b:b?'ajouté à l’équipe '+b:'retiré de l’équipe '+a)+(b?' ('+kindOf(sb)+' → '+kindOf(sa)+')':'');
+    if(!pp.in)sent='Inscrit : '+cp.n+(b?' → équipe '+b+' ('+kindOf(sb)+' → '+kindOf(sa)+')':'');
+    ent.push({n:nm,av:av,ap:ap,res:res.join(' · ')||'—',bil:'',sent:sent});
   });
   var sk={};Object.keys(prev.scores||{}).concat(Object.keys(cur.scores||{})).forEach(function(k){sk[k]=1});
   Object.keys(sk).forEach(function(k){
@@ -317,13 +321,14 @@ function journalDiff(){
     var lab='Partie '+(p+1)+' · Terrain '+(m+1);
     var res=mt?'équipe '+mt[0]+' – équipe '+mt[1]:'';
     var o2=(prev.scores||{})[k]||['',''],n2=(cur.scores||{})[k]||['',''];
-    ent.push({n:lab,av:(o2[0]===''&&o2[1]==='')?'pas de score':o2[0]+' – '+o2[1],ap:(n2[0]===''&&n2[1]==='')?'effacé':n2[0]+' – '+n2[1],res:res,bil:''});
+    ent.push({n:lab,av:(o2[0]===''&&o2[1]==='')?'pas de score':o2[0]+' – '+o2[1],ap:(n2[0]===''&&n2[1]==='')?'effacé':n2[0]+' – '+n2[1],res:res,bil:'',sent:'Score '+lab+' : '+(o2[0]===''?'—':o2[0]+' – '+o2[1])+' → '+(n2[0]===''?'effacé':n2[0]+' – '+n2[1])});
   });
   if(!ent.length)return;
   var t=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}),ts=Date.now();
-  ent.forEach(function(x){x.t=t;x.ts=ts});
+  ent.forEach(function(x){x.t=t;x.ts=ts;x.act=ACT||ts});
   S.journal=(S.journal||[]).concat(ent).slice(-300);
 }
+var ACT=0;
 function save(){purgeHorsInscrits();journalDiff();var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
@@ -938,7 +943,7 @@ function viewTeamsDone(){
   h+=controleEq();
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
   h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button>';
-  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn g sm" data-a="printteams">📤 Envoyer le PDF : WhatsApp / LINE</button><button class="btn p sm" data-a="recap">🖼️ Recap photos : équipes et parties (LINE, WhatsApp)</button><button class="btn p sm" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
+  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn p sm" data-a="histopen">📜 Historique des actions</button><button class="btn g sm" data-a="printteams">📤 Envoyer le PDF : WhatsApp / LINE</button><button class="btn p sm" data-a="recap">🖼️ Recap photos : équipes et parties (LINE, WhatsApp)</button><button class="btn p sm" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
   return h;
 }
 function matchCard(p,m,mt){
@@ -1475,10 +1480,54 @@ function bilanPage(){
   return cv;
 }
 function solutionsPage(){var D=solutionsBlocks();return drawTwoCols('Solutions',D.L,D.R)}
+/* Historique des actions : une action = un tap ; nombre choisi par l'utilisateur (S.histN, 0 = tout) */
+function histGroups(){
+  var J=S.journal||[],map={},G=[];
+  J.forEach(function(e){var k=e.act||e.ts;if(!map[k]){map[k]={act:k,t:e.t,items:[]};G.push(map[k])}map[k].items.push(e)});
+  var n=S.histN===undefined?5:S.histN;
+  return (n?G.slice(-n):G).slice().reverse();
+}
+function histLines(g){
+  var out=[{t:g.t,h:1},{t:g.items.length+' modification(s)'}];
+  g.items.forEach(function(e){
+    out.push({t:'• '+(e.sent||(e.n+' : '+e.av+' → '+e.ap))});
+    if(e.res&&e.res!=='—')out.push({t:'   Équipes : '+e.res});
+  });
+  var bil=g.items[g.items.length-1].bil;
+  if(bil)out.push({t:'   Bilan : '+bil});
+  return out;
+}
+function histBlocks(){
+  var G=histGroups(),L=[{h:'Historique des actions'}],R=[];
+  var n=S.histN===undefined?5:S.histN;
+  L.push({segs:[{t:'Affiché : '+(n?'les '+n+' dernières actions':'toutes les actions'),b:1}]});
+  if(!G.length)L.push({segs:[{t:'Aucune action enregistrée'}]});
+  var all=[];G.forEach(function(g){histLines(g).forEach(function(x){all.push(x)})});
+  var half=Math.ceil(all.length/2);
+  all.forEach(function(x,i){
+    var b=x.h?{h:x.t}:{segs:[{t:x.t,b:x.t.indexOf('•')===0}]};
+    (i<half?L:R).push(b);
+  });
+  return {L:L,R:R};
+}
+function histPage(){var D=histBlocks();return drawTwoCols('Historique des actions',D.L,D.R)}
+function histHtml(){
+  var n=S.histN===undefined?5:S.histN,G=histGroups(),h='<h3>📜 Historique des actions</h3><p class="note">Choisissez combien d’actions afficher et dans le PDF.</p><div class="chips">';
+  [[5,'5'],[10,'10'],[20,'20'],[0,'Toutes']].forEach(function(o){h+='<button class="chip'+(n===o[0]?' on':'')+'" data-a="histn" data-v="'+o[0]+'">'+o[1]+'</button>'});
+  h+='</div>';
+  if(!G.length)h+='<p>Aucune action enregistrée.</p>';
+  G.forEach(function(g){
+    h+='<div class="card" style="margin:.4rem 0"><b>'+esc(g.t)+' · '+g.items.length+' modification(s)</b>';
+    g.items.forEach(function(e){h+='<p style="margin:.2rem 0;font-size:.95rem">• '+esc(e.sent||(e.n+' : '+e.av+' → '+e.ap))+'</p>';if(e.res&&e.res!=='—')h+='<p class="note" style="margin:0 0 .2rem">Équipes : '+esc(e.res)+'</p>'});
+    var bil=g.items[g.items.length-1].bil;if(bil)h+='<p class="note" style="margin:0">Bilan : '+esc(bil)+'</p>';
+    h+='</div>';
+  });
+  return h+'<button class="btn" onclick="closeModal()">Fermer</button>';
+}
 async function listesPdfBytes(){
   var ph=phOn('all');
   if(ph){var urls={};S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}))}
-  var pages=['j','e','p'].map(function(k){return drawListePage(k,ph)}).concat([bilanPage(),solutionsPage()]);
+  var pages=['j','e','p'].map(function(k){return drawListePage(k,ph)}).concat([bilanPage(),solutionsPage(),histPage()]);
   return jpegsToPdf(pages.map(function(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.92).split(',')[1])}));
 }
 async function sendListes(app){
@@ -2090,6 +2139,7 @@ function maybeAskMail(){
 /* ---------- Actions ---------- */
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-a]');if(!el)return;
+  ACT=Date.now();
   var a=el.getAttribute('data-a'),id=+el.getAttribute('data-id');
   switch(a){
     case 'go':go(el.getAttribute('data-s'));break;
@@ -2111,6 +2161,8 @@ document.addEventListener('click',function(e){
     case 'saystop':stopSpeak();break;
     case 'absentlist':absentList();break;
     case 'placenew':placeNewPlayers();break;
+    case 'histopen':openModal(histHtml());break;
+    case 'histn':S.histN=+el.getAttribute('data-v');save();openModal(histHtml());break;
     case 'absent1':removeAbsent(id);break;
     case 'latelist':lateList();break;
     case 'late1':addLate(id);break;
