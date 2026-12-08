@@ -694,7 +694,7 @@ function viewIns(){
   h+=lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
-  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="shareins"'+(n?'':' disabled')+'>📤 PDF des inscrits : LINE, WhatsApp…</button> <button class="btn b sm" data-a="mailins"'+(n?'':' disabled')+'>✉️ PDF des inscrits par mail</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
+  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn g sm" data-a="undolist"'+(UNDO.length?'':' disabled')+'>↶ Annuler la dernière modification</button> <button class="btn b sm" data-a="printteams">📄 PDF des joueurs, équipes, parties</button> <button class="btn b sm" data-a="shareins"'+(n?'':' disabled')+'>📤 PDF des inscrits : LINE, WhatsApp…</button> <button class="btn b sm" data-a="mailins"'+(n?'':' disabled')+'>✉️ PDF des inscrits par mail</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
     '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span class="fsym">♀</span><span>Semaine</span><span>Payé</span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':f==='fem'?(p.in&&p.f):f==='nop'?(p.in&&!AVM[p.id]&&!AVS[p.id]):f==='pre'?(p.in&&p.r!=='T'&&p.r!=='P'):true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
@@ -841,7 +841,7 @@ function viewTeamsDone(){
   h+=controleEq();
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
   h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button>';
-  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn g sm" data-a="printteams">🖨️ Imprimer les équipes et les parties (noms seulement)</button><button class="btn p sm" data-a="recap">🖼️ Recap photos : équipes et parties (LINE, WhatsApp)</button><button class="btn p sm" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
+  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn b sm" data-a="shareq">📤 Envoyer les équipes dans LINE</button><button class="btn g sm" data-a="printteams">📄 PDF : joueurs, équipes, parties</button><button class="btn p sm" data-a="recap">🖼️ Recap photos : équipes et parties (LINE, WhatsApp)</button><button class="btn p sm" data-a="progall">📋 Programme complet (toutes les parties) → LINE</button><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
   return h;
 }
 function matchCard(p,m,mt){
@@ -1169,33 +1169,42 @@ function buildPdf(){
   h+='<div class="sub" style="margin-top:12pt;text-align:center;font-size:.72rem;font-weight:500">Développé par JM.DARGERE pour MICK et avec son aide · <a href="https://www.instagram.com/jean_michel_dargere/" style="color:inherit;font-weight:800">Instagram @jean_michel_dargere</a></div>';
   $('pa').innerHTML=h;
 }
-/* Impression des équipes et des parties : noms avec 🎯 tireur et ♀ femme ; photos au choix */
-function teamNames(tm,withPh){return (S.teams[tm-1]||[]).map(function(id){
-  var q=byId(id)||{n:'?'},u=withPh?(AVM[id]||AVS[id]):null;
-  return '<span style="white-space:nowrap">'+(q.r==='T'?'🎯 ':'')+esc(q.n)+(q.f?' <span class="fsym">♀</span>':'')+(u?' <img src="'+u+'" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:middle">':'')+'</span>';
-}).join(', ')}
-function buildTeamsPrint(){
-  var n=T(),ph=!!S.printPh,h='<h1>🎯 PÉTANQUE MERCREDI</h1><div class="sub">'+esc(weekLabel())+' · '+n+' équipes</div><h2>Les équipes</h2>';
-  for(var t=1;t<=n;t++)h+='<h3>Équipe '+t+'</h3><div>'+teamNames(t,ph)+'</div>';
-  h+='<h2>Les parties</h2>';
-  schedule(n).forEach(function(rd,p){
-    h+='<h3>Partie '+(p+1)+'</h3>';
-    rd.matches.forEach(function(mt,m){h+='<div class="mt">Terrain '+(m+1)+' : '+teamNames(mt[0],ph)+' — '+teamNames(mt[1],ph)+'</div>'});
-    if(rd.bye.length)h+='<div class="mt">Au repos : Équipe '+rd.bye.join(', ')+'</div>';
-  });
+/* Impression PDF : 1 joueurs (avant tirage), 2 équipes, 3 parties ; photos au choix pour chacune */
+function phOn(k){return !!(S.pPh&&S.pPh[k])}
+function nomHtml(q,withPh){var u=withPh?(AVM[q.id]||AVS[q.id]):null;
+  return '<span style="white-space:nowrap">'+(q.r==='T'?'🎯 ':'')+esc(q.n)+(q.f?' <span class="fsym">♀</span>':'')+(u?' <img src="'+u+'" alt="" style="width:20px;height:20px;border-radius:50%;object-fit:cover;vertical-align:middle">':'')+'</span>'}
+function teamNames(tm,withPh){return (S.teams[tm-1]||[]).map(function(id){return nomHtml(byId(id)||{n:'?'},withPh)}).join(', ')}
+function buildPrint(k){
+  var h='<h1>🎯 PÉTANQUE MERCREDI</h1><div class="sub">'+esc(weekLabel())+'</div>';
+  if(k==='j'){
+    h+='<h2>Liste des joueurs (avant le tirage)</h2>';
+    inscrits().slice().sort(function(a,b){return a.n.localeCompare(b.n,'fr')}).forEach(function(q){h+='<div class="mt">'+nomHtml(q,phOn('j'))+'</div>'});
+  } else if(!S.teams||!S.teams.length){
+    h+='<p>Les équipes ne sont pas encore tirées.</p>';
+  } else if(k==='e'){
+    var n=T();h+='<h2>Liste des équipes</h2>';
+    for(var t=1;t<=n;t++)h+='<h3>Équipe '+t+'</h3><div>'+teamNames(t,phOn('e'))+'</div>';
+  } else {
+    var n2=T();h+='<h2>Liste des parties</h2>';
+    schedule(n2).forEach(function(rd,p){
+      h+='<h3>Partie '+(p+1)+'</h3>';
+      rd.matches.forEach(function(mt,m){h+='<div class="mt">Terrain '+(m+1)+' : '+teamNames(mt[0],phOn('p'))+' — '+teamNames(mt[1],phOn('p'))+'</div>'});
+      if(rd.bye.length)h+='<div class="mt">Au repos : Équipe '+rd.bye.join(', ')+'</div>';
+    });
+  }
   $('pa').innerHTML=h;
 }
 function printOpts(){
-  return '<h3>🖨️ Imprimer les équipes et les parties</h3><p class="note">🎯 = tireur · <span class="fsym">♀</span> = femme</p>'+
-    '<button class="btn b sm" data-a="printphoto">🖼️ Photos : '+(S.printPh?'oui':'non')+'</button>'+
-    '<button class="btn g sm" data-a="printgo">📄 Créer le PDF (équipes et parties)</button>'+
-    '<button class="btn" onclick="closeModal()">Annuler</button>';
+  var blocks=[['j','1. Liste des joueurs (avant le tirage)'],['e','2. Liste des équipes (après le tirage)'],['p','3. Liste des parties (après le tirage)']];
+  return '<h3>🖨️ PDF : joueurs, équipes, parties</h3><p class="note">🎯 = tireur · <span class="fsym">♀</span> = femme</p>'+
+    blocks.map(function(b){return '<div class="card" style="margin:.4rem 0"><b>'+b[1]+'</b><div><button class="btn b sm" data-a="printphoto" data-v="'+b[0]+'">🖼️ Photos : '+(phOn(b[0])?'oui':'non')+'</button> <button class="btn g sm" data-a="printgo" data-v="'+b[0]+'">📄 Créer le PDF</button></div></div>'}).join('')+
+    '<button class="btn" onclick="closeModal()">Fermer</button>';
 }
 function printTeams(){openModal(printOpts())}
-function printGo(){
+function printGo(k){
   closeModal();
-  buildTeamsPrint();
-  var name='Equipes_petanque_'+S.weekDate;
+  buildPrint(k);
+  var name={j:'Joueurs',e:'Equipes',p:'Parties'}[k]+'_petanque_'+S.weekDate;
   toast('Enregistrez le fichier PDF');
   setTimeout(function(){
     try{if(window.JMNative&&JMNative.printPdf){JMNative.printPdf(name);return}}catch(e){}
@@ -1829,8 +1838,8 @@ document.addEventListener('click',function(e){
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'pdf':makePdf();break;
     case 'printteams':printTeams();break;
-    case 'printphoto':S.printPh=!S.printPh;save();openModal(printOpts());break;
-    case 'printgo':printGo();break;
+    case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();openModal(printOpts());break}
+    case 'printgo':printGo(el.getAttribute('data-v'));break;
     case 'sharepdf':sharePdf();break;
     case 'shareimg':shareImage();break;
     case 'sharemoney':moneyPdf();break;
