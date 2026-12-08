@@ -1283,6 +1283,13 @@ function alertesAppli(){
   if(hb)A.push({x:hb+' prénom(s) en double sans précision',s:'Ajouter une précision (ex. « Jean M. ») dans la fiche du joueur.'});
   return A;
 }
+function doublettesList(){
+  var out=[];(S.teams||[]).forEach(function(t,i){if(t.length===2)out.push(i+1)});return out;
+}
+function dblLine(n){
+  var t=S.teams[n-1]||[],tt=t.filter(function(id){return (byId(id)||{}).r==='T'}).length,ff=t.filter(function(id){return (byId(id)||{}).f}).length;
+  return {segs:[{t:'Équipe '+n+' (doublette) : ',b:1}].concat(teamSegs(n,false)).concat([{t:'  · 🎯 '+tt+' · ♀ '+ff+(tt===0?' · ⚠️ sans tireur':'')+(ff>0?' · ⚠️ femme dans une doublette':''),red:(tt===0||ff>0)?1:0,b:(tt===0||ff>0)?1:0}])};
+}
 function bilanBlocks(){
   var ins=inscrits(),has=!!(S.teams&&S.teams.length),teams=has?S.teams:[],NT=teams.length;
   var n=ins.length,tir=ins.filter(function(p){return p.r==='T'}).length,poi=ins.filter(function(p){return p.r==='P'}).length,
@@ -1304,6 +1311,10 @@ function bilanBlocks(){
   row('Équipes',NT);row('Parties',has?schedule(NT).length:0);row('Joueurs non payés',nonPaye);row('Joueurs sans photo',sansPh);row('Prénoms en double',hom);
   L.push({segs:[{t:'♀ où sont les femmes : ',b:1},{t:'équipes '+list(fE)}]});
   L.push({segs:[{t:'Tireurs : '+tir+' pour '+NT+' équipes'+(tir<NT?' ('+(NT-tir)+' de moins)':''),b:1}]});
+  var DB=doublettesList();
+  L.push({h:'Doublettes ('+DB.length+')'});
+  if(!DB.length)L.push({segs:[{t:'Aucune doublette'}]});
+  DB.forEach(function(n){L.push(dblLine(n))});
   L.push({h:'Alertes et annonces'});
   var A=alertesAppli();
   if(!A.length)L.push({segs:[{t:'• Aucune alerte ✔',b:1}]});
@@ -1321,6 +1332,8 @@ function solutionsBlocks(){
   var A=alertesAppli(),L=[{h:'Solutions'}],R=[{h:'Actions dans l’appli'}];
   if(!A.length)L.push({segs:[{t:'Aucune alerte : rien à corriger ✔',b:1}]});
   A.forEach(function(a){L.push({segs:[{t:'⚠️ '+a.x,red:1,b:1}]});L.push({segs:[{t:'→ '+a.s}]})});
+  var DB2=doublettesList();
+  if(DB2.length){L.push({h:'Doublettes : 2 choix seulement'});DB2.forEach(function(n){L.push(dblLine(n));L.push({segs:[{t:'→ 2 joueurs seulement : 2 choix possibles pour un remplacement, même si un tireur est présent.'}]})})}
   R.push({segs:[{t:'↔️ Déplacer',b:1},{t:' : un joueur vers une équipe de moins de 3.'}]});
   R.push({segs:[{t:'⇄ Échanger',b:1},{t:' : deux joueurs entre équipes complètes.'}]});
   R.push({segs:[{t:'✏️ Équipe',b:1},{t:' : modifier une équipe à la main.'}]});
