@@ -945,9 +945,10 @@ function viewTeamsDone(){
   }
   if(sans)h+='<p class="note">En orange : équipe sans tireur ('+sans+').</p>';
   h+=controleEq();
+  h+='<button class="btn r" data-a="redrawnow" style="margin:.4rem 0">🔁 Refaire le tirage</button><p class="note" style="margin:0 0 .6rem">Le nouveau tirage efface les équipes et les scores. Vous pouvez l’annuler avec « ↶ Annuler la dernière action ».</p>';
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
   h+='<button class="btn b" data-a="sendhub">📤 Envoyer…</button>';
-  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div><button class="btn g sm" data-a="redraw">Refaire le tirage</button>')+'</div>';
+  h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>')+'</div>';
   return h;
 }
 function matchCard(p,m,mt){
@@ -2068,7 +2069,7 @@ document.addEventListener('click',function(e){
     case 'mvto':mvTo(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to'));break;
     case 'mvswapopen':openModal(mvSwapOpen(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to')));break;
     case 'mvswap':mvSwap(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to'),+el.getAttribute('data-other'));break;
-    case 'redrawnow':{var doNew=function(){closeModal();doAutoDraw();window.scrollTo(0,0);toast('Nouveau tirage fait ✔')};if(Object.keys(S.scores||{}).length)ask('Refaire le tirage <b>efface les scores</b>. Continuer ?',doNew);else doNew();break}
+    case 'redrawnow':{var doNew=function(){closeModal();doAutoDraw();window.scrollTo(0,0);toast('Nouveau tirage fait ✔')};ask('Refaire le tirage <b>remplace les équipes actuelles</b> (vos déplacements aussi)'+(Object.keys(S.scores||{}).length?' et <b>efface les scores</b>':'')+'. Continuer ?',doNew);break}
     case 'redraw':ask('Refaire le tirage <b>efface les équipes et les scores</b>. Continuer ?',function(){S.teams=null;S.mode='';S.scores={};S.tnotes={};save();render()});break;
     case 'startparty':S.party=0;S.step='par';save();render();window.scrollTo(0,0);break;
     case 'shareq':shareText(teamsText());break;
