@@ -1188,7 +1188,7 @@ function buildTeamsPrint(){
 function printOpts(){
   return '<h3>🖨️ Imprimer les équipes et les parties</h3><p class="note">🎯 = tireur · <span class="fsym">♀</span> = femme</p>'+
     '<button class="btn b sm" data-a="printphoto">🖼️ Photos : '+(S.printPh?'oui':'non')+'</button>'+
-    '<button class="btn g sm" data-a="printgo">🖨️ Imprimer</button>'+
+    '<button class="btn g sm" data-a="printgo">📄 Créer le PDF (équipes et parties)</button>'+
     '<button class="btn" onclick="closeModal()">Annuler</button>';
 }
 function printTeams(){openModal(printOpts())}
@@ -1196,10 +1196,10 @@ function printGo(){
   closeModal();
   buildTeamsPrint();
   var name='Equipes_petanque_'+S.weekDate;
-  toast('Choisissez « Enregistrer au format PDF »');
+  toast('Enregistrez le fichier PDF');
   setTimeout(function(){
     try{if(window.JMNative&&JMNative.printPdf){JMNative.printPdf(name);return}}catch(e){}
-    window.print();
+    toast('Le PDF se crée dans l’application Android');
   },400);
 }
 function makePdf(){
