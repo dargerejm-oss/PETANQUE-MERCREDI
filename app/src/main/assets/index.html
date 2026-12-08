@@ -1801,13 +1801,19 @@ function absentList(){
 }
 function removeAbsent(id){
   var i=teamOf(id);if(i<0)return;var p=byId(id);
-  S.teams[i]=S.teams[i].filter(function(x){return x!==id});delete S.tnotes[i+1];p.in=false;
+  p.in=false;
+  var msg=retirerDeEquipe(id);
+  save();closeModal();render();toast(msg);
+}
+function retirerDeEquipe(id){
+  var i=teamOf(id);if(i<0)return '';var p=byId(id)||{n:'Joueur'};
+  S.teams[i]=S.teams[i].filter(function(x){return x!==id});delete S.tnotes[i+1];
   var msg=p.n+' retiré de l’équipe '+(i+1);
   if(S.teams[i].length<2){
     var big=-1;S.teams.forEach(function(tm,k){if(big<0&&k!==i&&tm.length===3&&tm.some(function(x){return byId(x).r!=='T'}))big=k});
     if(big>=0){var cand=S.teams[big].slice().reverse().filter(function(x){return byId(x).r!=='T'});if(oneFOn()){var wi=nbF(S.teams[i]);cand.sort(function(a,b){return ((byId(a).f&&wi>0)?1:0)-((byId(b).f&&wi>0)?1:0)})}var mv=cand[0];S.teams[big]=S.teams[big].filter(function(x){return x!==mv});delete S.tnotes[big+1];S.teams[i].push(mv);msg+=' ; '+byId(mv).n+' passe de l’équipe '+(big+1)+' à l’équipe '+(i+1)}
   }
-  save();closeModal();render();toast(msg);
+  return msg;
 }
 function lateList(){
   var h='<h3>⏰ Qui arrive en retard ?</h3><p>Il rejoint l’équipe qui a le moins de joueurs (un tireur va dans une équipe sans tireur).</p>'+
@@ -2053,7 +2059,7 @@ function dropPhotos(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH
 function annexPut(pid,u){var pl=byId(pid);if(!pl||!u)return;var i=ANX.findIndex(function(x){return x.n===pl.n});if(i>=0)ANX[i].a=u;else ANX.push({n:pl.n,a:u});try{kvSet(ANK,JSON.stringify(ANX))}catch(e){toast('Mémoire pleine : photo non gardée dans l’annexe')}}
 // Ajoute une personne de la liste à l'annexe (avec sa photo si elle en a une)
 function annexAdd(pid){var pl=byId(pid);if(!pl)return;if(ANX.findIndex(function(x){return x.n===pl.n})>=0){toast('Déjà dans l’annexe');return}ANX.push({n:pl.n,a:AVM[pid]||''});try{kvSet(ANK,JSON.stringify(ANX))}catch(e){ANX.pop();toast('Mémoire pleine : non ajouté');return}toast(pl.n+' ajouté à l’annexe');openPhoto(pid)}
-function confirmDelPlayer(pid){var p=byId(pid);if(!p)return;if((S.teams||[]).some(function(t){return t.indexOf(pid)>=0})){toast('Il est dans le tirage en cours : retirez-le des équipes d’abord',5000);return}ask('Supprimer <b>'+esc(p.n)+'</b> de la liste générale ?<br><small>Son nom et sa photo seront effacés. Cette action ne se défait pas.</small>',function(){S.players=S.players.filter(function(x){return x.id!==pid});nettoyerRef();dropPhotos(pid);save();closeModal();render();toast('Supprimé de la liste')})}
+function confirmDelPlayer(pid){var p=byId(pid);if(!p)return;var inT=!!S.teams&&teamOf(pid)>=0;ask('Supprimer <b>'+esc(p.n)+'</b> de la liste générale ?<br><small>Son nom et sa photo seront effacés'+(inT?' et il sera retiré de son équipe (les parties suivent automatiquement)':'')+'. Cette action ne se défait pas.</small>',function(){var extra=inT?retirerDeEquipe(pid):'';S.players=S.players.filter(function(x){return x.id!==pid});nettoyerRef();dropPhotos(pid);save();closeModal();render();toast('Supprimé de la liste'+(extra?' · '+extra:''),6000)})}
 function confirmDelPhoto(pid){var p=byId(pid);ask('Supprimer la photo de <b>'+esc(p?p.n:'')+'</b> ?',function(){delPhoto(pid)})}
 function delPhoto(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH();try{kvSet(AVSK,JSON.stringify(AVS))}catch(e){}try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}closeModal();render();toast('Photo supprimée')}
 function openPhoto(pid){var u=AVM[pid],p=S.players.filter(function(x){return x.id===pid})[0];
