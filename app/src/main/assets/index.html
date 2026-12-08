@@ -255,7 +255,14 @@ var UNDO=[],LASTP=JSON.stringify(S.players||[]);
 // Stockage : fichiers de l'appli sur le téléphone (sans la limite de 5 Mo du navigateur), avec le navigateur en secours
 function kvGet(k){var v='';try{if(window.JMNative&&JMNative.kvGet)v=JMNative.kvGet(k)||''}catch(e){}if(!v){try{v=localStorage.getItem(k)||''}catch(e){}}return v}
 function kvSet(k,v){try{if(window.JMNative&&JMNative.kvSet){JMNative.kvSet(k,v);return}}catch(e){}try{localStorage.setItem(k,v)}catch(e){}}
-function save(){var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
+/* Un joueur qui n'est plus inscrit (décoché, retiré de la semaine, supprimé) sort aussi de son équipe ; les parties suivent */
+function purgeHorsInscrits(){
+  if(!S.teams||!S.teams.length)return;
+  var ids=[];S.teams.forEach(function(t){t.forEach(function(id){ids.push(id)})});
+  var msgs=[];ids.forEach(function(id){var p=byId(id);if(!p||!p.in){var m=retirerDeEquipe(id);if(m)msgs.push(m)}});
+  if(msgs.length)setTimeout(function(){toast('Retiré des équipes (plus inscrit) : '+msgs.join(' · '),6000)},0);
+}
+function save(){purgeHorsInscrits();var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
