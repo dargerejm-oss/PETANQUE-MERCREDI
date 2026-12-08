@@ -262,34 +262,53 @@ function purgeHorsInscrits(){
   var msgs=[];ids.forEach(function(id){var p=byId(id);if(!p||!p.in){var m=retirerDeEquipe(id);if(m)msgs.push(m)}});
   if(msgs.length)setTimeout(function(){toast('Retiré des équipes (plus inscrit) : '+msgs.join(' · '),6000)},0);
 }
-/* Journal des modifications : compare l'état à la sauvegarde précédente */
+/* Journal des modifications détaillé : joueur, avant, après, résultat sur les équipes, effet sur le bilan */
 function journalSnap(){
-  var pl={};(S.players||[]).forEach(function(p){pl[p.id]={n:p.n,in:!!p.in}});
-  var tm={};(S.teams||[]).forEach(function(t,i){t.forEach(function(id){tm[id]=i+1})});
-  return {players:pl,team:tm,teamsOn:!!(S.teams&&S.teams.length),teamsLen:(S.teams||[]).length};
+  var pl={};(S.players||[]).forEach(function(p){pl[p.id]={n:p.n,in:!!p.in,r:p.r||'',f:!!p.f}});
+  return {players:pl,teams:(S.teams||[]).map(function(t){return t.slice()}),teamsOn:!!(S.teams&&S.teams.length)};
+}
+function snapCounts(s){
+  var ins=Object.keys(s.players).map(function(k){return s.players[k]}).filter(function(p){return p.in});
+  var sansT=0,dbl=0;(s.teams||[]).forEach(function(t){if(!t.some(function(id){return s.players[id]&&s.players[id].r==='T'}))sansT++;if(t.length===2)dbl++});
+  return {n:ins.length,tir:ins.filter(function(p){return p.r==='T'}).length,fem:ins.filter(function(p){return p.f}).length,sansT:sansT,dbl:dbl};
+}
+function snapTeamTxt(s,idx){
+  if(!idx)return 'hors équipe';
+  var t=(s.teams||[])[idx-1]||[];
+  return 'équipe '+idx+' ('+t.map(function(id){var q=s.players[id]||{n:'?'};return (q.r==='T'?'🎯 ':'')+q.n+(q.f?' ♀':'')}).join(', ')+')';
+}
+function snapTeamState(s,idx){
+  var t=(s.teams||[])[idx-1]||[],tir=t.filter(function(id){return s.players[id]&&s.players[id].r==='T'}).length,fem=t.filter(function(id){return s.players[id]&&s.players[id].f}).length;
+  var fl=[];if(!tir)fl.push('sans tireur');if(fem>1)fl.push('2 femmes');if(t.length===2)fl.push('doublette');
+  return 'équipe '+idx+' : '+t.length+' joueur(s)'+(fl.length?' ⚠️ '+fl.join(', '):' ✔');
+}
+function bilanDelta(p,c){
+  var a=snapCounts(p),b=snapCounts(c);
+  return 'Inscrits '+a.n+'→'+b.n+' · Tireurs '+a.tir+'→'+b.tir+' · Femmes '+a.fem+'→'+b.fem+' · Équipes sans tireur '+a.sansT+'→'+b.sansT+' · Doublettes '+a.dbl+'→'+b.dbl;
 }
 function journalDiff(){
   var cur=journalSnap(),prev=S.snap;S.snap=cur;
   if(!prev)return;
-  var msgs=[];
-  if(!prev.teamsOn&&cur.teamsOn)msgs.push('Équipes tirées ('+cur.teamsLen+')');
-  if(prev.teamsOn&&!cur.teamsOn)msgs.push('Équipes effacées');
+  var ent=[];
+  if(!prev.teamsOn&&cur.teamsOn)ent.push({n:'Tirage des équipes',av:'pas d’équipes',ap:'équipes tirées ('+cur.teams.length+')',res:'',bil:''});
+  if(prev.teamsOn&&!cur.teamsOn)ent.push({n:'Équipes effacées',av:'équipes',ap:'aucune',res:'',bil:''});
   var ids={};Object.keys(prev.players).concat(Object.keys(cur.players)).forEach(function(k){ids[k]=1});
+  var tIdx=function(s,id){for(var i=0;i<s.teams.length;i++)if(s.teams[i].indexOf(+id)>=0)return i+1;return 0};
   Object.keys(ids).forEach(function(k){
-    var pp=prev.players[k],cp=cur.players[k];
-    if(!pp&&cp){msgs.push('Nouveau joueur : '+cp.n);return}
-    if(pp&&!cp){msgs.push('Supprimé de la liste : '+pp.n);return}
-    if(pp.in!==cp.in)msgs.push((cp.in?'Inscrit : ':'Désinscrit : ')+cp.n);
-    var a=prev.team[k]||0,b=cur.team[k]||0;
-    if(a!==b){
-      if(a&&b)msgs.push(cp.n+' : équipe '+a+' → équipe '+b);
-      else if(b)msgs.push(cp.n+' ajouté à l’équipe '+b);
-      else msgs.push(cp.n+' retiré de l’équipe '+a);
-    }
+    var pp=prev.players[k],cp=cur.players[k],id=+k;
+    if(!pp&&cp){ent.push({n:cp.n,av:'n’existait pas',ap:cp.in?'inscrit':'hors liste',res:'',bil:''});return}
+    if(pp&&!cp){ent.push({n:pp.n,av:snapTeamTxt(prev,tIdx(prev,id)),ap:'supprimé de la liste',res:'',bil:''});return}
+    var a=tIdx(prev,id),b=tIdx(cur,id);
+    if(pp.in===cp.in&&a===b)return;
+    var nm=cp.n+(cp.r==='T'?' 🎯':'')+(cp.f?' ♀':'');
+    var av=!pp.in?'non inscrit':snapTeamTxt(prev,a),ap=!cp.in?'désinscrit':snapTeamTxt(cur,b);
+    var res=[];if(b)res.push(snapTeamState(cur,b));if(a&&a!==b)res.push(snapTeamState(cur,a));
+    ent.push({n:nm,av:av,ap:ap,res:res.join(' · ')||'—',bil:''});
   });
-  if(!msgs.length)return;
-  var t=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
-  S.journal=(S.journal||[]).concat(msgs.map(function(m){return {t:t,m:m}})).slice(-300);
+  if(!ent.length)return;
+  var bil=bilanDelta(prev,cur),t=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  ent.forEach(function(x){x.t=t;x.bil=bil});
+  S.journal=(S.journal||[]).concat(ent).slice(-300);
 }
 function save(){purgeHorsInscrits();journalDiff();var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
@@ -1372,11 +1391,15 @@ function bilanBlocks(){
   L.push({segs:[{t:'♀ où sont les femmes : ',b:1},{t:'équipes '+list(fE)}]});
   L.push({segs:[{t:'Tireurs : '+tir+' pour '+NT+' équipes'+(tir<NT?' ('+(NT-tir)+' de moins)':''),b:1}]});
   var J=S.journal||[],since=J.slice(S.pdfIdx||0);
+  var line=function(x){
+    if(!x.n)return [{segs:[{t:x.t+' · '+x.m}]}];
+    return [{segs:[{t:x.t+' · '+x.n+' : ',b:1},{t:x.av+' → '+x.ap}]},{segs:[{t:'Résultat : '+x.res}]},{segs:[{t:'Bilan : '+x.bil}]}];
+  };
   L.push({h:'Modifications depuis le dernier PDF ('+since.length+')'});
   if(!since.length)L.push({segs:[{t:'Aucune modification'}]});
-  since.slice(-12).reverse().forEach(function(e){L.push({segs:[{t:e.t+' · '+e.m}]})});
-  L.push({h:'Journal (20 dernières)'});
-  J.slice(-20).reverse().forEach(function(e){L.push({segs:[{t:e.t+' · '+e.m}]})});
+  since.slice(-8).reverse().forEach(function(x){line(x).forEach(function(b){L.push(b)})});
+  L.push({h:'Journal (8 dernières)'});
+  J.slice(-8).reverse().forEach(function(x){line(x).forEach(function(b){L.push(b)})});
   var DB=doublettesList();
   L.push({h:'Doublettes ('+DB.length+')'});
   if(!DB.length)L.push({segs:[{t:'Aucune doublette'}]});
