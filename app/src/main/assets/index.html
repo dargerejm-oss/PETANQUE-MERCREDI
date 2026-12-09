@@ -1421,7 +1421,6 @@ function sendHub(){
   var it=[
     ['listes','📄 Listes : joueurs, équipes, parties','PDF de 6 pages, WhatsApp ou LINE'],
     ['sharepdf','🏆 Résultats et classement','PDF de 3 pages'],
-    ['shareimg','🥇 Podium','Image à envoyer'],
     ['sharec','📋 Classement en texte','Message LINE'],
     ['sharemoney','💰 Récapitulation d’argent','PDF'],
     ['recap','🖼️ Photos des équipes et des parties','Images'],
@@ -1518,10 +1517,6 @@ async function resultsPdfB64(){return bytesToB64(jpegsToPdf((await makePages()).
 async function sharePdf(){
   toast('Création du PDF…');
   sendFile(await resultsPdfB64(),'Resultats_petanque_'+S.weekDate+'.pdf','application/pdf');
-}
-async function shareImage(){
-  toast('Création de l’image…');var pg=await makePages();
-  sendFile(pg[0].toDataURL('image/jpeg',0.85).split(',')[1],'Podium_petanque_'+S.weekDate+'.jpg','image/jpeg');
 }
 /* ---------- Recap en image pour Slack : 2 modèles au choix ---------- */
 var RC={model:'simple',cv:null,tok:0};
@@ -2062,11 +2057,10 @@ document.addEventListener('click',function(e){
     case 'printteams':printTeams();break;
     case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();openModal(printOpts());break}
     case 'sendhub':openModal(sendHub());break;
-    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,sharepdf:sharePdf,shareimg:shareImage,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())}};if(HUB[hv])HUB[hv]();break}
+    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,sharepdf:sharePdf,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())}};if(HUB[hv])HUB[hv]();break}
     case 'sendwa':closeModal();sendListes('wa');break;
     case 'sendline':closeModal();sendListes('line');break;
     case 'sharepdf':sharePdf();break;
-    case 'shareimg':shareImage();break;
     case 'sharemoney':moneyPdf();break;
     case 'progall':progShare();break;
     case 'progimg':case 'progsend':rcSendAll(PROGS,'Programme_petanque_'+S.weekDate,false);break;
