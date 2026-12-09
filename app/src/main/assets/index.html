@@ -1496,6 +1496,10 @@ async function makePages(){
 function jpegBytes(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.9).split(',')[1])}
 function b64ToBytes(b){var s=atob(b),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 function bytesToB64(a){var s='',n=8192;for(var i=0;i<a.length;i+=n)s+=String.fromCharCode.apply(null,a.subarray(i,i+n));return btoa(s)}
+/* Lit la largeur et la hauteur réelles d'un JPEG (marqueur SOF) */
+function jpegSize(b){for(var i=2;i<b.length-9;){if(b[i]!==0xFF){i++;continue}var m=b[i+1];
+  if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC)return {h:(b[i+5]<<8)|b[i+6],w:(b[i+7]<<8)|b[i+8]};
+  i+=2+((b[i+2]<<8)|b[i+3])}return {w:PW,h:PH}}
 function jpegsToPdf(jp){
   var enc=new TextEncoder(),parts=[],off=0,xref=[];
   function add(x){var b=typeof x==='string'?enc.encode(x):x;parts.push(b);off+=b.length}
@@ -1504,9 +1508,9 @@ function jpegsToPdf(jp){
   obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
   var kids=[];for(var i=0;i<N;i++)kids.push((3+i*3)+' 0 R');
   obj(2,'<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+N+' >>');
-  for(i=0;i<N;i++){var pn=3+i*3,im=pn+1,ct=pn+2,w=595,h=842;
+  for(i=0;i<N;i++){var pn=3+i*3,im=pn+1,ct=pn+2,sz=jpegSize(jp[i]),w=595,h=Math.round(595*sz.h/sz.w);
     obj(pn,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+w+' '+h+'] /Resources << /XObject << /Im0 '+im+' 0 R >> >> /Contents '+ct+' 0 R >>');
-    xref[im]=off;add(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+PW+' /Height '+PH+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jp[i].length+' >>\nstream\n');add(jp[i]);add('\nendstream\nendobj\n');
+    xref[im]=off;add(im+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+sz.w+' /Height '+sz.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+jp[i].length+' >>\nstream\n');add(jp[i]);add('\nendstream\nendobj\n');
     var cs='q '+w+' 0 0 '+h+' 0 0 cm /Im0 Do Q';obj(ct,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');}
   var xo=off,tot=3+N*3;add('xref\n0 '+tot+'\n0000000000 65535 f \n');
   for(i=1;i<tot;i++)add(('0000000000'+xref[i]).slice(-10)+' 00000 n \n');
