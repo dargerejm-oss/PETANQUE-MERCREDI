@@ -38,6 +38,7 @@ ol.steps li:before{counter-increment:s;content:counter(s);position:absolute;left
 <body>
 <header id="top"><h1>Formation PÉTANQUE MERCREDI</h1></header>
 <main>
+<div id="msg" style="display:none;background:#fff3cd;color:#5c4400;border-radius:12px;padding:12px;margin:10px 0;font-weight:600"></div>
 <div class="sommaire"><b>Sommaire</b><a class="chap-link" href="#c0">1. Présentation</a><a class="chap-link" href="#c1">2. Premiers pas : l’accueil</a><a class="chap-link" href="#c2">3. Étape 1 : Inscrire les joueurs</a><a class="chap-link" href="#c3">4. Importer les inscriptions depuis LINE</a><a class="chap-link" href="#c4">5. Étape 2 : Le paiement</a><a class="chap-link" href="#c5">6. Étape 3 : Tirer les équipes</a><a class="chap-link" href="#c6">7. Étape 4 : Les parties et les scores</a><a class="chap-link" href="#c7">8. Étape 5 : Les résultats</a><a class="chap-link" href="#c8">9. Envoyer les documents</a><a class="chap-link" href="#c9">10. Plus : réglages, sauvegarde, annexe et saison</a><a class="chap-link" href="#c10">11. Préparer le mercredi suivant</a><a class="chap-link" href="#c11">12. L’historique des modifications</a><a class="chap-link" href="#c12">13. En cas de problème</a><a class="chap-link" href="#c13">14. Mémo du mercredi</a><a class="chap-link" href="#fin">Fin de la formation</a></div>
 <section class="chap" id="videos"><h2>Vidéos commentées</h2>
 <p>Vidéo complète, puis une vidéo par chapitre. Touchez ▶ pour lancer ; vous pouvez revenir à un chapitre à tout moment.</p>
@@ -92,14 +93,23 @@ ol.steps li:before{counter-increment:s;content:counter(s);position:absolute;left
 <a class="btn" href="#top">↑ Revenir au sommaire</a></section>
 </main><script>
 function lire(n){
-  if(!('speechSynthesis' in window)){alert('Lecture vocale non disponible sur ce navigateur.');return}
+  var msg=document.getElementById('msg');
+  function dire(t){if(msg){msg.textContent=t;msg.style.display='block'}}
+  if(!('speechSynthesis' in window)){dire('Ce navigateur ne sait pas lire le texte à voix haute. Essayez Chrome ou Safari.');return}
   var s=document.getElementById('c'+n);
   var t=s.querySelector('h2').innerText+'. '+s.querySelector('.texte').innerText;
   var steps=s.querySelectorAll('ol.steps li');
   for(var k=0;k<steps.length;k++){t+=' Étape '+(k+1)+'. '+steps[k].innerText.replace(/\n/g,'. ')+'.'}
+  var voix=speechSynthesis.getVoices().filter(function(v){return /^fr/i.test(v.lang)});
+  if(!voix.length){dire('Aucune voix française trouvée sur ce téléphone. Installez une voix française dans Synthèse vocale Google (Réglages), puis fermez et rouvrez Chrome.');return}
   speechSynthesis.cancel();
-  var u=new SpeechSynthesisUtterance(t);u.lang='fr-FR';u.rate=0.85;speechSynthesis.speak(u);
+  var u=new SpeechSynthesisUtterance(t);
+  u.voice=voix[0];u.lang=voix[0].lang;u.rate=0.85;
+  u.onerror=function(e){dire('La lecture a échoué ('+(e.error||'erreur')+'). Vérifiez le volume du téléphone.')};
+  dire('Lecture en cours…');
+  speechSynthesis.speak(u);
 }
-function arreter(){if('speechSynthesis' in window)speechSynthesis.cancel()}
+function arreter(){if('speechSynthesis' in window)speechSynthesis.cancel();var m=document.getElementById('msg');if(m)m.style.display='none'}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=function(){}}
 </script>
 </body></html>
