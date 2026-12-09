@@ -1429,6 +1429,9 @@ function sendHub(){
     ['shareq','👥 Équipes en texte','Message LINE'],
     ['histopen','📜 Historique des actions','Liste des modifications']
   ];
+  /* Exports masqués du menu (code conservé : pour les remettre, retirer l'identifiant de cette liste) */
+  var MASQUES=['recap','progall','sharec','shareq','sendall'];
+  it=it.filter(function(x){return MASQUES.indexOf(x[0])<0});
   return '<h3>📤 Envoyer</h3><p class="note">Touchez ce que vous voulez envoyer ou afficher.</p>'+
     it.map(function(x){return '<button class="btn b" data-a="hubdo" data-v="'+x[0]+'"><b>'+x[1]+'</b><br><small>'+x[2]+'</small></button>'}).join('')+
     '<button class="btn g" onclick="closeModal()">Fermer</button>';
