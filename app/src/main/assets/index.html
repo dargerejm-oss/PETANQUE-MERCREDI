@@ -1393,6 +1393,7 @@ function histHtml(){
   [[5,'5'],[10,'10'],[20,'20'],[0,'Toutes']].forEach(function(o){h+='<button class="chip'+(n===o[0]?' on':'')+'" data-a="histn" data-v="'+o[0]+'">'+o[1]+'</button>'});
   h+='</div>';
   if(!G.length)h+='<p>Aucune action enregistrée.</p>';
+  h+='<button class="btn r" data-a="histclear">🗑️ Effacer tout l’historique</button>';
   G.forEach(function(g){
     h+='<div class="card" style="margin:.4rem 0"><b>'+esc(g.t)+' · '+g.items.length+' modification(s)</b> <button class="btn g sm" data-a="histgo" data-s="'+histStep(g)+'">Voir</button>';
     g.items.forEach(function(e){h+='<p style="margin:.2rem 0;font-size:.95rem">• '+esc(e.sent||(e.n+' : '+e.av+' → '+e.ap))+'</p>';if(e.res&&e.res!=='—')h+='<p class="note" style="margin:0 0 .2rem">Équipes : '+esc(e.res)+'</p>'});
@@ -2073,6 +2074,7 @@ document.addEventListener('click',function(e){
     case 'moneymail':if(MONEY_PDF){closeModal();var mf=[{name:MONEY_PDF.name,mime:'application/pdf',b64:MONEY_PDF.b64}],mb='Récapitulation d’argent du tournoi de pétanque du '+weekShort()+'.';try{if(window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Récap argent pétanque – '+weekShort(),mb,JSON.stringify(mf));break}}catch(e){}sendFile(MONEY_PDF.b64,MONEY_PDF.name,'application/pdf')}break;
     case 'party':S.party=+el.getAttribute('data-p');S.step='par';save();render();window.scrollTo(0,0);break;
     case 'sc':changeScore(+el.getAttribute('data-p'),+el.getAttribute('data-m'),+el.getAttribute('data-s'),el.getAttribute('data-d')==='13'?'13':+el.getAttribute('data-d'));break;
+    case 'histclear':ask('<b>Effacer toutes les actions de l’historique ?</b><br><small>Les modifications faites ensuite seront enregistrées à partir de zéro. Le PDF d’historique sera vide jusque-là.</small>',function(){S.journal=[];S.pdfIdx=0;save();openModal(histHtml());toast('Historique effacé')});break;
     case 'undo':case 'undoany':{if(!SNAPS.length){toast('Rien à annuler');break}var sn=JSON.parse(SNAPS.pop());S.players=sn[0];S.teams=sn[1];S.tnotes=sn[2];S.scores=sn[3];RESTORING=true;save();RESTORING=false;render();toast('Dernière action annulée');break}
     case 'filter':S.filter=el.getAttribute('data-f');save();render();break;
     case 'restpick':$('restfile').click();break;
