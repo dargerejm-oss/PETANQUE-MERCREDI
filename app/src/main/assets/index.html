@@ -941,10 +941,30 @@ function progressCard(){
   var s=stats(),pct=s.total?Math.round(100*s.done/s.total):0;
   return '<div class="card"><b>'+s.done+' matchs saisis sur '+s.total+' ('+pct+' %)</b><div class="bar'+(pct===100?' done':'')+'"><i style="width:'+pct+'%"></i></div>'+(pct===100?'<b style="color:#2e7d32">TERMINÉ ✔</b>':'')+'</div>';
 }
+/* Qui peut jouer maintenant : une équipe est prête pour une partie si elle a fini la précédente (ou était au repos). Le programme ne change pas. */
+function partyPlanCard(){
+  if(!S.teams)return '';
+  var sch=schedule(T());
+  function teamDone(q,team){if(sch[q].bye.indexOf(team)>=0)return true;var found=false,done=true;
+    sch[q].matches.forEach(function(mt,m){if(mt&&(mt[0]===team||mt[1]===team)){found=true;done=sc(q,m,0)!==''&&sc(q,m,1)!==''}});return found?done:true}
+  function nextParty(team){for(var q=0;q<3;q++){if(!teamDone(q,team))return q}return 3}
+  var ok=[],wait=[];
+  sch.forEach(function(rd,p){rd.matches.forEach(function(mt,m){
+    if(!mt||(sc(p,m,0)!==''&&sc(p,m,1)!==''))return;
+    var a=mt[0],b=mt[1],na=nextParty(a),nb=nextParty(b),line='Partie '+(p+1)+' · '+tname(a)+' contre '+tname(b)+' (terrain '+(m+1)+')';
+    if(na===p&&nb===p)ok.push(line);
+    else{var att=[];if(na<p)att.push(tname(a));if(nb<p)att.push(tname(b));wait.push(line+' : attend '+att.join(' et ')+' (partie '+(Math.min(na,nb)+1)+' pas finie)')}
+  })});
+  if(!ok.length&&!wait.length)return '';
+  var h='<div class="card"><h2>▶️ Qui peut jouer maintenant ?</h2>';
+  h+=ok.length?'<div class="good"><b>Peuvent commencer :</b><br>'+ok.map(esc).join('<br>')+'</div>':'<p class="note">Aucun match prêt pour l’instant.</p>';
+  if(wait.length)h+='<p class="note"><b>En attente :</b><br>'+wait.map(esc).join('<br>')+'</p>';
+  return h+'</div>';
+}
 function viewParty(){
   if(!S.teams)return where('par')+'<div class="card"><button class="btn" data-a="go" data-s="eq">← Faire d’abord les équipes</button></div>';
   var p=S.party,sch=schedule(T())[p];
-  var h=where('par')+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard();
+  var h=where('par')+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard()+partyPlanCard();
   sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
   h+='<div class="row2"><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button><button class="btn p sm" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button></div>';
