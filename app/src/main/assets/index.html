@@ -1421,6 +1421,7 @@ function sendAllModal(){openModal('<h3>📤 Tout envoyer dans LINE</h3><p class=
 function sendHub(){
   var it=[
     ['listes','📄 Listes : joueurs, équipes, parties','PDF de 6 pages, WhatsApp ou LINE'],
+    ['recapparties','📑 Récap des parties avec les scores (PDF)','Photos et scores, une page par terrain'],
     ['sharepdf','🏆 Résultats et classement','PDF de 3 pages'],
     ['sharec','📋 Classement en texte','Message LINE'],
     ['sharemoney','💰 Récapitulation d’argent','PDF'],
@@ -1617,18 +1618,21 @@ function rcPartyPages(p,IM){
   var W=1080,H=1920,sch=schedule(T())[p],pages=[],colW=W/2-40;
   function head(c,txt){c.fillStyle='#14532d';c.fillRect(0,0,W,200);c.fillStyle='#fff';rcText(c,txt,W/2,120,W-80,80,1);rcText(c,weekLabel(),W/2,180,W-80,40,0)}
   sch.matches.forEach(function(mt,m){if(!mt)return;
-    var cv=rcMk(W,H),c=cv.getContext('2d');head(c,'Partie '+(p+1)+' · Terrain '+(m+1));
+    var cv=rcMk(W,H),c=cv.getContext('2d');head(c,'Récap avec scores · Partie '+(p+1)+' · Terrain '+(m+1));
     [[mt[0],30],[mt[1],W/2+10]].forEach(function(pr){var t=pr[0],x0=pr[1],mem=S.teams[t-1]||[],cx=x0+colW/2;
       c.fillStyle='#111';rcText(c,'Équipe '+t,cx,300,colW-10,70,1);
       mem.forEach(function(id,j){var q=byId(id),nm=q?q.n:'',d=300,yy=360+j*480;rcCircle(c,IM[id],cx-d/2,yy,d,nm);c.fillStyle='#111';rcText(c,nm,cx,yy+d+70,colW-10,62,0)});
     });
     c.fillStyle='#14532d';rcText(c,'contre',W/2,990,220,60,1);
+    [0,1].forEach(function(s){var v=sc(p,m,s),cx=s?(W/2+10+colW/2):(30+colW/2);c.fillStyle='#14532d';rcText(c,v===''?'–':String(v),cx,1815,colW-10,130,1)});
     c.fillStyle='#456';rcText(c,CREDIT,W/2,H-30,W-60,24,0);
     pages.push(cv)});
   (sch.bye||[]).forEach(function(t){var cv=rcMk(W,H),c=cv.getContext('2d');head(c,'Partie '+(p+1));c.fillStyle='#111';rcText(c,'Au repos : Équipe '+t,W/2,H/2,W-100,70,1);c.fillStyle='#456';rcText(c,CREDIT,W/2,H-30,W-60,24,0);pages.push(cv)});
   return pages;
 }
 async function rcPartyPdfB64(p){var IM=await rcLoadPhotos();return bytesToB64(jpegsToPdf(rcPartyPages(p,IM).map(jpegBytes)))}
+async function rcAllPdfB64(){var IM=await rcLoadPhotos(),pages=[],N=schedule(T()).length;for(var p=0;p<N;p++){pages=pages.concat(rcPartyPages(p,IM))}return bytesToB64(jpegsToPdf(pages.map(jpegBytes)))}
+function rcAllSend(){toast('Création du PDF…');rcAllPdfB64().then(function(b){sendFile(b,'Recap_parties_avec_scores_'+S.weekDate+'.pdf','application/pdf')})}
 /* ---------- Programme complet (toutes les parties, toutes les équipes) ---------- */
 function progOf(n){
   var sch=schedule(T()),out=[];
@@ -2082,7 +2086,7 @@ document.addEventListener('click',function(e){
     case 'printteams':printTeams();break;
     case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();openModal(printOpts());break}
     case 'sendhub':openModal(sendHub());break;
-    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,sharepdf:sharePdf,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())}};if(HUB[hv])HUB[hv]();break}
+    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,recapparties:rcAllSend,sharepdf:sharePdf,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())}};if(HUB[hv])HUB[hv]();break}
     case 'sendwa':closeModal();sendListes('wa');break;
     case 'sendline':closeModal();sendListes('line');break;
     case 'sharepdf':sharePdf();break;
