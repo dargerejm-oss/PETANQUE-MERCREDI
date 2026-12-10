@@ -1616,9 +1616,9 @@ function rcPartyHtml(p){
 /* Récap d'une partie en PDF : une page par terrain, pensée pour l'écran du téléphone (lisible en plein écran) */
 function rcPartyPages(p,IM){
   var W=1080,H=1920,sch=schedule(T())[p],pages=[],colW=W/2-40;
-  function head(c,txt){c.fillStyle='#14532d';c.fillRect(0,0,W,200);c.fillStyle='#fff';rcText(c,txt,W/2,120,W-80,80,1);rcText(c,weekLabel(),W/2,180,W-80,40,0)}
+  function head(c,txt){c.fillStyle='#14532d';c.fillRect(0,0,W,200);c.fillStyle='#fff';rcText(c,txt,W/2,80,W-80,48,1);rcText(c,weekLabel(),W/2,150,W-80,32,0)}
   sch.matches.forEach(function(mt,m){if(!mt)return;
-    var cv=rcMk(W,H),c=cv.getContext('2d');head(c,'Récap avec scores · Partie '+(p+1)+' · Terrain '+(m+1));
+    var cv=rcMk(W,H),c=cv.getContext('2d');head(c,'Partie '+(p+1)+' · Terrain '+(m+1)+' · Scores');
     [[mt[0],30],[mt[1],W/2+10]].forEach(function(pr){var t=pr[0],x0=pr[1],mem=S.teams[t-1]||[],cx=x0+colW/2;
       c.fillStyle='#111';rcText(c,'Équipe '+t,cx,300,colW-10,70,1);
       mem.forEach(function(id,j){var q=byId(id),nm=q?q.n:'',d=300,yy=360+j*480;rcCircle(c,IM[id],cx-d/2,yy,d,nm);c.fillStyle='#111';rcText(c,nm,cx,yy+d+70,colW-10,62,0)});
