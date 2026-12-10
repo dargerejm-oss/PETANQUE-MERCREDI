@@ -91,7 +91,7 @@ ol.steps li:before{counter-increment:s;content:counter(s);position:absolute;left
 <a class="btn" href="#sommaire">↑ Revenir au sommaire</a></section>
 </main><script>
 var LIRE_ID=0;
-function lire(n){
+function lire(n,essai){
   var msg=document.getElementById('msg');
   var etat=document.getElementById('st'+n);
   function dire(t){if(msg){msg.textContent=t;msg.style.display='block'}if(etat){etat.textContent=t;etat.style.display='block'}}
@@ -109,18 +109,20 @@ function lire(n){
   });
   var voix=speechSynthesis.getVoices().filter(function(v){return /^fr/i.test(v.lang)});
   var v0=voix[0]||null;
+  if(!v0&&!essai){dire('Recherche des voix…');speechSynthesis.onvoiceschanged=function(){speechSynthesis.onvoiceschanged=function(){};lire(n,true)};setTimeout(function(){if(!essai&&!speechSynthesis.getVoices().length)lire(n,true)},1000);return}
+  if(!v0){dire('Aucune voix française sur ce téléphone, la lecture ne peut pas démarrer. Installez-la : Réglages, Synthèse vocale (Google), Données vocales, Français. Fermez et rouvrez Chrome. En attendant, la vidéo du chapitre a sa propre voix.');return}
   speechSynthesis.cancel();
   if(speechSynthesis.resume)speechSynthesis.resume();
   var id=++LIRE_ID,i=0;
-  dire(v0?'Lecture en cours…':'Lecture en cours avec la voix par défaut du téléphone…');
+  dire('Lecture en cours…');
   function suite(){
     if(id!==LIRE_ID)return;
     if(i>=morceaux.length){dire('Lecture terminée.');return}
     var u=new SpeechSynthesisUtterance(morceaux[i++]);
-    if(v0){u.voice=v0;u.lang=v0.lang}else{u.lang='fr-FR'}
+    u.voice=v0;u.lang=v0.lang;
     u.rate=0.9;
     u.onend=suite;
-    u.onerror=function(e){if(id!==LIRE_ID)return;if(e.error==='interrupted'||e.error==='canceled')return;dire('La lecture a échoué ('+(e.error||'erreur')+'). Vérifiez le volume du téléphone, puis touchez à nouveau le bouton.')};
+    u.onerror=function(e){if(id!==LIRE_ID)return;if(e.error==='interrupted'||e.error==='canceled')return;dire('La lecture n’a pas pu démarrer ('+(e.error||'erreur')+'). Vérifiez le volume du téléphone et le son de Chrome. Si rien ne sort, la vidéo du chapitre a sa propre voix.')};
     speechSynthesis.speak(u);
   }
   suite();
