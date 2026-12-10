@@ -760,7 +760,7 @@ function viewIns(){
   h+=placeNewCard()+lineCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
-  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn b sm" data-a="sendhub">📤 Envoyer…</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
+  h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn b sm" data-a="hubdo" data-v="listes">📄 PDF joueurs, équipes et parties</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
     '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span class="fsym">♀</span><span>Semaine</span><span>Payé</span></div>';
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':f==='fem'?(p.in&&p.f):f==='nop'?(p.in&&!AVM[p.id]&&!AVS[p.id]):f==='pre'?(p.in&&p.r!=='T'&&p.r!=='P'):true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
@@ -793,6 +793,7 @@ function viewPay(){
     '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
     '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
+    '<button class="btn b" data-a="sharemoney">💰 Export PDF des paiements</button>'+
     '<p class="note"><b>Pour cocher un paiement</b>, utilisez la case « Payé » dans la liste des inscrits.</p><button class="btn b sm" data-a="go" data-s="ins">← Aller aux inscrits</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
   return h;
 }
@@ -922,7 +923,7 @@ function viewTeamsDone(){
   h+=controleEq();
   h+='<button class="btn r" data-a="redrawnow" style="margin:.4rem 0">🔁 Refaire le tirage</button><p class="note" style="margin:0 0 .6rem">Le nouveau tirage efface les équipes et les scores. Vous pouvez l’annuler avec « ↶ Annuler la dernière action ».</p>';
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
-  h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button><button class="btn g" data-a="sendhub">📤 Autres envois…</button>';
+  h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button>';
   h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>')+'</div>';
   return h;
 }
@@ -972,7 +973,7 @@ function viewParty(){
   var h=where('par')+partyPlanCard()+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard();
   sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
-  h+='<div class="row2"><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button><button class="btn p sm" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button></div>';
+  h+='<div class="row2"><button class="btn b sm" data-a="sharep" data-p="'+p+'">📤 Envoyer cette partie</button><button class="btn b sm" data-a="rcone" data-p="'+p+'">📑 PDF photos + scores</button><button class="btn p sm" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button></div>';
   h+=moreBox('<div class="row2"><button class="btn p sm" data-a="sayparty" data-p="'+p+'">🔊 Annoncer les terrains</button><button class="btn b sm" data-a="partylist" data-p="'+p+'">📋 Liste des noms (sans annonce)</button><button class="btn b sm" data-a="sendline" data-p="'+p+'">🎙️ Envoyer l’annonce vocale sur LINE</button><button class="btn g sm" data-a="saystop">⏹ Stop</button></div><div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div>');
   return h;
 }
@@ -1010,7 +1011,7 @@ function viewRank(){
   var s=stats(),h=where('cla')+seasonCard();
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
-    photoCard()+'<button class="btn b" data-a="sendhub">📤 Envoyer…</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Pour envoyer le PDF des résultats (3 pages : les 3 équipes gagnantes, le classement complet et tous les scores), touchez « 📤 Envoyer… ».</p>';
+    photoCard()+'<button class="btn b" data-a="sharepdf">🏆 PDF des résultats (3 pages)</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Pour envoyer le PDF des résultats (3 pages : les 3 équipes gagnantes, le classement complet et tous les scores), touchez « 📤 Envoyer… ».</p>';
   return h;
 }
 /* Sections repliables de l'écran Plus : on garde en mémoire celles que l'utilisateur a ouvertes */
@@ -1026,7 +1027,7 @@ function viewPlus(){
     fsBtns+
     '<p>Version <b id="ver">'+(window.JMNative&&JMNative.version?esc(JMNative.version()):'web')+'</b></p><button class="btn b sm" data-a="chkupd">Chercher une mise à jour</button> <button class="btn g sm" data-a="guide">Revoir le guide de démarrage</button> <button class="btn p sm" data-a="formation">🎓 Formation à voix haute</button>');
   var sauv=plusSec('sauv','💾 Sauvegarde et restauration',
-    '<p class="note" style="margin-top:0">Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="backupfile">💾 Sauvegarde complète (fichier, avec photos)</button> <button class="btn g sm" data-a="backup">Envoyer la sauvegarde (texte, sans photos)</button>'+
+    '<p class="note" style="margin-top:0">Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="backupfile">💾 Sauvegarde complète (fichier, avec photos)</button> <button class="btn g sm" data-a="backup">Envoyer la sauvegarde (texte, sans photos)</button> <button class="btn g sm" data-a="histopen">📜 Historique des actions</button>'+
     '<h2 style="margin-top:1rem">♻️ Restaurer</h2><p class="note" style="margin-top:0">Choisissez le fichier « Sauvegarde_petanque » reçu par mail. Il remplace les données actuelles de l’appli (joueurs, photos, annexe).</p><input type="file" accept=".json,application/json" id="restfile" style="display:none"><button class="btn g sm" data-a="restpick">Choisir le fichier de sauvegarde</button>'+
     '<details style="margin-top:.6rem"><summary>Ou coller le texte de la sauvegarde</summary><textarea id="rest" placeholder="Collez ici le texte de la sauvegarde" style="margin-top:.4rem"></textarea><button class="btn g sm" data-a="restore">Restaurer</button></details>');
   var annexe=plusSec('annexe','📇 Annexe des membres',
@@ -1418,26 +1419,6 @@ async function sendListes(app){
 }
 /* ---------- Menu « Envoyer » : tous les envois au même endroit ---------- */
 function sendAllModal(){openModal('<h3>📤 Tout envoyer dans LINE</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé en un seul message :</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:.5rem;border-radius:.5rem">'+esc(allText())+'</pre><button class="btn" data-a="sendallgo">📤 Envoyer dans LINE</button><button class="btn g sm" data-a="askno">Annuler</button>')}
-function sendHub(){
-  var it=[
-    ['listes','📄 Listes : joueurs, équipes, parties','PDF de 6 pages, WhatsApp ou LINE'],
-    ['recapparties','📑 Récap des parties avec les scores (PDF)','Photos et scores, une page par terrain'],
-    ['sharepdf','🏆 Résultats et classement','PDF de 3 pages'],
-    ['sharec','📋 Classement en texte','Message LINE'],
-    ['sharemoney','💰 Récapitulation d’argent','PDF'],
-    ['recap','🖼️ Photos des équipes et des parties','Images'],
-    ['progall','🗓️ Programme complet','Images, une par équipe'],
-    ['sendall','📤 Tout en un message','Équipes et programme, LINE'],
-    ['shareq','👥 Équipes en texte','Message LINE'],
-    ['histopen','📜 Historique des actions','Liste des modifications']
-  ];
-  /* Exports masqués du menu (code conservé : pour les remettre, retirer l'identifiant de cette liste) */
-  var MASQUES=['recap','progall','sharec','shareq','sendall'];
-  it=it.filter(function(x){return MASQUES.indexOf(x[0])<0});
-  return '<h3>📤 Envoyer</h3><p class="note">Touchez ce que vous voulez envoyer ou afficher.</p>'+
-    it.map(function(x){return '<button class="btn b" data-a="hubdo" data-v="'+x[0]+'"><b>'+x[1]+'</b><br><small>'+x[2]+'</small></button>'}).join('')+
-    '<button class="btn g" onclick="closeModal()">Fermer</button>';
-}
 function printOpts(){
   return '<h3>📤 Envoyer le PDF (joueurs, équipes, parties)</h3><p class="note">Un seul fichier PDF de 6 pages : joueurs, équipes, parties, bilan, solutions et historique. 🎯 = tireur · <span class="fsym">♀</span> = femme</p>'+
     '<button class="btn b sm" data-a="printphoto" data-v="all">🖼️ Photos : '+(phOn('all')?'oui':'non')+'</button>'+
@@ -1632,6 +1613,7 @@ function rcPartyPages(p,IM){
 }
 async function rcPartyPdfB64(p){var IM=await rcLoadPhotos();return bytesToB64(jpegsToPdf(rcPartyPages(p,IM).map(jpegBytes)))}
 async function rcAllPdfB64(){var IM=await rcLoadPhotos(),pages=[],N=schedule(T()).length;for(var p=0;p<N;p++){pages=pages.concat(rcPartyPages(p,IM))}return bytesToB64(jpegsToPdf(pages.map(jpegBytes)))}
+async function rcOneSend(p){toast('Création du PDF…');var IM=await rcLoadPhotos();sendFile(bytesToB64(jpegsToPdf(rcPartyPages(p,IM).map(jpegBytes))),'Partie_'+(p+1)+'_photos_scores_'+S.weekDate+'.pdf','application/pdf')}
 function rcAllSend(){toast('Création du PDF…');rcAllPdfB64().then(function(b){sendFile(b,'Recap_parties_avec_scores_'+S.weekDate+'.pdf','application/pdf')})}
 /* ---------- Programme complet (toutes les parties, toutes les équipes) ---------- */
 function progOf(n){
@@ -2085,11 +2067,11 @@ document.addEventListener('click',function(e){
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'printteams':printTeams();break;
     case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();openModal(printOpts());break}
-    case 'sendhub':openModal(sendHub());break;
     case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,recapparties:rcAllSend,sharepdf:sharePdf,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())}};if(HUB[hv])HUB[hv]();break}
     case 'sendwa':closeModal();sendListes('wa');break;
     case 'sendline':closeModal();sendListes('line');break;
     case 'sharepdf':sharePdf();break;
+    case 'rcone':rcOneSend(+el.getAttribute('data-p'));break;
     case 'sharemoney':moneyPdf();break;
     case 'progall':progShare();break;
     case 'progimg':case 'progsend':rcSendAll(PROGS,'Programme_petanque_'+S.weekDate,false);break;
