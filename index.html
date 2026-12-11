@@ -1503,44 +1503,67 @@ async function sendListes(app){
   sendFile(b64,name,'application/pdf');
 }
 /* ---------- Menu « Envoyer » : tous les envois au même endroit ---------- */
-/* Liste des parties par terrain (noms, et petites photos si l'option est activée), à envoyer ou imprimer */
+/* Petit symbole de cible (tireur), rouge et blanc, dessiné sans emoji */
+function drawTarget(c,x,y,r){c.fillStyle='#e11d48';c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(x,y,r*0.66,0,Math.PI*2);c.fill();c.fillStyle='#e11d48';c.beginPath();c.arc(x,y,r*0.33,0,Math.PI*2);c.fill()}
+/* Nom d'un joueur : cible pour le tireur, ♀ en rouge pour une femme */
+function drawPlayerName(c,q,x,y,fs,k){
+  var tx=x;
+  if(q.r==='T'){drawTarget(c,x+12*k,y-10*k,12*k);tx=x+32*k}
+  c.fillStyle='#111';c.font=fs+'px sans-serif';c.fillText(q.n,tx,y);
+  if(q.f){var w=c.measureText(q.n).width;c.fillStyle='#e11d48';c.font='bold '+fs+'px sans-serif';c.fillText(' ♀',tx+w,y)}
+}
+/* Liste des parties par terrain (noms, petites photos si activées), pour A4 imprimable */
 async function listPdfB64(parts,ph){
   var urls={};
   if(ph)S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});
   await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}));
-  var titre=parts.length===1?'PÉTANQUE MERCREDI – Partie '+(parts[0]+1):'PÉTANQUE MERCREDI – Parties',sub=weekLabel(),pages=[],P=null,c=null,y=0;
-  function nouvellePage(t){if(P)pages.push(P.cv);P=newPage(t,sub);c=P.c;y=200}
-  nouvellePage(titre);
-  var sch0=schedule(T());
+  var sch0=schedule(T()),blocks=[];
   parts.forEach(function(p){
-    var sch=sch0[p];
-    if(parts.length>1){c.fillStyle='#14532d';c.font='bold 44px sans-serif';c.fillText('Partie '+(p+1),70,y+40);y+=70}
-    sch.matches.forEach(function(mt,m){
-      if(!mt)return;
-      var n=Math.max(pMem(p,mt[0]).length,pMem(p,mt[1]).length),hauteur=150+n*58+40;
-      if(y+hauteur>PH-140)nouvellePage(titre+' (suite)');
-      c.strokeStyle='#14532d';c.lineWidth=5;rrect(c,40,y,PW-80,hauteur,24);c.stroke();
-      c.fillStyle='#14532d';rrect(c,40,y,PW-80,64,24);c.fill();
-      c.fillStyle='#fff';c.font='bold 34px sans-serif';c.fillText('Terrain '+(m+1)+' : Équipe '+mt[0]+' contre Équipe '+mt[1],70,y+44);
-      [[mt[0],70],[mt[1],PW/2+20]].forEach(function(pr){
-        var t=pr[0],x0=pr[1],yy=y+110;
-        c.fillStyle='#111';c.font='bold 34px sans-serif';c.fillText('Équipe '+t,x0,yy);
-        pMem(p,t).forEach(function(id){
-          var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id],im=ph&&u?LIMG[u]:null;yy+=58;
-          var tx=x0;
-          if(im){c.save();c.beginPath();c.arc(x0+20,yy-16,20,0,Math.PI*2);c.clip();c.drawImage(im,x0,yy-36,40,40);c.restore();tx=x0+52}
-          c.fillStyle='#111';c.font='32px sans-serif';c.fillText(q.n+(q.f?' ♀':'')+(q.r==='T'?' (tireur)':''),tx,yy);
+    blocks.push({t:'part',p:p});
+    sch0[p].matches.forEach(function(mt,m){if(!mt)return;var n=Math.max(pMem(p,mt[0]).length,pMem(p,mt[1]).length,1);blocks.push({t:'match',p:p,m:m,mt:mt,n:n})});
+    if(sch0[p].bye.length)blocks.push({t:'bye',p:p,txt:sch0[p].bye.map(function(t){return 'Équipe '+t}).join(', ')});
+  });
+  var TOP=160,BOT=PH-150,title=parts.length===1?'PÉTANQUE MERCREDI – Partie '+(parts[0]+1):'PÉTANQUE MERCREDI – Les parties',sub=weekLabel();
+  function hOf(b,k){if(b.t==='part')return 70*k;if(b.t==='bye')return 50*k;return (52+40*(b.n+1)+40)*k}
+  var total=blocks.reduce(function(a,b){return a+hOf(b,1)},0),avail=BOT-TOP;
+  var k1=Math.min(1,avail/total),pages=[],P=null,c=null,y=0;
+  function nouvellePage(){if(P)pages.push(P.cv);P=newPage(title,sub);c=P.c;y=TOP}
+  if(k1>=0.6){
+    nouvellePage();
+    blocks.forEach(function(b){drawBlock(b,k1)});
+  }else{
+    var first=true;
+    blocks.forEach(function(b){var h=hOf(b,1);if(first||y+h>BOT){nouvellePage();first=false}drawBlock(b,1)});
+  }
+  function drawBlock(b,k){
+    var h=hOf(b,k);
+    if(b.t==='part'){c.fillStyle='#14532d';c.font='bold '+Math.round(56*k)+'px sans-serif';c.fillText('Partie '+(b.p+1),60,y+54*k);}
+    else if(b.t==='bye'){c.fillStyle='#111';c.font=Math.round(32*k)+'px sans-serif';c.fillText('Au repos : '+b.txt,60,y+36*k);}
+    else{
+      var hd=52*k,fs=Math.round(30*k),lh=40*k;
+      c.strokeStyle='#14532d';c.lineWidth=Math.max(3,4*k);rrect(c,40,y,PW-80,h-14*k,20*k);c.stroke();
+      c.fillStyle='#14532d';c.beginPath();c.moveTo(40+20*k,y);c.arcTo(PW-40,y,PW-40,y+hd,20*k);c.lineTo(PW-40,y+hd);c.lineTo(40,y+hd);c.lineTo(40,y+20*k);c.arcTo(40,y,40+20*k,y,20*k);c.closePath();c.fill();
+      c.fillStyle='#fff';c.font='bold '+Math.round(34*k)+'px sans-serif';c.fillText('Terrain '+(b.m+1)+' : Équipe '+b.mt[0]+' contre Équipe '+b.mt[1],70,y+hd*0.68);
+      [[b.mt[0],70],[b.mt[1],PW/2+20]].forEach(function(pr){
+        var t=pr[0],x0=pr[1],yy=y+hd+lh*1.05;
+        c.fillStyle='#14532d';c.font='bold '+Math.round(32*k)+'px sans-serif';c.fillText('Équipe '+t,x0,yy);
+        pMem(b.p,t).forEach(function(id){
+          var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id],im=ph&&u?LIMG[u]:null;yy+=lh;
+          var nx=x0;
+          if(im){var d=36*k;c.save();c.beginPath();c.arc(x0+d/2,yy-d*0.36,d/2,0,Math.PI*2);c.clip();c.drawImage(im,x0,yy-d*0.36-d/2,d,d);c.restore();nx=x0+d+10*k}
+          drawPlayerName(c,q,nx,yy,fs,k);
         });
       });
-      y+=hauteur+30;
-    });
-    if(sch.bye.length){
-      if(y+80>PH-140)nouvellePage(titre+' (suite)');
-      c.fillStyle='#111';c.font='32px sans-serif';c.fillText('Au repos : '+sch.bye.map(function(t){return 'Équipe '+t}).join(', '),70,y+30);y+=70;
     }
-    y+=30;
-  });
+    y+=h;
+  }
   pages.push(P.cv);
+  /* légende sous la dernière page */
+  var last=pages[pages.length-1].getContext('2d');
+  last.textAlign='left';last.font='26px sans-serif';
+  drawTarget(last,70,PH-96,12);last.fillStyle='#456';last.fillText('= tireur',92,PH-90);
+  last.fillStyle='#e11d48';last.font='bold 26px sans-serif';last.fillText('♀',230,PH-90);last.fillStyle='#456';last.font='26px sans-serif';last.fillText('= femme (en rouge)',258,PH-90);
+  last.textAlign='center';
   return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
 }
 function listSendModal(){
