@@ -10,8 +10,8 @@ android {
         applicationId "com.jmdargere.petanque"
         minSdk 26
         targetSdk 36
-        versionCode 168
-        versionName "4.47"
+        versionCode 169
+        versionName "4.48"
     }
 
     // Cle de signature PRIVEE : fournie par GitHub (secrets), jamais dans le depot.
