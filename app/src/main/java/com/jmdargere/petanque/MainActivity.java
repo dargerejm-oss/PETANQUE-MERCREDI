@@ -591,30 +591,40 @@ public class MainActivity extends Activity {
                     final java.io.File wav = new java.io.File(dir, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
                     speechToFile(text, wav, () -> {
                         try {
-                            java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
-                            uris.add(androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", pdf));
-                            uris.add(androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", wav));
-                            Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
-                            i.setType("*/*");
-                            i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
-                            i.putExtra(Intent.EXTRA_TEXT, caption);
-                            i.putExtra(Intent.EXTRA_SUBJECT, caption);
-                            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            String pkg = "wa".equals(target) ? "com.whatsapp" : "mail".equals(target) ? "com.google.android.gm" : "jp.naver.line.android";
-                            if ("mail".equals(target) && to != null && !to.isEmpty()) i.putExtra(Intent.EXTRA_EMAIL, new String[]{to});
-                            try {
-                                i.setPackage(pkg);
-                                startActivity(i);
-                            } catch (Exception noLine) {
-                                i.setPackage(null);
-                                startActivity(Intent.createChooser(i, "Envoyer vers..."));
-                            }
+                            final String pkg = "wa".equals(target) ? "com.whatsapp" : "mail".equals(target) ? "com.google.android.gm" : "jp.naver.line.android";
+                            Uri up = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", pdf);
+                            Uri uw = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", wav);
+                            Intent ip = new Intent(Intent.ACTION_SEND);
+                            ip.setType("application/pdf");
+                            ip.putExtra(Intent.EXTRA_STREAM, up);
+                            ip.putExtra(Intent.EXTRA_TEXT, caption);
+                            ip.putExtra(Intent.EXTRA_SUBJECT, caption);
+                            ip.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            if ("mail".equals(target) && to != null && !to.isEmpty()) ip.putExtra(Intent.EXTRA_EMAIL, new String[]{to});
+                            Intent iw = new Intent(Intent.ACTION_SEND);
+                            iw.setType("audio/wav");
+                            iw.putExtra(Intent.EXTRA_STREAM, uw);
+                            iw.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            /* un fichier par partage : le PDF d'abord, puis l'annonce vocale */
+                            sendOne(ip, pkg);
+                            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> sendOne(iw, pkg), 2500);
                         } catch (Exception ignored) {
                         }
                     });
                 } catch (Exception ignored) {
                 }
             });
+        }
+
+        /* envoie un fichier vers une appli précise ; sinon, choix normal */
+        private void sendOne(Intent i, String pkg) {
+            try {
+                i.setPackage(pkg);
+                startActivity(i);
+            } catch (Exception noApp) {
+                i.setPackage(null);
+                startActivity(Intent.createChooser(i, "Envoyer vers..."));
+            }
         }
 
         /* synthèse vocale du texte vers un fichier WAV, puis appelle ok (sur le thread UI) */
