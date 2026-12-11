@@ -2155,7 +2155,9 @@ async function partyAllSend(p,target){
   var txt='Pétanque '+date+'. '+cleaned;
   var caption='🎯 Pétanque '+date+' · Partie '+(p+1)+'\nPDF avec les terrains et les équipes, et annonce vocale à écouter';
   var base='Pétanque '+date+' - Partie '+(p+1);
-  try{if(window.JMNative&&JMNative.shareSpeechPdf){JMNative.shareSpeechPdf(txt,base+' - annonce vocale.wav',caption,b64,base+'.pdf',target,S.mailTo||'');return}}catch(err){}
+  try{if(window.JMNative&&JMNative.shareSpeechPdf){JMNative.shareSpeechPdf(txt,base+' - annonce vocale.wav',caption,b64,base+'.pdf',target,S.mailTo||'');
+    openModal('<h3>📤 Partie '+(p+1)+' : étape 2</h3><p class="note" style="margin:0 0 6px">Le PDF est parti. Envoyez maintenant l’annonce vocale (un second message).</p><button class="btn b" data-a="voicesend" data-t="'+target+'">🔊 Envoyer l’annonce vocale</button><button class="btn g sm" onclick="closeModal()">Fermer</button>');
+    return}}catch(err){}
   sendFile(b64,base+'.pdf','application/pdf');
   toast('Annonce vocale disponible dans l’appli Android');
 }
@@ -2288,6 +2290,7 @@ document.addEventListener('click',function(e){
     case 'sendline':sendPartyLine(+el.getAttribute('data-p'));break;
     case 'partymodal':partyModal(+el.getAttribute('data-p'));break;
     case 'partysend':closeModal();partyAllSend(+el.getAttribute('data-p'),el.getAttribute('data-t'));break;
+    case 'voicesend':if(window.JMNative&&JMNative.shareLastVoice)JMNative.shareLastVoice(el.getAttribute('data-t'));break;
     case 'plphoto':{var lp=+el.getAttribute('data-p');S.plPhoto=!S.plPhoto;save();openModal(partyListHtml(lp));break}
     case 'saystop':stopSpeak();break;
     case 'absentlist':absentList();break;

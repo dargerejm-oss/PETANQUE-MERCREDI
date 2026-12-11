@@ -576,6 +576,9 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* dernier fichier WAV préparé (annonce vocale), envoyé par shareLastVoice */
+        private volatile java.io.File lastVoice = null;
+
         /* ---- partie : PDF + annonce vocale (WAV) envoyés ensemble dans un seul partage (LINE) ---- */
         @JavascriptInterface
         public void shareSpeechPdf(final String text, final String name, final String caption, final String pdfB64, final String pdfName, final String target, final String to) {
@@ -593,7 +596,6 @@ public class MainActivity extends Activity {
                         try {
                             final String pkg = "wa".equals(target) ? "com.whatsapp" : "mail".equals(target) ? "com.google.android.gm" : "jp.naver.line.android";
                             Uri up = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", pdf);
-                            Uri uw = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", wav);
                             Intent ip = new Intent(Intent.ACTION_SEND);
                             ip.setType("application/pdf");
                             ip.putExtra(Intent.EXTRA_STREAM, up);
@@ -601,13 +603,10 @@ public class MainActivity extends Activity {
                             ip.putExtra(Intent.EXTRA_SUBJECT, caption);
                             ip.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                             if ("mail".equals(target) && to != null && !to.isEmpty()) ip.putExtra(Intent.EXTRA_EMAIL, new String[]{to});
-                            Intent iw = new Intent(Intent.ACTION_SEND);
-                            iw.setType("audio/wav");
-                            iw.putExtra(Intent.EXTRA_STREAM, uw);
-                            iw.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                            /* un fichier par partage : le PDF d'abord, puis l'annonce vocale */
+                            /* un seul partage ici (le PDF) : un second partage lancé tout de suite remplace le premier.
+                               L'annonce vocale part ensuite, avec le bouton « Envoyer l'annonce vocale ». */
+                            lastVoice = wav;
                             sendOne(ip, pkg);
-                            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> sendOne(iw, pkg), 2500);
                         } catch (Exception ignored) {
                         }
                     });
@@ -625,6 +624,28 @@ public class MainActivity extends Activity {
                 i.setPackage(null);
                 startActivity(Intent.createChooser(i, "Envoyer vers..."));
             }
+        }
+
+        /* envoie l'annonce vocale (WAV) préparée par shareSpeechPdf, seule, vers WhatsApp, LINE ou mail */
+        @JavascriptInterface
+        public void shareLastVoice(final String target) {
+            runOnUiThread(() -> {
+                final java.io.File wav = lastVoice;
+                if (wav == null || !wav.exists()) {
+                    android.widget.Toast.makeText(MainActivity.this, "L'annonce vocale n'est pas encore prête, réessayez dans un instant", android.widget.Toast.LENGTH_LONG).show();
+                    return;
+                }
+                try {
+                    String pkg = "wa".equals(target) ? "com.whatsapp" : "mail".equals(target) ? "com.google.android.gm" : "jp.naver.line.android";
+                    Uri uw = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", wav);
+                    Intent iw = new Intent(Intent.ACTION_SEND);
+                    iw.setType("audio/wav");
+                    iw.putExtra(Intent.EXTRA_STREAM, uw);
+                    iw.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    sendOne(iw, pkg);
+                } catch (Exception ignored) {
+                }
+            });
         }
 
         /* synthèse vocale du texte vers un fichier WAV, puis appelle ok (sur le thread UI) */
