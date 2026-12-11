@@ -1538,13 +1538,16 @@ async function makePages(){
   [['Rang',50],['Équipe',150],['V',820],['P1',880],['P2',945],['P3',1010],['Goal avg',1075]].forEach(function(h){c.fillText(h[0],h[1],y0+40)});
   st.arr.forEach(function(t,i){var y=y0+60+i*84;c.fillStyle=i<3?['#fff8d6','#eceff1','#fbe9dc'][i]:'#fff';c.fillRect(40,y,PW-80,84);
     c.strokeStyle='#ddd';c.lineWidth=1;c.strokeRect(40,y,PW-80,84);c.fillStyle='#000';c.font='bold 32px sans-serif';c.fillText(t.rank,60,y+58);
-    c.fillText('Équipe '+t.n,150,y+36);c.font='22px sans-serif';c.fillStyle='#345';c.fillText(tNamesDisp(t.n).join(', ').slice(0,52),150,y+72);
+    c.fillText('Équipe '+t.n,150,y+36);c.fillStyle='#345';var nmz=tNamesDisp(t.n).join(', '),fsz=22;c.font=fsz+'px sans-serif';while(c.measureText(nmz).width>930&&fsz>14){fsz--;c.font=fsz+'px sans-serif'}c.fillText(nmz,150,y+72);
     c.fillStyle='#000';c.font='bold 30px sans-serif';c.fillText(t.v,825,y+58);c.font='28px sans-serif';t.pts.forEach(function(x,k){c.fillText(x===null?'–':x,885+k*65,y+58)});
     c.fillStyle=t.ga>0?'#2e7d32':t.ga<0?'#c62828':'#000';c.font='bold 30px sans-serif';c.fillText((t.ga>0?'+':'')+t.ga,1090,y+58)});
   var P3=newPage('Tous les scores',sub);c=P3.c;var y3=200;
   schedule(T()).forEach(function(rd,p){c.fillStyle='#14532d';c.font='bold 40px sans-serif';c.fillText('Partie '+(p+1),50,y3);y3+=20;
     rd.matches.forEach(function(mt,m){y3+=46;var a=sc(p,m,0),b=sc(p,m,1);c.fillStyle='#000';c.font='30px sans-serif';
-      c.fillText('Terrain '+(m+1)+' :  Éq. '+mt[0]+'   '+(a===''?'–':a)+'  —  '+(b===''?'–':b)+'   Éq. '+mt[1],70,y3)});
+      c.fillText('Terrain '+(m+1)+' :  Éq. '+mt[0]+'   '+(a===''?'–':a)+'  —  '+(b===''?'–':b)+'   Éq. '+mt[1],70,y3);
+      c.fillStyle='#345';c.font='21px sans-serif';var nmP=function(n){return pMem(p,n).map(function(id){var q=byId(id);return q?q.n+(q.f?' ♀':''):'?'}).join(', ')};
+      y3=wrapT(c,'Éq. '+mt[0]+' : '+nmP(mt[0]),70,y3+26,1100,26);
+      y3=wrapT(c,'Éq. '+mt[1]+' : '+nmP(mt[1]),70,y3,1100,26);c.fillStyle='#000'});
     if(rd.bye.length){y3+=46;c.fillStyle='#456';c.fillText('Au repos : Éq. '+rd.bye.join(', '),70,y3)}y3+=70});
   return [P1,P2,P3].map(function(x){return x.cv});
 }
