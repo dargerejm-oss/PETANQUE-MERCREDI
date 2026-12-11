@@ -929,7 +929,7 @@ function viewTeamsDone(){
   h+=controleEq();
   h+='<button class="btn r" data-a="redrawnow" style="margin:.4rem 0">🔁 Refaire le tirage</button><p class="note" style="margin:0 0 .6rem">Le nouveau tirage efface les équipes et les scores. Vous pouvez l’annuler avec « ↶ Annuler la dernière action ».</p>';
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
-  h+='<button class="btn b" data-a="sendall">📤 Tout envoyer dans LINE (équipes + programme)</button>';
+  h+='<button class="btn b" data-a="listmodal">📤 Envoyer</button>';
   h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>')+'</div>';
   return h;
 }
@@ -1503,7 +1503,56 @@ async function sendListes(app){
   sendFile(b64,name,'application/pdf');
 }
 /* ---------- Menu « Envoyer » : tous les envois au même endroit ---------- */
-function sendAllModal(){openModal('<h3>📤 Tout envoyer dans LINE</h3><p class="note" style="margin:0 0 6px">Voici ce qui sera envoyé en un seul message :</p><pre style="white-space:pre-wrap;max-height:45vh;overflow:auto;font-size:.82rem;background:#f4f8f5;padding:.5rem;border-radius:.5rem">'+esc(allText())+'</pre><button class="btn" data-a="sendallgo">📤 Envoyer dans LINE</button><button class="btn g sm" data-a="askno">Annuler</button>')}
+/* Liste des 3 parties par terrain (noms, et petites photos si activées), à envoyer */
+async function listPdfB64(){
+  var ph=!!S.plPhoto,urls={};
+  if(ph)S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});
+  await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}));
+  var titre='PÉTANQUE MERCREDI – Les parties',sub=weekLabel(),pages=[],P=null,c=null,y=0;
+  function nouvellePage(t){if(P)pages.push(P.cv);P=newPage(t,sub);c=P.c;y=200}
+  nouvellePage(titre);
+  var sch0=schedule(T());
+  for(var p=0;p<3;p++){
+    var sch=sch0[p];
+    c.fillStyle='#14532d';c.font='bold 44px sans-serif';c.fillText('Partie '+(p+1),70,y+40);y+=70;
+    sch.matches.forEach(function(mt,m){
+      if(!mt)return;
+      var n=Math.max(pMem(p,mt[0]).length,pMem(p,mt[1]).length),hauteur=150+n*58+40;
+      if(y+hauteur>PH-140)nouvellePage(titre+' (suite)');
+      c.strokeStyle='#14532d';c.lineWidth=5;rrect(c,40,y,PW-80,hauteur,24);c.stroke();
+      c.fillStyle='#14532d';rrect(c,40,y,PW-80,64,24);c.fill();
+      c.fillStyle='#fff';c.font='bold 34px sans-serif';c.fillText('Terrain '+(m+1)+' : Équipe '+mt[0]+' contre Équipe '+mt[1],70,y+44);
+      [[mt[0],70],[mt[1],PW/2+20]].forEach(function(pr){
+        var t=pr[0],x0=pr[1],yy=y+110;
+        c.fillStyle='#111';c.font='bold 34px sans-serif';c.fillText('Équipe '+t,x0,yy);
+        pMem(p,t).forEach(function(id){
+          var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id],im=ph&&u?LIMG[u]:null;yy+=58;
+          var tx=x0;
+          if(im){c.save();c.beginPath();c.arc(x0+24,yy-18,24,0,Math.PI*2);c.clip();c.drawImage(im,x0,yy-42,48,48);c.restore();tx=x0+60}
+          c.fillStyle='#111';c.font='32px sans-serif';c.fillText(q.n+(q.f?' ♀':'')+(q.r==='T'?' (tireur)':''),tx,yy);
+        });
+      });
+      y+=hauteur+30;
+    });
+    if(sch.bye.length){
+      if(y+80>PH-140)nouvellePage(titre+' (suite)');
+      c.fillStyle='#111';c.font='32px sans-serif';c.fillText('Au repos : '+sch.bye.map(function(t){return 'Équipe '+t}).join(', '),70,y+30);y+=70;
+    }
+    y+=30;
+  }
+  pages.push(P.cv);
+  return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
+}
+function listSendModal(){openModal('<h3>📤 Envoyer les parties</h3><p class="note" style="margin:0 0 6px">Les 3 parties, par terrain, avec les noms'+(S.plPhoto?' et les petites photos':'')+'. Où les envoyer ?</p><button class="btn b" data-a="listsend" data-t="wa">📱 WhatsApp</button><button class="btn b" data-a="listsend" data-t="line">💚 LINE</button><button class="btn p" data-a="listsend" data-t="mail">📧 Mail</button><button class="btn g sm" onclick="closeModal()">Annuler</button>')}
+async function listSendGo(t){
+  toast('Création du PDF…');
+  var b64=await listPdfB64(),name='Petanque_parties_'+S.weekDate+'.pdf';
+  try{
+    if(t==='mail'&&window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Pétanque du '+weekShort(),'Les parties du mercredi '+weekShort()+'.',JSON.stringify([{name:name,mime:'application/pdf',b64:b64}]));return}
+    if(t!=='mail'&&window.JMNative&&JMNative.shareFileTo){JMNative.shareFileTo(b64,name,'application/pdf',t==='wa'?'com.whatsapp':'jp.naver.line.android');return}
+  }catch(e){}
+  sendFile(b64,name,'application/pdf');
+}
 function printOpts(){
   return '<h3>📤 Envoyer le PDF (joueurs, équipes, parties)</h3><p class="note">Un seul fichier PDF de 6 pages : joueurs, équipes, parties, bilan, solutions et historique. 🎯 = tireur · <span class="fsym">♀</span> = femme</p>'+
     '<button class="btn b sm" data-a="printphoto" data-v="all">🖼️ Photos : '+(phOn('all')?'oui':'non')+'</button>'+
@@ -2256,7 +2305,7 @@ document.addEventListener('click',function(e){
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'printteams':printTeams();break;
     case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();openModal(printOpts());break}
-    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,sharepdf:sharePdf,shareimg:shareImage,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:sendAllModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())}};if(HUB[hv])HUB[hv]();break}
+    case 'hubdo':{var hv=el.getAttribute('data-v');closeModal();var HUB={listes:printTeams,sharepdf:sharePdf,shareimg:shareImage,sharec:function(){shareText(rankText())},sharemoney:moneyPdf,recap:openRecap,progall:progShare,sendall:listSendModal,shareq:function(){shareText(teamsText())},histopen:function(){openModal(histHtml())}};if(HUB[hv])HUB[hv]();break}
     case 'sendwa':closeModal();sendListes('wa');break;
     case 'sendline':closeModal();sendListes('line');break;
     case 'sharepdf':sharePdf();break;
@@ -2327,8 +2376,9 @@ document.addEventListener('click',function(e){
       if(ax.a&&!AVH[ep.id]){AVM[ep.id]=ax.a;try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}}
       save();$('anxlist').innerHTML=anxList();toast(ax.n+' ajouté aux inscrits');break}
     case 'noop':break;
-    case 'sendall':sendAllModal();break;
-    case 'sendallgo':closeModal();shareText(allText());break;
+    case 'listmodal':listSendModal();break;
+    case 'listsend':closeModal();listSendGo(el.getAttribute('data-t'));break;
+
     case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
     case 'sharec':shareText(rankText());break;
     case 'sun':S.sun=!S.sun;save();render();break;
