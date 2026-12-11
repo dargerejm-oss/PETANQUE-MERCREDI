@@ -1155,12 +1155,23 @@ function loadPhoto(rank,file){
   fr.readAsDataURL(file);
 }
 /* Joueurs réellement présents dans une équipe (remplacements compris), utilisés pour le podium */
+var podTmp=[],podN=0;
+function podPs(){return S.players.filter(function(p){return p.in}).sort(function(a,b){return a.n.localeCompare(b.n,'fr')})}
+function podRead(){return [].slice.call(document.querySelectorAll('[data-pi]')).map(function(s){return s.value})}
 function podChoose(n){
-  var cur=(S.podMembers&&S.podMembers[n])||(S.teams[n-1]||[]);
-  var ps=S.players.filter(function(p){return p.in}).sort(function(a,b){return a.n.localeCompare(b.n,'fr')});
-  var h='<h2>👥 Joueurs de l’équipe '+n+'</h2><p class="note">Cochez les joueurs qui ont réellement joué dans cette équipe, remplacements compris.</p>';
-  ps.forEach(function(p){h+='<label style="display:flex;align-items:center;gap:12px;font-size:1.2rem;padding:10px 6px;border-bottom:1px solid #ddd"><input type="checkbox" data-pj="'+p.id+'"'+(cur.indexOf(p.id)>=0?' checked':'')+' style="width:26px;height:26px">'+p.n+'</label>'});
-  openModal(h+'<div style="margin-top:12px"><button class="btn b" data-a="podsave" data-n="'+n+'">✅ Valider</button> <button class="btn g" onclick="closeModal()">Annuler</button></div>');
+  podN=n;var ps=podPs().map(function(p){return p.id});
+  podTmp=((S.podMembers&&S.podMembers[n])||(S.teams[n-1]||[])).filter(function(id){return ps.indexOf(id)>=0});
+  podDraw();
+}
+function podDraw(){
+  var ps=podPs();
+  var h='<h2>👥 Joueurs de l’équipe '+podN+'</h2><p class="note">Remplacez un joueur par celui qui a joué à sa place, ou ajoutez le joueur manquant. Tous les joueurs de la liste apparaîtront sur la photo du podium.</p>';
+  podTmp.forEach(function(id,i){
+    h+='<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><select data-pi="'+i+'" style="flex:1;font-size:1.1rem;padding:10px">'+ps.map(function(p){return '<option value="'+p.id+'"'+(p.id===id?' selected':'')+'>'+p.n+'</option>'}).join('')+'</select><button class="btn r sm" data-a="podrm" data-i="'+i+'">✖</button></div>';
+  });
+  h+='<button class="btn b sm" data-a="podadd">➕ Ajouter un joueur</button>';
+  h+='<div style="margin-top:14px"><button class="btn b" data-a="podsave" data-n="'+podN+'">✅ Valider</button> <button class="btn g" onclick="closeModal()">Annuler</button></div>';
+  openModal(h);
 }
 
 function photoCard(){
@@ -2148,7 +2159,9 @@ document.addEventListener('click',function(e){
     case 'sharepdf':sharePdf();break;
     case 'seasonpdf':seasonPdfGo();break;
     case 'podjoueurs':podChoose(+el.getAttribute('data-n'));break;
-    case 'podsave':{var nn=+el.getAttribute('data-n'),ids=[];document.querySelectorAll('[data-pj]').forEach(function(c){if(c.checked)ids.push(c.getAttribute('data-pj'))});S.podMembers=S.podMembers||{};S.podMembers[nn]=ids;save();closeModal();render();toast('Joueurs enregistrés');break}
+    case 'podadd':{podTmp=podRead();var nx=podPs().filter(function(p){return podTmp.indexOf(p.id)<0})[0];if(nx)podTmp.push(nx.id);else toast('Tous les inscrits sont déjà dans la liste');podDraw();break}
+    case 'podrm':{podTmp=podRead();podTmp.splice(+el.getAttribute('data-i'),1);podDraw();break}
+    case 'podsave':{var nn=+el.getAttribute('data-n'),ids=[];podRead().forEach(function(id){if(ids.indexOf(id)<0)ids.push(id)});S.podMembers=S.podMembers||{};S.podMembers[nn]=ids;save();closeModal();render();toast('Joueurs enregistrés');break}
     case 'delph':{var rr=+el.getAttribute('data-r');delete S.photos[rr];save();render();toast('Photo supprimée');break}
     case 'rcone':rcOneSend(+el.getAttribute('data-p'));break;
     case 'shareimg':shareImage();break;
