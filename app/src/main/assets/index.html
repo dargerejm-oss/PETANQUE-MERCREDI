@@ -1207,9 +1207,11 @@ function photoCard(){
   var st=stats(),h='<div class="card"><h2>📷 Photo des équipes gagnantes</h2><p class="note" style="margin-top:0">Touchez le bouton sous chaque équipe pour prendre ou choisir sa photo.</p><div class="pho">';
   for(var r=1;r<=3;r++){
     var t=st.arr[r-1];if(!t){continue}
+    var mem=(S.podMembers&&S.podMembers[t.n])||podUnion(t.n);
+    var pv=S.photos[r]?'':'<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0">'+mem.map(function(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id]||q.ph,lb=partLabel(id,t.n);return '<div style="width:72px;text-align:center;font-size:.8rem">'+(u?'<img src="'+u+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover">':'<div style="width:52px;height:52px;border-radius:50%;background:#cfd8d2;color:#456;font-weight:bold;font-size:1.4rem;line-height:52px;margin:0 auto">'+esc((q.n||'?').charAt(0).toUpperCase())+'</div>')+'<div>'+esc(q.n)+'</div>'+(lb?'<div style="color:#b45309;font-weight:bold">'+lb+'</div>':'')+'</div>'}).join('')+'</div>';
     h+='<div class="ph"><b>'+(r===1?'🥇':r===2?'🥈':'🥉')+' Éq. '+t.n+'</b>'+
       (S.photos[r]?'<img class="im" src="'+S.photos[r]+'">':'<div class="im" style="display:flex;align-items:center;justify-content:center;color:#789;font-size:2.2rem">📷</div>')+
-      '<input type="file" accept="image/*" data-ph="'+r+'" id="ph'+r+'" style="display:none"><button data-a="pickph" data-r="'+r+'">'+(S.photos[r]?'Changer':'Ajouter la photo')+'</button>'+(S.photos[r]?'<button class="btn r sm" data-a="delph" data-r="'+r+'">🗑️ Supprimer la photo</button>':'<button class="btn b sm" data-a="podjoueurs" data-n="'+t.n+'">👥 Choisir les joueurs</button>')+'</div>';
+      pv+'<input type="file" accept="image/*" data-ph="'+r+'" id="ph'+r+'" style="display:none"><button data-a="pickph" data-r="'+r+'">'+(S.photos[r]?'Changer':'Ajouter la photo')+'</button>'+(S.photos[r]?'<button class="btn r sm" data-a="delph" data-r="'+r+'">🗑️ Supprimer la photo</button>':'<button class="btn b sm" data-a="podjoueurs" data-n="'+t.n+'">👥 Choisir les joueurs</button>')+'</div>';
   }
   return h+'</div></div>';
 }
