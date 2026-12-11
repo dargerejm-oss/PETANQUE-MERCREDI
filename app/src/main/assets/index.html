@@ -930,7 +930,7 @@ function viewTeamsDone(){
 function matchCard(p,m,mt){
   var a=sc(p,m,0),b=sc(p,m,1),eq=(a!==''&&b!==''&&a===b),wa=(a!==''&&b!==''&&a>b),wb=(a!==''&&b!==''&&b>a);
   function side(tm,s,v,w){
-    var notes=S.tnotes&&S.tnotes[tm]!==undefined&&S.tnotes[tm]!=='';
+    var notes=!(S.subs&&S.subs[p+'-'+tm])&&S.tnotes&&S.tnotes[tm]!==undefined&&S.tnotes[tm]!=='';
     var players=notes?'<div class="pl">'+teamList(tm).map(function(x){return femH(x)}).join(', ')+'</div>':'<div class="pl">'+pMem(p,tm).map(fullMini).join('')+'</div>';
     return '<div class="side'+(w?' win':'')+(eq?' eq':'')+'"><div class="tn">'+esc(tname(tm))+'</div>'+players+'<button class="btn o sm" data-a="subpick" data-p="'+p+'" data-n="'+tm+'" style="margin:2px 0 4px;font-size:.85rem">🔄 Remplaçant</button><div class="num">'+(v===''?'–':v)+'</div>'+
       '<div class="bt"><button class="mi" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="-1">−</button><button class="pl2" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="1">+</button></div>'+
