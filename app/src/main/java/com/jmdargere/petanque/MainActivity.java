@@ -578,7 +578,7 @@ public class MainActivity extends Activity {
 
         /* ---- partie : PDF + annonce vocale (WAV) envoyés ensemble dans un seul partage (LINE) ---- */
         @JavascriptInterface
-        public void shareSpeechPdf(final String text, final String name, final String caption, final String pdfB64, final String pdfName) {
+        public void shareSpeechPdf(final String text, final String name, final String caption, final String pdfB64, final String pdfName, final String target, final String to) {
             runOnUiThread(() -> {
                 try {
                     java.io.File dir = new java.io.File(getCacheDir(), "photos");
@@ -600,8 +600,10 @@ public class MainActivity extends Activity {
                             i.putExtra(Intent.EXTRA_TEXT, caption);
                             i.putExtra(Intent.EXTRA_SUBJECT, caption);
                             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            String pkg = "wa".equals(target) ? "com.whatsapp" : "mail".equals(target) ? "com.google.android.gm" : "jp.naver.line.android";
+                            if ("mail".equals(target) && to != null && !to.isEmpty()) i.putExtra(Intent.EXTRA_EMAIL, new String[]{to});
                             try {
-                                i.setPackage("jp.naver.line.android");
+                                i.setPackage(pkg);
                                 startActivity(i);
                             } catch (Exception noLine) {
                                 i.setPackage(null);
