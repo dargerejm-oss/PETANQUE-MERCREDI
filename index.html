@@ -1186,13 +1186,14 @@ var podTmp=[],podN=0,podP=-1;
 function pMem(p,n){return ((S.subs&&S.subs[p+'-'+n])||((S.teams||[])[n-1]||[])).map(normId)}
 function snapSubs(){S.subSnap=S.subSnap||{};var ids=[];Object.keys(S.subs||{}).forEach(function(k){(S.subs[k]||[]).forEach(function(id){ids.push(id)})});Object.keys(S.podMembers||{}).forEach(function(k){(S.podMembers[k]||[]).forEach(function(id){ids.push(id)})});ids.forEach(function(id){var q=S.players.filter(function(x){return x.id==id})[0];if(q)S.subSnap[q.id]={id:q.id,n:q.n,r:q.r||'',f:!!q.f,p:false,in:false,ph:AVM[q.id]||AVS[q.id]||''}})}
 function partLabel(id,n){var N=schedule(T()).length,ps=[];for(var p=0;p<N;p++){if(pMem(p,n).indexOf(id)>=0)ps.push(p)}if(!ps.length||ps.length===N)return '';return ps.length===1?'Partie '+(ps[0]+1):ps.map(function(p){return 'P'+(p+1)}).join(', ')}
+function podMembersOf(n){var out=((S.podMembers&&S.podMembers[n])||[]).slice();podUnion(n).forEach(function(id){if(out.indexOf(id)<0)out.push(id)});return out}
 function podUnion(n){var out=[],N=schedule(T()).length;for(var p=0;p<N;p++)pMem(p,n).forEach(function(id){if(out.indexOf(id)<0)out.push(id)});return out}
 function podPs(){return S.players.slice().sort(function(a,b){return a.n.localeCompare(b.n,'fr')})}
 function normId(v){return (typeof v==='string'&&/^\d+$/.test(v))?+v:v}
 function podRead(){return [].slice.call(document.querySelectorAll('[data-pi]')).map(function(s){return normId(s.value)})}
 function podChoose(n,p){
   podN=n;podP=(p===undefined?-1:p);var ps=podPs().map(function(q){return q.id});
-  var base=podP>=0?pMem(podP,n):((S.podMembers&&S.podMembers[n])||podUnion(n));
+  var base=podP>=0?pMem(podP,n):podMembersOf(n);
   podTmp=base.filter(function(id){return !!byId(id)});
   podDraw();
 }
@@ -1214,7 +1215,7 @@ function photoCard(){
   var st=stats(),h='<div class="card"><h2>📷 Photo des équipes gagnantes</h2><p class="note" style="margin-top:0">Touchez le bouton sous chaque équipe pour prendre ou choisir sa photo.</p><div class="pho">';
   for(var r=1;r<=3;r++){
     var t=st.arr[r-1];if(!t){continue}
-    var mem=(S.podMembers&&S.podMembers[t.n])||podUnion(t.n);
+    var mem=podMembersOf(t.n);
     var pv=S.photos[r]?'':'<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px 0">'+mem.map(function(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id]||q.ph,lb=partLabel(id,t.n);return '<div style="width:72px;text-align:center;font-size:.8rem">'+(u?'<img src="'+u+'" style="width:52px;height:52px;border-radius:50%;object-fit:cover">':'<div style="width:52px;height:52px;border-radius:50%;background:#cfd8d2;color:#456;font-weight:bold;font-size:1.4rem;line-height:52px;margin:0 auto">'+esc((q.n||'?').charAt(0).toUpperCase())+'</div>')+'<div>'+esc(q.n)+'</div>'+(lb?'<div style="color:#b45309;font-weight:bold">'+lb+'</div>':'')+'</div>'}).join('')+'</div>';
     h+='<div class="ph"><b>'+(r===1?'🥇':r===2?'🥈':'🥉')+' Éq. '+t.n+'</b>'+
       (S.photos[r]?'<img class="im" src="'+S.photos[r]+'">':'<div class="im" style="display:flex;align-items:center;justify-content:center;color:#789;font-size:2.2rem">📷</div>')+
@@ -1519,7 +1520,7 @@ async function makePages(){
     var im=S.photos[r]?await loadImg(S.photos[r]):null;
     c.save();rrect(c,65,y+25,380,420,18);c.clip();
     if(im){var k=Math.max(380/im.width,420/im.height),w=im.width*k,h=im.height*k;c.drawImage(im,65+(380-w)/2,y+25+(420-h)/2,w,h)}
-    else{c.fillStyle='#eef3ef';c.fillRect(65,y+25,380,420);var mem=(S.podMembers&&S.podMembers[t.n])||podUnion(t.n),cw=380/Math.max(1,mem.length);mem.forEach(function(id,j){var q=byId(id),nm=q?q.n:'',cx=65+cw*j+cw/2,d=Math.min(150,cw-20);rcCircle(c,IMP[id],cx-d/2,y+110,d,nm);var nl=rcWrap(c,nm,cx,y+300+d/4,cw-10,24);var lb=partLabel(id,t.n);if(lb){c.fillStyle='#b45309';rcText(c,lb,cx,y+300+d/4+nl*28+6,cw-10,22,1);c.fillStyle='#111'}})}
+    else{c.fillStyle='#eef3ef';c.fillRect(65,y+25,380,420);var mem=podMembersOf(t.n),cw=380/Math.max(1,mem.length);mem.forEach(function(id,j){var q=byId(id),nm=q?q.n:'',cx=65+cw*j+cw/2,d=Math.min(150,cw-20);rcCircle(c,IMP[id],cx-d/2,y+110,d,nm);var nl=rcWrap(c,nm,cx,y+300+d/4,cw-10,24);var lb=partLabel(id,t.n);if(lb){c.fillStyle='#b45309';rcText(c,lb,cx,y+300+d/4+nl*28+6,cw-10,22,1);c.fillStyle='#111'}})}
     c.restore();
     c.fillStyle=cols[r-1];c.beginPath();c.arc(520,y+70,38,0,7);c.fill();c.fillStyle='#fff';c.font='bold 44px sans-serif';c.textAlign='center';c.fillText(r,520,y+86);c.textAlign='left';
     c.fillStyle='#14532d';c.font='bold 46px sans-serif';c.fillText(lab[r-1]+' – Équipe '+t.n,580,y+85);
