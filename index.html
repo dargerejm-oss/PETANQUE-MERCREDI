@@ -994,18 +994,37 @@ function rankTable(){
 }
 function playerStats(entries){
   var P={};
+  function get(nm){return P[nm]=P[nm]||{n:nm,m:0,v:0,pf:0,pa:0,tm:0,tv:0,pm:0,pv:0,dd:{},par:{}}}
   (entries||[]).forEach(function(e){(e.games||[]).forEach(function(g){
-    var A=+g.a,B=+g.b,wa=A>B,wb=B>A;
-    (g.ra||[]).forEach(function(nm){var r=P[nm]=P[nm]||{n:nm,m:0,v:0,pf:0,pa:0};r.m++;if(wa)r.v++;r.pf+=A;r.pa+=B});
-    (g.rb||[]).forEach(function(nm){var r=P[nm]=P[nm]||{n:nm,m:0,v:0,pf:0,pa:0};r.m++;if(wb)r.v++;r.pf+=B;r.pa+=A});
+    var A=+g.a,B=+g.b,hr=g.ta!==undefined,ta=g.ta||[],tb=g.tb||[];
+    function side(list,tl,win,pf,pa){
+      list.forEach(function(nm){var r=get(nm);r.m++;if(win)r.v++;r.pf+=pf;r.pa+=pa;r.dd[e.date]=1;
+        if(hr){if(tl.indexOf(nm)>=0){r.tm++;if(win)r.tv++}else{r.pm++;if(win)r.pv++}}
+        list.forEach(function(o){if(o===nm)return;var q=r.par[o]=r.par[o]||{m:0,v:0};q.m++;if(win)q.v++})});
+    }
+    side(g.ra||[],ta,A>B,A,B);side(g.rb||[],tb,B>A,B,A);
   })});
-  var L=Object.keys(P).map(function(k){var r=P[k];r.ga=r.pf-r.pa;r.pct=Math.round(100*r.v/r.m);r.ok=r.m>=3;return r}).filter(function(r){return r.m>0});
+  var L=Object.keys(P).map(function(k){var r=P[k];r.ga=r.pf-r.pa;r.pct=Math.round(100*r.v/r.m);r.ok=r.m>=3;r.mer=Object.keys(r.dd).length;return r}).filter(function(r){return r.m>0});
   L.sort(function(x,y){if(x.ok!==y.ok)return x.ok?-1:1;if(x.ok)return (y.pct-x.pct)||(y.v-x.v)||(y.m-x.m)||(y.ga-x.ga)||x.n.localeCompare(y.n,'fr');return (y.v-x.v)||(y.m-x.m)||x.n.localeCompare(y.n,'fr')});
   return L;
 }
+function ficheHtml(nm){
+  var L=statEntries(),R=playerStats(L).filter(function(r){return r.n===nm})[0];
+  if(!R)return '<h2>'+esc(nm)+'</h2><p class="note">Pas encore de match enregistré.</p>';
+  var prog=[];
+  L.slice().sort(function(a,b){return (a.date||'')<(b.date||'')?-1:1}).forEach(function(e){var m=0,v=0;(e.games||[]).forEach(function(g){var A=+g.a,B=+g.b;[[g.ra||[],A>B],[g.rb||[],B>A]].forEach(function(sd){if(sd[0].indexOf(nm)>=0){m++;if(sd[1])v++}})});if(m)prog.push('<div class="hist"><b>'+esc(e.date)+'</b> : '+v+' victoire'+(v>1?'s':'')+' sur '+m+' match'+(m>1?'s':'')+' ('+Math.round(100*v/m)+' %)</div>')});
+  var pars=Object.keys(R.par).map(function(k){return {n:k,m:R.par[k].m,v:R.par[k].v}}).filter(function(x){return x.m>=2}).sort(function(x,y){return (y.v/y.m-x.v/x.m)||(y.m-x.m)}).slice(0,3);
+  var h='<h2>'+esc(nm)+'</h2>';
+  h+='<div class="stats" style="grid-template-columns:repeat(3,1fr)"><div class="stat"><b>'+R.mer+'</b><span>mercredis</span></div><div class="stat"><b>'+R.m+'</b><span>matchs</span></div><div class="stat"><b>'+R.pct+' %</b><span>victoires</span></div></div>';
+  h+='<p>'+R.v+' victoire'+(R.v>1?'s':'')+' · goal average '+(R.ga>0?'+':'')+R.ga+'</p>';
+  if(R.tm+R.pm>0)h+='<p>Quand il tire : '+R.tv+' victoire(s) sur '+R.tm+' match(s)'+(R.tm?' ('+Math.round(100*R.tv/R.tm)+' %)':'')+'.<br>Quand il pointe : '+R.pv+' victoire(s) sur '+R.pm+' match(s)'+(R.pm?' ('+Math.round(100*R.pv/R.pm)+' %)':'')+'.</p>';
+  h+='<h3>Partenaires</h3>'+(pars.length?pars.map(function(x){return '<div class="hist">'+esc(x.n)+' : '+x.v+' victoire(s) sur '+x.m+' match(s) ensemble</div>'}).join(''):'<p class="note">Pas encore assez de matchs ensemble (2 minimum).</p>');
+  h+='<h3>Par mercredi</h3>'+prog.join('');
+  return h;
+}
 function seasonList(){return playerStats(S.hist||[])}
 var statPer='all';
-function gamesOf(){var out=[],sch=schedule(T());sch.forEach(function(rd,p){rd.matches.forEach(function(mt,m){if(!mt)return;var a=sc(p,m,0),b=sc(p,m,1);if(a===''||b==='')return;out.push({p:p,a:a,b:b,ra:pMem(p,mt[0]).map(pname),rb:pMem(p,mt[1]).map(pname)})})});return out}
+function gamesOf(){var out=[],sch=schedule(T()),tir=function(id){var q=byId(id);return !!(q&&q.r==='T')};sch.forEach(function(rd,p){rd.matches.forEach(function(mt,m){if(!mt)return;var a=sc(p,m,0),b=sc(p,m,1);if(a===''||b==='')return;var A=pMem(p,mt[0]),B=pMem(p,mt[1]);out.push({p:p,a:a,b:b,ra:A.map(pname),rb:B.map(pname),ta:A.filter(tir).map(pname),tb:B.filter(tir).map(pname)})})});return out}
 function tNames(n){return (S.tnotes&&S.tnotes[n])?teamList(n).map(plain):podUnion(n).map(function(id){var q=byId(id);return q?plain((q.r==='T'?'🎯 ':'')+q.n+(q.f?' ♀':'')):''})}
 function statEntries(){var L=(S.hist||[]).filter(function(e){return !(S.teams&&e.date===S.weekDate)}).map(function(e){return {date:e.date,teams:e.teams||[],games:e.games||[]}});if(S.teams){var st=stats();L.unshift({date:S.weekDate,teams:st.arr.map(function(t){return {names:tNames(t.n),v:t.v,ga:t.ga}}),games:gamesOf()})}return L}
 function statQ(d){return 'q:'+d.slice(0,4)+'-T'+(Math.floor((+d.slice(5,7)-1)/3)+1)}
@@ -1018,7 +1037,7 @@ function statsCard(){
   var g='display:grid;grid-template-columns:2rem 1fr 3rem 3.6rem 3.6rem 3.6rem;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #eee',k=0;
   var h='<div class="card"><h2>🏅 Classement des joueurs</h2><p class="note" style="margin-top:0">Choisissez la période :</p>'+
     '<select style="font-size:1.1rem;padding:10px;width:100%" onchange="statPer=this.value;render()">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===per?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
-  h+=pl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Joueur</span><span>Vic.</span><span>Matchs</span><span>%</span><span>GA</span></div>'+pl.map(function(r){var rk=r.ok?String(++k):'–';return '<div style="'+g+(r.ok?'':';color:var(--text-muted)')+'"><span>'+rk+'</span><span>'+esc(r.n)+'</span><b>'+r.v+'</b><span>'+r.m+'</span><span>'+r.pct+' %</span><span>'+(r.ga>0?'+':'')+r.ga+'</span></div>'}).join(''):'<p class="note">Pas encore de match joué pour cette période.</p>';
+  h+=pl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Joueur</span><span>Vic.</span><span>Matchs</span><span>%</span><span>GA</span></div>'+pl.map(function(r){var rk=r.ok?String(++k):'–';return '<div style="'+g+(r.ok?'':';color:var(--text-muted)')+'"><span>'+rk+'</span><span class="lk" data-a="fiche" data-nm="'+esc(r.n)+'" style="text-decoration:underline">'+esc(r.n)+'</span><b>'+r.v+'</b><span>'+r.m+'</span><span>'+r.pct+' %</span><span>'+(r.ga>0?'+':'')+r.ga+'</span></div>'}).join(''):'<p class="note">Pas encore de match joué pour cette période.</p>';
   h+='<p class="note">Classement au pourcentage de victoires, à partir de 3 matchs ; les joueurs avec moins de 3 matchs sont en bas, sans rang. Les joueurs sont comptés partie par partie, remplaçants compris. GA : points marqués moins points encaissés pendant leurs matchs. Les anciens mercredis sans détail par partie ne sont pas comptés.</p></div>';
   return h;
 }
@@ -1028,7 +1047,7 @@ function seasonCard(){
   var g='grid-template-columns:2rem 1fr 3rem 3.6rem 3.6rem 3.6rem',k=0;
   return '<div class="card"><h2>🏆 Classement de la saison</h2><p class="note" style="margin-top:0">Par joueur, au pourcentage de victoires, à partir de 3 matchs. Mercredis archivés : '+(S.hist||[]).length+'.</p>'+
     '<div class="hd" style="'+g+'"><span>#</span><span>Joueur</span><span>Vic.</span><span>Matchs</span><span>%</span><span>GA</span></div>'+
-    L.map(function(r){var rk=r.ok?String(++k):'–',d=r.ga;return '<div class="prow" style="'+g+(r.ok?'':';color:var(--text-muted)')+'"><span style="text-align:center;font-weight:800">'+rk+'</span><span>'+esc(r.n)+'</span><span style="text-align:center">'+r.v+'</span><span style="text-align:center">'+r.m+'</span><span style="text-align:center">'+r.pct+' %</span><span style="text-align:center">'+(d>0?'+':'')+d+'</span></div>'}).join('')+'</div><button class="btn b sm" data-a="seasonpdf">📑 PDF du classement de la saison (WhatsApp, LINE)</button>';
+    L.map(function(r){var rk=r.ok?String(++k):'–',d=r.ga;return '<div class="prow" style="'+g+(r.ok?'':';color:var(--text-muted)')+'"><span style="text-align:center;font-weight:800">'+rk+'</span><span class="lk" data-a="fiche" data-nm="'+esc(r.n)+'" style="text-decoration:underline">'+esc(r.n)+'</span><span style="text-align:center">'+r.v+'</span><span style="text-align:center">'+r.m+'</span><span style="text-align:center">'+r.pct+' %</span><span style="text-align:center">'+(d>0?'+':'')+d+'</span></div>'}).join('')+'</div><button class="btn b sm" data-a="seasonpdf">📑 PDF du classement de la saison (WhatsApp, LINE)</button>';
 }
 function fullMini(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id]||q.ph;
   return '<div style="display:flex;align-items:center;justify-content:center;gap:.4rem;margin:.2rem 0">'+(u?'<img src="'+u+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none">':'')+'<span style="font-size:.95rem;font-weight:700">'+(q.r==='T'?'🎯 ':'')+esc(q.n)+(q.f?' <span class="fsym">♀</span>':'')+'</span></div>';
@@ -2291,6 +2310,7 @@ document.addEventListener('click',function(e){
     case 'gnext':showGuide(+el.getAttribute('data-i'));break;
     case 'gend':S.seenGuide=true;save();closeModal();break;
     case 'delweek':{var di=+el.getAttribute('data-i'),dh=S.hist[di];if(!dh)break;var dl=new Date(dh.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});ask('Supprimer l’archive du <b>'+dl+'</b> ? Le classement et les statistiques se recalculent. La semaine en cours n’est pas touchée.',function(){S.hist.splice(di,1);save();render();toast('Archive supprimée')});break}
+    case 'fiche':openModal(ficheHtml(el.getAttribute('data-nm'))+'<button class="btn" onclick="closeModal()">Fermer</button>');break;
     case 'askyes':closeModal();if(ASK){var f=ASK;ASK=null;f()}break;
     case 'askno':ASK=null;closeModal();break;
   }
