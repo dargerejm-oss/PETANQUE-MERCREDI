@@ -1503,18 +1503,18 @@ async function sendListes(app){
   sendFile(b64,name,'application/pdf');
 }
 /* ---------- Menu « Envoyer » : tous les envois au même endroit ---------- */
-/* Liste des 3 parties par terrain (noms, et petites photos si activées), à envoyer */
-async function listPdfB64(){
-  var ph=!!S.plPhoto,urls={};
+/* Liste des parties par terrain (noms, et petites photos si l'option est activée), à envoyer ou imprimer */
+async function listPdfB64(parts,ph){
+  var urls={};
   if(ph)S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});
   await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}));
-  var titre='PÉTANQUE MERCREDI – Les parties',sub=weekLabel(),pages=[],P=null,c=null,y=0;
+  var titre=parts.length===1?'PÉTANQUE MERCREDI – Partie '+(parts[0]+1):'PÉTANQUE MERCREDI – Parties',sub=weekLabel(),pages=[],P=null,c=null,y=0;
   function nouvellePage(t){if(P)pages.push(P.cv);P=newPage(t,sub);c=P.c;y=200}
   nouvellePage(titre);
   var sch0=schedule(T());
-  for(var p=0;p<3;p++){
+  parts.forEach(function(p){
     var sch=sch0[p];
-    c.fillStyle='#14532d';c.font='bold 44px sans-serif';c.fillText('Partie '+(p+1),70,y+40);y+=70;
+    if(parts.length>1){c.fillStyle='#14532d';c.font='bold 44px sans-serif';c.fillText('Partie '+(p+1),70,y+40);y+=70}
     sch.matches.forEach(function(mt,m){
       if(!mt)return;
       var n=Math.max(pMem(p,mt[0]).length,pMem(p,mt[1]).length),hauteur=150+n*58+40;
@@ -1528,7 +1528,7 @@ async function listPdfB64(){
         pMem(p,t).forEach(function(id){
           var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id],im=ph&&u?LIMG[u]:null;yy+=58;
           var tx=x0;
-          if(im){c.save();c.beginPath();c.arc(x0+24,yy-18,24,0,Math.PI*2);c.clip();c.drawImage(im,x0,yy-42,48,48);c.restore();tx=x0+60}
+          if(im){c.save();c.beginPath();c.arc(x0+20,yy-16,20,0,Math.PI*2);c.clip();c.drawImage(im,x0,yy-36,40,40);c.restore();tx=x0+52}
           c.fillStyle='#111';c.font='32px sans-serif';c.fillText(q.n+(q.f?' ♀':'')+(q.r==='T'?' (tireur)':''),tx,yy);
         });
       });
@@ -1539,17 +1539,28 @@ async function listPdfB64(){
       c.fillStyle='#111';c.font='32px sans-serif';c.fillText('Au repos : '+sch.bye.map(function(t){return 'Équipe '+t}).join(', '),70,y+30);y+=70;
     }
     y+=30;
-  }
+  });
   pages.push(P.cv);
   return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
 }
-function listSendModal(){openModal('<h3>📤 Envoyer les parties</h3><p class="note" style="margin:0 0 6px">Les 3 parties, par terrain, avec les noms'+(S.plPhoto?' et les petites photos':'')+'. Où les envoyer ?</p><button class="btn b" data-a="listsend" data-t="wa">📱 WhatsApp</button><button class="btn b" data-a="listsend" data-t="line">💚 LINE</button><button class="btn p" data-a="listsend" data-t="mail">📧 Mail</button><button class="btn g sm" onclick="closeModal()">Annuler</button>')}
-async function listSendGo(t){
+function listSendModal(){
+  var ph=!!S.listPh;
+  openModal('<h3>📤 Envoyer ou imprimer les parties</h3><p class="note" style="margin:0 0 6px">Étape 1 : choisissez la partie.</p>'+
+    '<button class="btn b" data-a="listpick" data-p="0">Partie 1</button><button class="btn b" data-a="listpick" data-p="1">Partie 2</button><button class="btn b" data-a="listpick" data-p="2">Partie 3</button><button class="btn p" data-a="listpick" data-p="-1">Les 3 parties</button>'+
+    '<button class="btn sm g" data-a="listphoto">🖼️ Petites photos : '+(ph?'oui':'non')+'</button><button class="btn g sm" onclick="closeModal()">Annuler</button>');
+}
+function listPick(p){
+  openModal('<h3>📤 '+(p<0?'Les 3 parties':'Partie '+(p+1))+'</h3><p class="note" style="margin:0 0 6px">Étape 2 : où l’envoyer ?</p>'+
+    '<button class="btn b" data-a="listsend" data-p="'+p+'" data-t="wa">📱 WhatsApp</button><button class="btn b" data-a="listsend" data-p="'+p+'" data-t="line">💚 LINE</button><button class="btn p" data-a="listsend" data-p="'+p+'" data-t="mail">📧 Mail</button><button class="btn" data-a="listsend" data-p="'+p+'" data-t="print">🖨️ Imprimer ou enregistrer</button><button class="btn g sm" onclick="listSendModal()">← Retour</button>');
+}
+async function listSendGo(t,p){
   toast('Création du PDF…');
-  var b64=await listPdfB64(),name='Petanque_parties_'+S.weekDate+'.pdf';
+  var parts=p<0?[0,1,2]:[p],b64=await listPdfB64(parts,!!S.listPh);
+  var name=(p<0?'Petanque_parties_':'Petanque_partie'+(p+1)+'_')+S.weekDate+'.pdf';
   try{
     if(t==='mail'&&window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Pétanque du '+weekShort(),'Les parties du mercredi '+weekShort()+'.',JSON.stringify([{name:name,mime:'application/pdf',b64:b64}]));return}
-    if(t!=='mail'&&window.JMNative&&JMNative.shareFileTo){JMNative.shareFileTo(b64,name,'application/pdf',t==='wa'?'com.whatsapp':'jp.naver.line.android');return}
+    if(t==='wa'&&window.JMNative&&JMNative.shareFileTo){JMNative.shareFileTo(b64,name,'application/pdf','com.whatsapp');return}
+    if(t==='line'&&window.JMNative&&JMNative.shareFileTo){JMNative.shareFileTo(b64,name,'application/pdf','jp.naver.line.android');return}
   }catch(e){}
   sendFile(b64,name,'application/pdf');
 }
@@ -2377,7 +2388,9 @@ document.addEventListener('click',function(e){
       save();$('anxlist').innerHTML=anxList();toast(ax.n+' ajouté aux inscrits');break}
     case 'noop':break;
     case 'listmodal':listSendModal();break;
-    case 'listsend':closeModal();listSendGo(el.getAttribute('data-t'));break;
+    case 'listpick':listPick(+el.getAttribute('data-p'));break;
+    case 'listphoto':S.listPh=!S.listPh;save();listSendModal();break;
+    case 'listsend':closeModal();listSendGo(el.getAttribute('data-t'),+el.getAttribute('data-p'));break;
 
     case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
     case 'sharec':shareText(rankText());break;
