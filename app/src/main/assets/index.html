@@ -1536,13 +1536,17 @@ async function makePages(){
     c.fillStyle=t.ga>0?'#2e7d32':t.ga<0?'#c62828':'#000';c.font='bold 30px sans-serif';c.fillText((t.ga>0?'+':'')+t.ga,1090,y+58)});
   var P3=newPage('Tous les scores',sub);c=P3.c;var y3=200,P3first=P3,extraS=[];
   function chkS(h){if(y3+h>PH-100){P3=newPage('Tous les scores (suite)',sub);extraS.push(P3);c=P3.c;y3=200}}
-  schedule(T()).forEach(function(rd,p){chkS(120);c.fillStyle='#14532d';c.font='bold 40px sans-serif';c.fillText('Partie '+(p+1),50,y3);y3+=20;
-    rd.matches.forEach(function(mt,m){chkS(130);y3+=46;var a=sc(p,m,0),b=sc(p,m,1);c.fillStyle='#000';c.font='30px sans-serif';
-      c.fillText('Terrain '+(m+1)+' :  Éq. '+mt[0]+'   '+(a===''?'–':a)+'  —  '+(b===''?'–':b)+'   Éq. '+mt[1],70,y3);
-      c.fillStyle='#345';c.font='21px sans-serif';var nmP=function(n){return pMem(p,n).map(function(id){var q=byId(id);return q?q.n+(q.f?' ♀':''):'?'}).join(', ')};
-      y3=wrapT(c,'Éq. '+mt[0]+' : '+nmP(mt[0]),70,y3+26,1100,26);
-      y3=wrapT(c,'Éq. '+mt[1]+' : '+nmP(mt[1]),70,y3,1100,26);c.fillStyle='#000'});
-    if(rd.bye.length){chkS(60);y3+=46;c.fillStyle='#456';c.fillText('Au repos : Éq. '+rd.bye.join(', '),70,y3)}y3+=70});
+  var nmP=function(p,n){return pMem(p,n).map(function(id){var q=byId(id);return q?q.n+(q.f?' ♀':''):'?'}).join(', ')};
+  schedule(T()).forEach(function(rd,p){chkS(120);c.fillStyle='#14532d';c.font='bold 40px sans-serif';c.fillText('Partie '+(p+1),50,y3);y3+=40;
+    for(var m=0;m<rd.matches.length;m+=2){chkS(150);var rowEnd=y3;
+      for(var k=0;k<2&&m+k<rd.matches.length;k++){var mm=m+k,mt=rd.matches[mm],x=70+k*570,a=sc(p,mm,0),b=sc(p,mm,1);
+        c.fillStyle='#000';c.font='bold 26px sans-serif';c.fillText('Terrain '+(mm+1)+' : Éq. '+mt[0]+'  '+(a===''?'–':a)+' — '+(b===''?'–':b)+'  Éq. '+mt[1],x,y3);
+        c.fillStyle='#345';c.font='20px sans-serif';
+        var y1=wrapT(c,'Éq. '+mt[0]+' : '+nmP(p,mt[0]),x,y3+28,520,24);
+        var y2=wrapT(c,'Éq. '+mt[1]+' : '+nmP(p,mt[1]),x,y1,520,24);
+        rowEnd=Math.max(rowEnd,y2)}
+      y3=rowEnd+16}
+    if(rd.bye.length){chkS(60);c.fillStyle='#456';c.font='24px sans-serif';c.fillText('Au repos : Éq. '+rd.bye.join(', '),70,y3);y3+=50}y3+=30});
   return [P1,P2,P3first].concat(extraS).map(function(x){return x.cv});
 }
 function jpegBytes(cv){return b64ToBytes(cv.toDataURL('image/jpeg',0.9).split(',')[1])}
