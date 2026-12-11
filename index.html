@@ -338,11 +338,12 @@ function journalDiff(){
 }
 var ACT=0;
 var SNAPS=[],LASTSNAP=null,RESTORING=false;
-function save(){if(S.hist)S.hist=S.hist.filter(function(h,i,a){return a.findIndex(function(x){return x.date===h.date})===i});purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
+function dedupeHist(){if(S&&S.hist)S.hist=S.hist.filter(function(h,i,a){return a.findIndex(function(x){return x.date===h.date})===i})}
+function save(){dedupeHist();purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
-function restoreBackup(f){if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);var d=o.S?o:{S:o};if(!d.S||!d.S.players)throw 0;S=d.S;AVM=d.AVM||{};AVS=d.AVS||{};AVH=d.AVH||{};ANX=d.ANX||[];try{kvSet(AVK,JSON.stringify(AVM));kvSet(AVSK,JSON.stringify(AVS));kvSet(AVHK,JSON.stringify(AVH));kvSet(ANK,JSON.stringify(ANX))}catch(e){}UNDO=[];LASTP=JSON.stringify(S.players);save();render();toast('Sauvegarde restaurée')}catch(e){toast('Fichier de sauvegarde illisible')}};r.readAsText(f)}
+function restoreBackup(f){if(!f)return;var r=new FileReader();r.onload=function(){try{var o=JSON.parse(r.result);var d=o.S?o:{S:o};if(!d.S||!d.S.players)throw 0;S=d.S;dedupeHist();AVM=d.AVM||{};AVS=d.AVS||{};AVH=d.AVH||{};ANX=d.ANX||[];try{kvSet(AVK,JSON.stringify(AVM));kvSet(AVSK,JSON.stringify(AVS));kvSet(AVHK,JSON.stringify(AVH));kvSet(ANK,JSON.stringify(ANX))}catch(e){}UNDO=[];LASTP=JSON.stringify(S.players);save();render();toast('Sauvegarde restaurée')}catch(e){toast('Fichier de sauvegarde illisible')}};r.readAsText(f)}
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function nettoyerRef(){var ok=function(id){return S.players.some(function(p){return p.id===id})};if(S.lineProp)S.lineProp.forEach(function(x){x.cands=(x.cands||[]).filter(ok);if(x.pid&&!ok(x.pid))x.pid=null});if(S.teams){S.teams=S.teams.map(function(t){return t.filter(ok)}).filter(function(t){return t.length});if(S.teams.length<2)S.teams=null}}
@@ -1148,7 +1149,7 @@ function stepDone(k){
 function modeBtn(){return ''}
 function modeHdr(){var b=$('bMode');if(b)b.innerHTML='<b>'+(S.focus?'🧭':'📱')+'</b>'+(S.focus?'Complet':'Simple')}
 function focusStatus(){var st2=stats?0:0;try{if(S.step==='ins')return inscrits().length+' inscrits';if(S.step==='pay'){var ins=inscrits();return ins.filter(function(p){return p.p}).length+'/'+ins.length+' payés'}if(S.step==='par'){if(!S.teams)return 'équipes à faire';var s=stats();return s.done+'/'+s.total+' matchs'}if(S.step==='cla')return S.teams?'classement':'équipes à faire';return T()?T()+' équipes':'pas encore d’équipes'}catch(e){return ''}}
-function render(){
+function render(){dedupeHist();
   try{if(S)nettoyerRef();renderBrut()}catch(e){
     var v=$('view');if(v)v.innerHTML='<div class="card"><h2>⚠️ Erreur d’affichage</h2><p>Vos données sont toujours là. Touchez « Revenir à l’accueil » ci-dessous, ou fermez et rouvrez l’appli.</p><p><small>'+esc(String(e&&e.message||e))+'</small></p><button class="btn b" data-a="go" data-s="home">Revenir à l’accueil</button></div>';
     try{console.error(e)}catch(x){}
