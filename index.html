@@ -705,7 +705,7 @@ var HELP={
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Touchez le bouton orange : il devient vert « PAYÉ ».<br>3. En haut, le total encaissé se met à jour.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir : « Fermer » vous ramène au récap.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».<br>5. Si les deux scores sont égaux, l’appli vous le signale.<br>6. Remplaçant : touchez « 🔄 Remplaçant » sous une équipe, pour une seule partie.</p>',
-  cla:'<p><b>Cette étape</b> montre le classement des joueurs.</p><p>1. Le classement se fait au pourcentage de victoires, à partir de trois matchs joués.<br>2. Les joueurs qui ont moins de trois matchs sont en bas, sans rang.<br>3. Touchez le nom d’un joueur pour voir sa fiche : mercredis, victoires quand il tire ou quand il pointe, partenaires et progression.<br>4. Ajoutez la photo des équipes gagnantes.<br>5. Le bouton violet crée le PDF des résultats.<br>6. Le bouton vert envoie le classement dans LINE.<br>7. Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
+  cla:'<p><b>Cette étape</b> montre le classement des joueurs.</p><p>1. Le classement se fait au pourcentage de victoires, à partir de trois matchs joués.<br>2. Les joueurs qui ont moins de trois matchs sont en bas, sans rang.<br>3. Touchez le nom d’un joueur pour voir sa fiche : mercredis, victoires quand il tire ou quand il pointe, partenaires et progression.<br>3bis. Sous le tableau des joueurs, le bouton « PDF du classement des joueurs » crée un PDF pour WhatsApp, LINE ou mail.<br>4. Ajoutez la photo des équipes gagnantes.<br>5. Le bouton violet crée le PDF des résultats.<br>6. Le bouton vert envoie le classement dans LINE.<br>7. Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
   plus:'<p><b>Cette étape</b> regroupe les réglages et les sauvegardes.</p><p>1. <b>Annexe</b> : liste de tous les membres du groupe LINE, avec leurs photos. Touchez un nom pour l’ajouter comme joueur.<br>2. <b>Importer les membres (fichier)</b> : à faire une fois sur chaque téléphone.<br>3. <b>Sauvegarde par mail</b> : envoie le PDF et une sauvegarde complète.<br>4. <b>♻️ Restaurer une sauvegarde</b> : pour remettre vos données sur un nouveau téléphone. Cela remplace les données actuelles.<br>5. <b>Nouveau mercredi</b> : pour recommencer la semaine. Les noms sont gardés.<br>6. <b>Avant « Nouveau mercredi » ou « Tout effacer »</b> : envoyez d’abord la sauvegarde par mail.<br>7. <b>Mode simple</b> (Réglages) : une seule étape à l’écran. Le bouton « ☰ autres étapes » ouvre le menu ; « Mode simple : arrêter » revient à l’affichage complet.<br>8. <b>Dans l’annexe</b> : « Chercher les doublons » montre les noms en double ; « Garder celle-ci » efface les autres lignes du même nom.</p>'
 };
 /* ---------- Vues ---------- */
@@ -1038,6 +1038,7 @@ function statsCard(){
   var h='<div class="card"><h2>🏅 Classement des joueurs</h2><p class="note" style="margin-top:0">Choisissez la période :</p>'+
     '<select style="font-size:1.1rem;padding:10px;width:100%" onchange="statPer=this.value;render()">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===per?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
   h+=pl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Joueur</span><span>Vic.</span><span>Matchs</span><span>%</span><span>GA</span></div>'+pl.map(function(r){var rk=r.ok?String(++k):'–';return '<div style="'+g+(r.ok?'':';color:var(--text-muted)')+'"><span>'+rk+'</span><span class="lk" data-a="fiche" data-nm="'+esc(r.n)+'" style="text-decoration:underline">'+esc(r.n)+'</span><b>'+r.v+'</b><span>'+r.m+'</span><span>'+r.pct+' %</span><span>'+(r.ga>0?'+':'')+r.ga+'</span></div>'}).join(''):'<p class="note">Pas encore de match joué pour cette période.</p>';
+  h+='<button class="btn b sm" data-a="statspdf">📑 PDF du classement des joueurs (WhatsApp, LINE, mail)</button>';
   h+='<p class="note">Classement au pourcentage de victoires, à partir de 3 matchs ; les joueurs avec moins de 3 matchs sont en bas, sans rang. Les joueurs sont comptés partie par partie, remplaçants compris. GA : points marqués moins points encaissés pendant leurs matchs. Les anciens mercredis sans détail par partie ne sont pas comptés.</p></div>';
   return h;
 }
@@ -1832,6 +1833,29 @@ async function seasonPdfB64(){
   return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
 }
 function seasonPdfGo(){toast('Création du PDF…');seasonPdfB64().then(function(b){sendFile(b,'Classement_saison_'+S.weekDate+'.pdf','application/pdf')})}
+function statsPdfB64(){
+  var L0=statEntries(),opts=statPeriods(L0),per=opts.some(function(o){return o[0]===statPer})?statPer:'all';
+  var lab=(opts.filter(function(o){return o[0]===per})[0]||['all','Depuis la création'])[1];
+  var pl=playerStats(L0.filter(function(e){return statInPer(e.date,per)}));
+  var titre='PÉTANQUE MERCREDI – Classement des joueurs',sub=lab+' · au pourcentage de victoires, à partir de 3 matchs';
+  var g=[[60,'#'],[150,'Joueur'],[700,'Vic.'],[820,'Matchs'],[950,'%'],[1060,'GA']];
+  var P=newPage(titre,sub),c=P.c,pages=[],y=200;
+  function entete(c){c.fillStyle='#14532d';c.fillRect(40,y,PW-80,60);c.fillStyle='#fff';c.font='bold 32px sans-serif';g.forEach(function(x){c.fillText(x[1],x[0],y+42)});y+=70}
+  entete(c);
+  var k=0;
+  pl.forEach(function(r){
+    if(y>PH-140){pages.push(P.cv);P=newPage(titre+' (suite)',sub);c=P.c;y=200;entete(c)}
+    var rk=r.ok?String(++k):'–',d=r.ga;
+    c.fillStyle=r.ok?'#111':'#888';c.font='bold 32px sans-serif';c.fillText(rk,g[0][0],y+34);
+    c.font='32px sans-serif';c.fillText(r.n.slice(0,30),g[1][0],y+34);
+    c.fillText(String(r.v),g[2][0],y+34);c.fillText(String(r.m),g[3][0],y+34);c.fillText(r.pct+' %',g[4][0],y+34);c.fillText((d>0?'+':'')+d,g[5][0],y+34);
+    y+=58;
+  });
+  if(!pl.length){c.fillStyle='#111';c.font='32px sans-serif';c.fillText('Pas encore de match joué pour cette période.',g[1][0],y+34)}
+  pages.push(P.cv);
+  return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
+}
+function statsPdfGo(){toast('Création du PDF…');sendFile(statsPdfB64(),'Classement_joueurs_'+(statPer||'all').replace(/[^0-9A-Za-z]+/g,'_')+'_'+S.weekDate+'.pdf','application/pdf')}
 /* ---------- Statistiques de la saison ---------- */
 function seasonStats(){
   var acc={},wed=S.hist.length,ply=0,money=0;
@@ -2220,6 +2244,7 @@ document.addEventListener('click',function(e){
     case 'sendline':closeModal();sendListes('line');break;
     case 'sharepdf':sharePdf();break;
     case 'seasonpdf':seasonPdfGo();break;
+    case 'statspdf':statsPdfGo();break;
     case 'subpick':podChoose(+el.getAttribute('data-n'),+el.getAttribute('data-p'));break;
     case 'podjoueurs':podChoose(+el.getAttribute('data-n'));break;
     case 'podguest':{var gnm=(document.getElementById('gname').value||'').trim();if(!gnm){toast('Écrivez le nom du remplaçant');break}podTmp=podRead();var ex=S.players.filter(function(p){return p.n.toLowerCase()===gnm.toLowerCase()})[0],gid;if(ex){gid=ex.id}else{S.guests=S.guests||{};gid='g'+Date.now().toString(36);S.guests[gid]={id:gid,n:gnm,r:'',f:false,p:false,in:false}}if(podTmp.indexOf(gid)<0)podTmp.push(gid);podDraw();break}
