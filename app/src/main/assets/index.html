@@ -362,6 +362,7 @@ function teamList(n){
   var t=S.teams&&S.teams[n-1];if(!t)return [];
   return t.map(function(id){var p=byId(id);return p?((p.r==='T'?'🎯 ':'')+p.n+(p.f?' ♀':'')):''});
 }
+function tNamesDisp(n){if(S.tnotes&&S.tnotes[n]!==undefined&&S.tnotes[n]!=='')return teamList(n);return podMembersOf(n).map(function(id){var p=byId(id);return p?((p.r==='T'?'🎯 ':'')+p.n+(p.f?' ♀':'')):''})}
 function tplayers(n){return teamList(n).join(' · ')}
 function plain(s){return s.replace(/^🎯\s*/,'')}
 function femH(s){return esc(s).replace(/♀/g,'<span class="fsym">♀</span>')}
@@ -489,7 +490,7 @@ function rankText(){
   var st=stats(),s='🏆 Classement – '+weekShort()+(st.done===st.total?' (final)':' (en cours)')+'\n';
   st.arr.forEach(function(t){
     var med=t.rank===1?'🥇':t.rank===2?'🥈':t.rank===3?'🥉':t.rank+'.';
-    s+='\n'+med+' Équipe '+t.n+' : '+t.v+' victoire'+(t.v>1?'s':'')+', goal average '+(t.ga>0?'+':'')+t.ga+'\n    '+teamList(t.n).join(', ');
+    s+='\n'+med+' Équipe '+t.n+' : '+t.v+' victoire'+(t.v>1?'s':'')+', goal average '+(t.ga>0?'+':'')+t.ga+'\n    '+tNamesDisp(t.n).join(', ');
   });
   return s;
 }
@@ -497,7 +498,7 @@ function rankText(){
 function archive(){
   if(!S.teams)return;var st=stats();if(!st.done)return;
   S.hist.unshift({date:S.weekDate,joueurs:inscrits().length,payes:inscrits().filter(function(p){return p.p}).length,prix:PRICE,games:gamesOf(),
-    photos:JSON.parse(JSON.stringify(S.photos||{})),teams:st.arr.map(function(t){return {n:t.n,names:(S.tnotes&&S.tnotes[t.n])?teamList(t.n).map(plain):podUnion(t.n).map(function(id){var q=byId(id);return q?plain((q.r==='T'?'🎯 ':'')+q.n+(q.f?' ♀':'')):''}),v:t.v,pf:t.pf,pa:t.pa,ga:t.ga,rank:t.rank}})});
+    photos:JSON.parse(JSON.stringify(S.photos||{})),teams:st.arr.map(function(t){return {n:t.n,names:(S.tnotes&&S.tnotes[t.n])?tNamesDisp(t.n).map(plain):podUnion(t.n).map(function(id){var q=byId(id);return q?plain((q.r==='T'?'🎯 ':'')+q.n+(q.f?' ♀':'')):''}),v:t.v,pf:t.pf,pa:t.pa,ga:t.ga,rank:t.rank}})});
   if(S.hist.length>200)S.hist.pop();
   S.hist.forEach(function(x,i){if(i>=6)delete x.photos});
 }
@@ -981,7 +982,7 @@ function rankTable(){
   var s=stats(),h='<div style="overflow-x:auto"><table><tr><th>Rang</th><th style="text-align:left">Équipe</th><th>V</th><th>P1</th><th>P2</th><th>P3</th><th>Marqués</th><th>Encaiss.</th><th>Goal avg</th></tr>';
   s.arr.forEach(function(t){
     var cls=s.done>0&&t.rank<=3?' class="p'+t.rank+'"':'';var med=t.rank===1?'🥇':t.rank===2?'🥈':t.rank===3?'🥉':t.rank;
-    h+='<tr'+cls+'><td class="rk">'+med+'</td><td class="nm">'+esc(tname(t.n))+'<small>'+teamList(t.n).map(function(x){return femH(x)}).join(', ')+'</small></td><td><b>'+t.v+'</b></td>'+
+    h+='<tr'+cls+'><td class="rk">'+med+'</td><td class="nm">'+esc(tname(t.n))+'<small>'+tNamesDisp(t.n).map(function(x){return femH(x)}).join(', ')+'</small></td><td><b>'+t.v+'</b></td>'+
       t.pts.map(function(x){return '<td>'+(x===null?'–':x)+'</td>'}).join('')+'<td>'+t.pf+'</td><td>'+t.pa+'</td><td class="'+(t.ga>0?'pos':t.ga<0?'neg':'')+'">'+(t.ga>0?'+':'')+t.ga+'</td></tr>';
   });
   return h+'</table></div>';
@@ -1040,7 +1041,7 @@ function phOn(k){return !!(S.pPh&&S.pPh[k])}
 function viewRank(){
   if(!S.teams)return where('cla')+'<div class="card"><button class="btn" data-a="go" data-s="eq">← Faire d’abord les équipes</button></div>';
   var s=stats(),h=where('cla')+seasonCard()+statsCard();
-  if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+teamList(w.n).join(', ')+'</small></div>'}
+  if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+tNamesDisp(w.n).join(', ')+'</small></div>'}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
     photoCard()+'<button class="btn b" data-a="sharepdf">🏆 PDF des résultats (3 pages)</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Pour envoyer le PDF des résultats (3 pages : les 3 équipes gagnantes, le classement complet et tous les scores), touchez « 📤 Envoyer… ».</p>';
   return h;
@@ -1517,7 +1518,7 @@ async function makePages(){
     c.restore();
     c.fillStyle=cols[r-1];c.beginPath();c.arc(520,y+70,38,0,7);c.fill();c.fillStyle='#fff';c.font='bold 44px sans-serif';c.textAlign='center';c.fillText(r,520,y+86);c.textAlign='left';
     c.fillStyle='#14532d';c.font='bold 46px sans-serif';c.fillText(lab[r-1]+' – Équipe '+t.n,580,y+85);
-    c.fillStyle='#000';c.font='bold 36px sans-serif';var yy=wrapT(c,teamList(t.n).join(', '),480,y+150,PW-540,46);
+    c.fillStyle='#000';c.font='bold 36px sans-serif';var yy=wrapT(c,tNamesDisp(t.n).join(', '),480,y+150,PW-540,46);
     c.font='34px sans-serif';yy+=14;
     c.fillText(t.v+' victoire'+(t.v>1?'s':'')+' sur 3',480,yy);yy+=48;
     c.fillText('Parties : '+t.pts.map(function(x){return x===null?'–':x}).join(' · '),480,yy);yy+=48;
@@ -1529,7 +1530,7 @@ async function makePages(){
   [['Rang',50],['Équipe',150],['V',820],['P1',880],['P2',945],['P3',1010],['Goal avg',1075]].forEach(function(h){c.fillText(h[0],h[1],y0+40)});
   st.arr.forEach(function(t,i){var y=y0+60+i*84;c.fillStyle=i<3?['#fff8d6','#eceff1','#fbe9dc'][i]:'#fff';c.fillRect(40,y,PW-80,84);
     c.strokeStyle='#ddd';c.lineWidth=1;c.strokeRect(40,y,PW-80,84);c.fillStyle='#000';c.font='bold 32px sans-serif';c.fillText(t.rank,60,y+58);
-    c.fillText('Équipe '+t.n,150,y+36);c.font='22px sans-serif';c.fillStyle='#345';c.fillText(teamList(t.n).join(', ').slice(0,52),150,y+72);
+    c.fillText('Équipe '+t.n,150,y+36);c.font='22px sans-serif';c.fillStyle='#345';c.fillText(tNamesDisp(t.n).join(', ').slice(0,52),150,y+72);
     c.fillStyle='#000';c.font='bold 30px sans-serif';c.fillText(t.v,825,y+58);c.font='28px sans-serif';t.pts.forEach(function(x,k){c.fillText(x===null?'–':x,885+k*65,y+58)});
     c.fillStyle=t.ga>0?'#2e7d32':t.ga<0?'#c62828':'#000';c.font='bold 30px sans-serif';c.fillText((t.ga>0?'+':'')+t.ga,1090,y+58)});
   var P3=newPage('Tous les scores',sub);c=P3.c;var y3=200;
