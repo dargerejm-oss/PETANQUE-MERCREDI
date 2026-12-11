@@ -576,6 +576,70 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* ---- partie : PDF + annonce vocale (WAV) envoyés ensemble dans un seul partage (LINE) ---- */
+        @JavascriptInterface
+        public void shareSpeechPdf(final String text, final String name, final String caption, final String pdfB64, final String pdfName) {
+            runOnUiThread(() -> {
+                try {
+                    java.io.File dir = new java.io.File(getCacheDir(), "photos");
+                    dir.mkdirs();
+                    byte[] data = android.util.Base64.decode(pdfB64, android.util.Base64.DEFAULT);
+                    final java.io.File pdf = new java.io.File(dir, pdfName.replaceAll("[^A-Za-z0-9._-]", "_"));
+                    try (java.io.FileOutputStream o = new java.io.FileOutputStream(pdf)) {
+                        o.write(data);
+                    }
+                    final java.io.File wav = new java.io.File(dir, name.replaceAll("[\\\\/:*?\"<>|]", "_"));
+                    speechToFile(text, wav, () -> {
+                        try {
+                            java.util.ArrayList<Uri> uris = new java.util.ArrayList<>();
+                            uris.add(androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", pdf));
+                            uris.add(androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fp", wav));
+                            Intent i = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                            i.setType("*/*");
+                            i.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                            i.putExtra(Intent.EXTRA_TEXT, caption);
+                            i.putExtra(Intent.EXTRA_SUBJECT, caption);
+                            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            try {
+                                i.setPackage("jp.naver.line.android");
+                                startActivity(i);
+                            } catch (Exception noLine) {
+                                i.setPackage(null);
+                                startActivity(Intent.createChooser(i, "Envoyer vers..."));
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    });
+                } catch (Exception ignored) {
+                }
+            });
+        }
+
+        /* synthèse vocale du texte vers un fichier WAV, puis appelle ok (sur le thread UI) */
+        private void speechToFile(final String text, final java.io.File f, final Runnable ok) {
+            final android.speech.tts.TextToSpeech[] tts = new android.speech.tts.TextToSpeech[1];
+            tts[0] = new android.speech.tts.TextToSpeech(MainActivity.this, status -> {
+                if (status != android.speech.tts.TextToSpeech.SUCCESS) {
+                    tts[0].shutdown();
+                    return;
+                }
+                tts[0].setLanguage(java.util.Locale.FRENCH);
+                tts[0].setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+                    @Override public void onStart(String id) {}
+                    @Override public void onDone(String id) {
+                        runOnUiThread(() -> {
+                            tts[0].shutdown();
+                            ok.run();
+                        });
+                    }
+                    @Override public void onError(String id) {
+                        runOnUiThread(() -> tts[0].shutdown());
+                    }
+                });
+                tts[0].synthesizeToFile(text, null, f, "annonce");
+            });
+        }
+
         /* ---- inscriptions LINE (notifications du groupe petanque uniquement) ---- */
         @JavascriptInterface
         public boolean lineAllowed() {
