@@ -1513,19 +1513,43 @@ function drawPlayerName(c,q,x,y,fs,k){
   c.fillStyle='#111';c.font=fs+'px sans-serif';c.fillText(q.n,tx,y);
   if(q.f){var w=c.measureText(q.n).width;c.fillStyle='#e11d48';c.font='bold '+fs+'px sans-serif';c.fillText(' ♀',tx+w,y)}
 }
-/* Liste des parties par terrain (noms, petites photos si activées), pour A4 imprimable */
-async function listPdfB64(parts,ph){
+/* Liste des parties par terrain (noms, petites photos si activées).
+   big=false : impression A4, 3 terrains par page (une page par partie)
+   big=true  : téléphone, gros caractères, 1 terrain par page */
+async function listPdfB64(parts,ph,big){
   var urls={};
   if(ph)S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});
   await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}));
-  var sch0=schedule(T()),pages=[],TOP=170,BOT=PH-150,sub=weekLabel(),MAXK=1.35;
-  function hOf(b,k){if(b.t==='part')return 70*k;if(b.t==='bye')return 56*k;return (58+50*(b.n+1)+40)*k}
+  var sch0=schedule(T()),pages=[],jobs=[],TOP=170,BOT=PH-150,sub=weekLabel(),MAXK=big?2.6:1.35;
+  var mes=document.createElement('canvas').getContext('2d');
+  function hOf(b,k){if(b.t==='part')return 70*k;if(b.t==='bye')return 56*k;if(big)return (58+50*(2*(b.n+1)+1.5)+20)*k;return (58+50*(b.n+1)+40)*k}
+  /* largeur des textes à 40 px : le plus long ne doit pas déborder de sa colonne */
+  function kLimit(blocks){
+    var kw=Infinity;
+    mes.font='bold 40px sans-serif';
+    blocks.forEach(function(b){if(b.t!=='match')return;var tw=mes.measureText('Terrain '+(b.m+1)+' : Équipe '+b.mt[0]+' contre Équipe '+b.mt[1]).width;kw=Math.min(kw,1100/tw)});
+    mes.font='40px sans-serif';
+    blocks.forEach(function(b){if(b.t!=='match')return;[b.mt[0],b.mt[1]].forEach(function(t){pMem(b.p,t).forEach(function(id){
+      var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id];
+      var w=mes.measureText(q.n).width+(q.r==='T'?32:0)+(q.f?mes.measureText(' ♀').width:0)+(ph&&u&&LIMG[u]?56:0);
+      kw=Math.min(kw,(big?1000:500)/w);
+    })})});
+    return kw;
+  }
   parts.forEach(function(p){
     var blocks=[{t:'part',p:p}];
     sch0[p].matches.forEach(function(mt,m){if(!mt)return;var n=Math.max(pMem(p,mt[0]).length,pMem(p,mt[1]).length,1);blocks.push({t:'match',p:p,m:m,mt:mt,n:n})});
-    if(sch0[p].bye.length)blocks.push({t:'bye',p:p,txt:sch0[p].bye.map(function(t){return 'Équipe '+t}).join(', ')});
+    var byeB=sch0[p].bye.length?{t:'bye',p:p,txt:sch0[p].bye.map(function(t){return 'Équipe '+t}).join(', ')}:null;
+    if(!big){jobs.push({p:p,blocks:byeB?blocks.concat([byeB]):blocks});return}
+    var ms=blocks.slice(1);
+    if(!ms.length){jobs.push({p:p,blocks:byeB?[blocks[0],byeB]:[blocks[0]]});return}
+    ms.forEach(function(b,i){var bl=[blocks[0],b];if(byeB&&i===ms.length-1)bl.push(byeB);jobs.push({p:p,blocks:bl})});
+  });
+  jobs.forEach(function(j){
+    var blocks=j.blocks,p=j.p;
     var total=blocks.reduce(function(a,b){return a+hOf(b,1)},0);
-    var k=Math.min(MAXK,(BOT-TOP)/total),P=newPage('PÉTANQUE MERCREDI – Partie '+(p+1),sub),c=P.c,y=TOP;
+    var k=Math.min(MAXK,kLimit(blocks),(BOT-TOP)/total);
+    var P=newPage('PÉTANQUE MERCREDI – Partie '+(p+1),sub),c=P.c,y=TOP;
     blocks.forEach(function(b){
       var h=hOf(b,k);
       if(b.t==='part'){c.fillStyle='#14532d';c.font='bold '+Math.round(60*k)+'px sans-serif';c.fillText('Partie '+(b.p+1),60,y+56*k);}
@@ -1535,8 +1559,10 @@ async function listPdfB64(parts,ph){
         c.strokeStyle='#14532d';c.lineWidth=Math.max(3,4*k);rrect(c,40,y,PW-80,h-14*k,20*k);c.stroke();
         c.fillStyle='#14532d';c.beginPath();c.moveTo(40+20*k,y);c.arcTo(PW-40,y,PW-40,y+hd,20*k);c.lineTo(PW-40,y+hd);c.lineTo(40,y+hd);c.lineTo(40,y+20*k);c.arcTo(40,y,40+20*k,y,20*k);c.closePath();c.fill();
         c.fillStyle='#fff';c.font='bold '+ttl+'px sans-serif';c.fillText('Terrain '+(b.m+1)+' : Équipe '+b.mt[0]+' contre Équipe '+b.mt[1],70,y+hd*0.68);
-        [[b.mt[0],70],[b.mt[1],PW/2+20]].forEach(function(pr){
-          var t=pr[0],x0=pr[1],yy=y+hd+lh*1.05;
+        /* téléphone : équipes l'une sous l'autre, pleine largeur ; impression : deux colonnes */
+        var cols=big?[[b.mt[0],70,y+hd+lh*1.0],[b.mt[1],70,null]]:[[b.mt[0],70,y+hd+lh*1.05],[b.mt[1],PW/2+20,y+hd+lh*1.05]],ybase=y+hd+lh*1.0;
+        cols.forEach(function(pr){
+          var t=pr[0],x0=pr[1],yy=pr[2]!==null?pr[2]:ybase+lh*(pMem(b.p,b.mt[0]).length+1)+lh*0.5;
           c.fillStyle='#14532d';c.font='bold '+Math.round(36*k)+'px sans-serif';c.fillText('Équipe '+t,x0,yy);
           pMem(b.p,t).forEach(function(id){
             var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id],im=ph&&u?LIMG[u]:null;yy+=lh;
@@ -1558,10 +1584,10 @@ async function listPdfB64(parts,ph){
   return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
 }
 function listSendModal(){
-  var ph=!!S.listPh;
+  var ph=!!S.listPh,big=!!S.listBig;
   openModal('<h3>📤 Envoyer ou imprimer les parties</h3><p class="note" style="margin:0 0 6px">Étape 1 : choisissez la partie.</p>'+
     '<button class="btn b" data-a="listpick" data-p="0">Partie 1</button><button class="btn b" data-a="listpick" data-p="1">Partie 2</button><button class="btn b" data-a="listpick" data-p="2">Partie 3</button><button class="btn p" data-a="listpick" data-p="-1">Les 3 parties</button>'+
-    '<button class="btn sm g" data-a="listphoto">🖼️ Petites photos : '+(ph?'oui':'non')+'</button><button class="btn g sm" onclick="closeModal()">Annuler</button>');
+    '<button class="btn sm g" data-a="listbig">📐 Format : '+(big?'téléphone (1 terrain par page)':'impression A4 (3 terrains par page)')+'</button><button class="btn sm g" data-a="listphoto">🖼️ Petites photos : '+(ph?'oui':'non')+'</button><button class="btn g sm" onclick="closeModal()">Annuler</button>');
 }
 function listPick(p){
   openModal('<h3>📤 '+(p<0?'Les 3 parties':'Partie '+(p+1))+'</h3><p class="note" style="margin:0 0 6px">Étape 2 : où l’envoyer ?</p>'+
@@ -1569,8 +1595,8 @@ function listPick(p){
 }
 async function listSendGo(t,p){
   toast('Création du PDF…');
-  var parts=p<0?[0,1,2]:[p],b64=await listPdfB64(parts,!!S.listPh);
-  var name=(p<0?'Petanque_parties_':'Petanque_partie'+(p+1)+'_')+S.weekDate+'.pdf';
+  var parts=p<0?[0,1,2]:[p],b64=await listPdfB64(parts,!!S.listPh,!!S.listBig);
+  var name=(p<0?'Petanque_parties_':'Petanque_partie'+(p+1)+'_')+S.weekDate+(S.listBig?'_telephone':'_impression')+'.pdf';
   try{
     if(t==='mail'&&window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Pétanque du '+weekShort(),'Les parties du mercredi '+weekShort()+'.',JSON.stringify([{name:name,mime:'application/pdf',b64:b64}]));return}
     if(t==='wa'&&window.JMNative&&JMNative.shareFileTo){JMNative.shareFileTo(b64,name,'application/pdf','com.whatsapp');return}
@@ -2404,6 +2430,7 @@ document.addEventListener('click',function(e){
     case 'listmodal':listSendModal();break;
     case 'listpick':listPick(+el.getAttribute('data-p'));break;
     case 'listphoto':S.listPh=!S.listPh;save();listSendModal();break;
+    case 'listbig':S.listBig=!S.listBig;save();listSendModal();break;
     case 'listsend':closeModal();listSendGo(el.getAttribute('data-t'),+el.getAttribute('data-p'));break;
 
     case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
