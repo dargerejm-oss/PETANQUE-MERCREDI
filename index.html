@@ -1187,7 +1187,7 @@ function pMem(p,n){return ((S.subs&&S.subs[p+'-'+n])||((S.teams||[])[n-1]||[])).
 function snapSubs(){S.snap=S.snap||{};var ids=[];Object.keys(S.subs||{}).forEach(function(k){(S.subs[k]||[]).forEach(function(id){ids.push(id)})});Object.keys(S.podMembers||{}).forEach(function(k){(S.podMembers[k]||[]).forEach(function(id){ids.push(id)})});ids.forEach(function(id){var q=S.players.filter(function(x){return x.id==id})[0];if(q)S.snap[q.id]={id:q.id,n:q.n,r:q.r||'',f:!!q.f,p:false,in:false,ph:AVM[q.id]||AVS[q.id]||''}})}
 function partLabel(id,n){var N=schedule(T()).length,ps=[];for(var p=0;p<N;p++){if(pMem(p,n).indexOf(id)>=0)ps.push(p)}if(!ps.length||ps.length===N)return '';return ps.length===1?'Partie '+(ps[0]+1):ps.map(function(p){return 'P'+(p+1)}).join(', ')}
 function podUnion(n){var out=[],N=schedule(T()).length;for(var p=0;p<N;p++)pMem(p,n).forEach(function(id){if(out.indexOf(id)<0)out.push(id)});return out}
-function podPs(){return S.players.filter(function(p){return p.in}).sort(function(a,b){return a.n.localeCompare(b.n,'fr')})}
+function podPs(){return S.players.slice().sort(function(a,b){return a.n.localeCompare(b.n,'fr')})}
 function normId(v){return (typeof v==='string'&&/^\d+$/.test(v))?+v:v}
 function podRead(){return [].slice.call(document.querySelectorAll('[data-pi]')).map(function(s){return normId(s.value)})}
 function podChoose(n,p){
@@ -1202,9 +1202,9 @@ function podDraw(){
   podTmp.forEach(function(id,i){
     var cur=byId(id),opts=ps.slice();
     if(cur&&!ps.some(function(p){return p.id==id}))opts.unshift({id:id,n:cur.n+' (hors liste)'});
-    h+='<div style="display:flex;gap:6px;align-items:center;margin:8px 0"><select data-pi="'+i+'" style="flex:1;font-size:1.05rem;padding:8px">'+opts.map(function(p){return '<option value="'+p.id+'"'+(p.id==id?' selected':'')+'>'+esc(p.n)+'</option>'}).join('')+'</select><button class="btn o sm" data-a="podph" data-i="'+i+'">📷</button><button class="btn r sm" data-a="podrm" data-i="'+i+'">✖</button></div>';
+    h+='<div style="display:flex;gap:6px;align-items:center;margin:8px 0"><select data-pi="'+i+'" style="flex:1;font-size:1.05rem;padding:8px">'+opts.map(function(p){return '<option value="'+p.id+'"'+(p.id==id?' selected':'')+'>'+esc(p.n)+(p.in?'':' (non inscrit)')+'</option>'}).join('')+'</select><button class="btn o sm" data-a="podph" data-i="'+i+'">📷</button><button class="btn r sm" data-a="podrm" data-i="'+i+'">✖</button></div>';
   });
-  h+='<div style="margin:6px 0"><button class="btn b sm" data-a="podadd">➕ Ajouter un joueur inscrit</button></div>';
+  h+='<div style="margin:6px 0"><button class="btn b sm" data-a="podadd">➕ Ajouter un joueur de la liste</button></div>';
   h+='<div style="margin-top:10px;display:flex;gap:6px"><input id="gname" placeholder="Nom d’un remplaçant non inscrit" style="flex:1;font-size:1.05rem;padding:8px"><button class="btn b sm" data-a="podguest">➕ Ajouter ce nom</button></div>';
   h+='<div style="margin-top:14px"><button class="btn b" data-a="podsave" data-n="'+podN+'">✅ Valider</button> <button class="btn g" onclick="closeModal()">Annuler</button></div>';
   openModal(h);
