@@ -922,6 +922,7 @@ function viewTeamsDone(){
   h+=controleEq();
   h+='<button class="btn r" data-a="redrawnow" style="margin:.4rem 0">🔁 Refaire le tirage</button><p class="note" style="margin:0 0 .6rem">Le nouveau tirage efface les équipes et les scores. Vous pouvez l’annuler avec « ↶ Annuler la dernière action ».</p>';
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
+  h+='<button class="btn b" data-a="listline">💚 Envoyer sur LINE : qui joue contre qui (PDF des 3 parties)</button><p class="note" style="margin:0 0 .4rem">Format téléphone, à envoyer avant la 1re partie.</p>';
   h+='<button class="btn b" data-a="listmodal">📤 Envoyer</button>';
   h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>')+'</div>';
   return h;
@@ -1586,10 +1587,11 @@ function listPick(p){
   openModal('<h3>📤 '+(p<0?'Les 3 parties':'Partie '+(p+1))+'</h3><p class="note" style="margin:0 0 6px">Étape 2 : où l’envoyer ?</p>'+
     '<button class="btn b" data-a="listsend" data-p="'+p+'" data-t="wa">📱 WhatsApp</button><button class="btn b" data-a="listsend" data-p="'+p+'" data-t="line">💚 LINE</button><button class="btn p" data-a="listsend" data-p="'+p+'" data-t="mail">📧 Mail</button><button class="btn" data-a="listsend" data-p="'+p+'" data-t="print">🖨️ Imprimer ou enregistrer</button><button class="btn g sm" onclick="listSendModal()">← Retour</button>');
 }
-async function listSendGo(t,p){
+async function listSendGo(t,p,big){
   toast('Création du PDF…');
-  var parts=p<0?[0,1,2]:[p],b64=await listPdfB64(parts,!!S.listPh,!!S.listBig);
-  var name=(p<0?'Petanque_parties_':'Petanque_partie'+(p+1)+'_')+S.weekDate+(S.listBig?'_telephone':'_impression')+'.pdf';
+  var bg=big===undefined?!!S.listBig:big;
+  var parts=p<0?[0,1,2]:[p],b64=await listPdfB64(parts,!!S.listPh,bg);
+  var name=(p<0?'Petanque_parties_':'Petanque_partie'+(p+1)+'_')+S.weekDate+(bg?'_telephone':'_impression')+'.pdf';
   try{
     if(t==='mail'&&window.JMNative&&JMNative.mailFiles){JMNative.mailFiles(S.mailTo||'','Pétanque du '+weekShort(),'Les parties du mercredi '+weekShort()+'.',JSON.stringify([{name:name,mime:'application/pdf',b64:b64}]));return}
     if(t==='wa'&&window.JMNative&&JMNative.shareFileTo){JMNative.shareFileTo(b64,name,'application/pdf','com.whatsapp');return}
@@ -2395,6 +2397,7 @@ document.addEventListener('click',function(e){
     case 'listphoto':S.listPh=!S.listPh;save();listSendModal();break;
     case 'listbig':S.listBig=!S.listBig;save();listSendModal();break;
     case 'listsend':closeModal();listSendGo(el.getAttribute('data-t'),+el.getAttribute('data-p'));break;
+    case 'listline':if(!S.teams||!S.teams.length){toast('Faites d’abord les équipes');break}listSendGo('line',-1,true);break;
 
     case 'sharep':shareText(partyText(+el.getAttribute('data-p')));break;
     case 'sharec':shareText(rankText());break;
