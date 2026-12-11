@@ -331,7 +331,7 @@ function journalDiff(){
 }
 var ACT=0;
 var SNAPS=[],LASTSNAP=null,RESTORING=false;
-function save(){purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
+function save(){if(S.hist)S.hist=S.hist.filter(function(h,i,a){return a.findIndex(function(x){return x.date===h.date})===i});purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
@@ -497,7 +497,7 @@ function rankText(){
 /* ---------- Historique ---------- */
 function archive(){
   if(!S.teams)return;var st=stats();if(!st.done)return;
-  S.hist.unshift({date:S.weekDate,joueurs:inscrits().length,payes:inscrits().filter(function(p){return p.p}).length,prix:PRICE,games:gamesOf(),
+  S.hist=(S.hist||[]).filter(function(h){return h.date!==S.weekDate});S.hist.unshift({date:S.weekDate,joueurs:inscrits().length,payes:inscrits().filter(function(p){return p.p}).length,prix:PRICE,games:gamesOf(),
     photos:JSON.parse(JSON.stringify(S.photos||{})),teams:st.arr.map(function(t){return {n:t.n,names:(S.tnotes&&S.tnotes[t.n])?tNamesDisp(t.n).map(plain):podUnion(t.n).map(function(id){var q=byId(id);return q?plain((q.r==='T'?'🎯 ':'')+q.n+(q.f?' ♀':'')):''}),v:t.v,pf:t.pf,pa:t.pa,ga:t.ga,rank:t.rank}})});
   if(S.hist.length>200)S.hist.pop();
   S.hist.forEach(function(x,i){if(i>=6)delete x.photos});
@@ -999,7 +999,7 @@ function seasonList(){
 var statPer='all';
 function gamesOf(){var out=[],sch=schedule(T());sch.forEach(function(rd,p){rd.matches.forEach(function(mt,m){if(!mt)return;var a=sc(p,m,0),b=sc(p,m,1);if(a===''||b==='')return;out.push({p:p,a:a,b:b,ra:pMem(p,mt[0]).map(pname),rb:pMem(p,mt[1]).map(pname)})})});return out}
 function tNames(n){return (S.tnotes&&S.tnotes[n])?teamList(n).map(plain):podUnion(n).map(function(id){var q=byId(id);return q?plain((q.r==='T'?'🎯 ':'')+q.n+(q.f?' ♀':'')):''})}
-function statEntries(){var L=(S.hist||[]).map(function(e){return {date:e.date,teams:e.teams||[],games:e.games||[]}});if(S.teams){var st=stats();L.unshift({date:S.weekDate,teams:st.arr.map(function(t){return {names:tNames(t.n),v:t.v,ga:t.ga}}),games:gamesOf()})}return L}
+function statEntries(){var L=(S.hist||[]).filter(function(e){return !(S.teams&&e.date===S.weekDate)}).map(function(e){return {date:e.date,teams:e.teams||[],games:e.games||[]}});if(S.teams){var st=stats();L.unshift({date:S.weekDate,teams:st.arr.map(function(t){return {names:tNames(t.n),v:t.v,ga:t.ga}}),games:gamesOf()})}return L}
 function statQ(d){return 'q:'+d.slice(0,4)+'-T'+(Math.floor((+d.slice(5,7)-1)/3)+1)}
 function statInPer(d,per){if(per==='all')return true;if(per.indexOf('y:')===0)return d.slice(0,4)===per.slice(2);if(per.indexOf('q:')===0)return statQ(d)===per;return 'd:'+d===per}
 function statPeriods(L){var ds=[],ys=[],qs=[];L.forEach(function(e){var d=e.date||'';if(!d)return;if(ds.indexOf(d)<0)ds.push(d);var y='y:'+d.slice(0,4),q=statQ(d);if(ys.indexOf(y)<0)ys.push(y);if(qs.indexOf(q)<0)qs.push(q)});ys.sort().reverse();qs.sort().reverse();ds.sort().reverse();
@@ -1013,13 +1013,13 @@ function statsCard(){
   E.forEach(function(e){e.teams.forEach(function(t){var k=(t.names||[]).map(function(x){return x.replace(/\s*♀$/,'')}).sort().join(' · ');if(!k)return;var r=TT[k]=TT[k]||{names:t.names,v:0,w:0,ga:0};r.v+=t.v||0;r.w++;r.ga+=t.ga||0})});
   var pl=Object.keys(P).map(function(k){return P[k]}).filter(function(r){return r.m>0}).sort(function(x,y){return (y.v-x.v)||((y.v/y.m)-(x.v/x.m))||(y.m-x.m)||x.n.localeCompare(y.n,'fr')});
   var tl=Object.keys(TT).map(function(k){return TT[k]}).sort(function(x,y){return (y.v-x.v)||(y.ga-x.ga)});
-  var g='display:grid;grid-template-columns:2rem 1fr 3.4rem 3.4rem;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #eee';
+  var g='display:grid;grid-template-columns:2rem 1fr 3.6rem 3.6rem;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #eee';
   var h='<div class="card"><h2>🏅 Victoires et meilleures équipes</h2><p class="note" style="margin-top:0">Choisissez la période :</p>'+
     '<select style="font-size:1.1rem;padding:10px;width:100%" onchange="statPer=this.value;render()">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===per?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
   h+='<h3>👤 Joueurs</h3>';
   h+=pl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Joueur</span><span>Victoires</span><span>Matchs</span></div>'+pl.map(function(r,i){return '<div style="'+g+'"><span>'+(i+1)+'</span><span>'+esc(r.n)+'</span><b>'+r.v+'</b><span>'+r.m+'</span></div>'}).join(''):'<p class="note">Pas encore de match joué pour cette période.</p>';
   h+='<h3>🏆 Équipes</h3>';
-  h+=tl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Équipe</span><span>Victoires</span><span>Semaines</span></div>'+tl.map(function(r,i){return '<div style="'+g+'"><span>'+(i+1)+'</span><span>'+esc(r.names.join(', '))+'</span><b>'+r.v+'</b><span>'+r.w+'</span></div>'}).join(''):'<p class="note">Pas encore d’équipe jouée pour cette période.</p>';
+  h+=tl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Équipe</span><span>Vic.</span><span>Sem.</span></div>'+tl.map(function(r,i){return '<div style="'+g+'"><span>'+(i+1)+'</span><span>'+esc(r.names.join(', '))+'</span><b>'+r.v+'</b><span>'+r.w+'</span></div>'}).join(''):'<p class="note">Pas encore d’équipe jouée pour cette période.</p>';
   h+='<p class="note">Les joueurs sont comptés partie par partie depuis la version 4.28. Les équipes sont comptées avec leurs membres, semaine après semaine.</p></div>';
   return h;
 }
