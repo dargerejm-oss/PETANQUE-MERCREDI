@@ -1202,7 +1202,7 @@ function podDraw(){
   podTmp.forEach(function(id,i){
     var cur=byId(id),opts=ps.slice();
     if(cur&&!ps.some(function(p){return p.id==id}))opts.unshift({id:id,n:cur.n+' (hors liste)'});
-    h+='<div style="display:flex;gap:6px;align-items:center;margin:8px 0"><select data-pi="'+i+'" style="flex:1;font-size:1.05rem;padding:8px">'+opts.map(function(p){return '<option value="'+p.id+'"'+(p.id==id?' selected':'')+'>'+esc(p.n)+(p.in?'':' (non inscrit)')+'</option>'}).join('')+'</select><button class="btn o sm" data-a="podph" data-i="'+i+'">📷</button><button class="btn r sm" data-a="podrm" data-i="'+i+'">✖</button></div>';
+    h+='<div style="display:flex;gap:6px;align-items:center;margin:8px 0">'+avHtml(cur||{id:id,n:'?'})+'<select data-pi="'+i+'" style="flex:1;font-size:1.05rem;padding:8px">'+opts.map(function(p){return '<option value="'+p.id+'"'+(p.id==id?' selected':'')+'>'+esc(p.n)+(p.in?'':' (non inscrit)')+'</option>'}).join('')+'</select><button class="btn o sm" data-a="podph" data-i="'+i+'">📷</button><button class="btn r sm" data-a="podrm" data-i="'+i+'">✖</button></div>';
   });
   h+='<div style="margin:6px 0"><button class="btn b sm" data-a="podadd">➕ Ajouter un joueur de la liste</button></div>';
   h+='<div style="margin-top:10px;display:flex;gap:6px"><input id="gname" placeholder="Nom d’un remplaçant non inscrit" style="flex:1;font-size:1.05rem;padding:8px"><button class="btn b sm" data-a="podguest">➕ Ajouter ce nom</button></div>';
@@ -2351,9 +2351,9 @@ function openPhoto(pid){var u=AVM[pid]||((byId(pid)||{}).ph),p=byId(pid);
   openModal((u?'<img src="'+u+'" alt="" style="'+BIGIMG+'">':'<p class="note" style="text-align:center">Pas encore de photo</p>')+
   '<p style="text-align:center;font-weight:700">'+esc(p?p.n:'')+'</p>'+
   '<button class="btn g" onclick="pickPhoto('+JSON.stringify(pid)+',true)">📷 Prendre une photo</button>'+
-  '<button class="btn g" onclick="pickPhoto('+pid+',false)">🖼 Choisir dans la galerie</button>'+
-  (u?'<button class="btn g" onclick="confirmDelPhoto('+pid+')">Supprimer la photo</button>':'')+
-  (p?'<button class="btn o" onclick="confirmDelPlayer('+pid+')">🗑 Supprimer de la liste</button>':'')+
+  '<button class="btn g" onclick="pickPhoto('+JSON.stringify(pid)+',false)">🖼 Choisir dans la galerie</button>'+
+  (u?'<button class="btn g" onclick="confirmDelPhoto('+JSON.stringify(pid)+')">Supprimer la photo</button>':'')+
+  (p?'<button class="btn o" onclick="confirmDelPlayer('+JSON.stringify(pid)+')">🗑 Supprimer de la liste</button>':'')+
   (p&&ANX.findIndex(function(x){return x.n===p.n})<0?'<button class="btn b" onclick="annexAdd('+pid+')">➕ Ajouter à l’annexe des membres</button>':'')+
   '<button class="btn g sm" onclick="closeModal()">Fermer</button>')}
 function openZoom(u){var was=!$('modal').hidden,prev=$('mbox').innerHTML;openModal('<img src="'+u+'" alt="" style="'+BIGIMG+'"><button class="btn g sm" onclick="zoomBack()">Fermer</button>');ZSTACK=was?prev:null}
