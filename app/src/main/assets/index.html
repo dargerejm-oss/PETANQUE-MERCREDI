@@ -1511,53 +1511,43 @@ async function listPdfB64(parts,ph){
   var urls={};
   if(ph)S.players.forEach(function(q){var u=AVM[q.id]||AVS[q.id];if(u)urls[u]=1});
   await Promise.all(Object.keys(urls).map(function(u){return loadImg(u).then(function(im){if(im)LIMG[u]=im})}));
-  var sch0=schedule(T()),blocks=[];
+  var sch0=schedule(T()),pages=[],TOP=170,BOT=PH-150,sub=weekLabel(),MAXK=1.35;
+  function hOf(b,k){if(b.t==='part')return 70*k;if(b.t==='bye')return 56*k;return (58+50*(b.n+1)+40)*k}
   parts.forEach(function(p){
-    blocks.push({t:'part',p:p});
+    var blocks=[{t:'part',p:p}];
     sch0[p].matches.forEach(function(mt,m){if(!mt)return;var n=Math.max(pMem(p,mt[0]).length,pMem(p,mt[1]).length,1);blocks.push({t:'match',p:p,m:m,mt:mt,n:n})});
     if(sch0[p].bye.length)blocks.push({t:'bye',p:p,txt:sch0[p].bye.map(function(t){return 'Équipe '+t}).join(', ')});
-  });
-  var TOP=160,BOT=PH-150,title=parts.length===1?'PÉTANQUE MERCREDI – Partie '+(parts[0]+1):'PÉTANQUE MERCREDI – Les parties',sub=weekLabel();
-  function hOf(b,k){if(b.t==='part')return 70*k;if(b.t==='bye')return 50*k;return (52+40*(b.n+1)+40)*k}
-  var total=blocks.reduce(function(a,b){return a+hOf(b,1)},0),avail=BOT-TOP;
-  var k1=Math.min(1,avail/total),pages=[],P=null,c=null,y=0;
-  function nouvellePage(){if(P)pages.push(P.cv);P=newPage(title,sub);c=P.c;y=TOP}
-  if(k1>=0.6){
-    nouvellePage();
-    blocks.forEach(function(b){drawBlock(b,k1)});
-  }else{
-    var first=true;
-    blocks.forEach(function(b){var h=hOf(b,1);if(first||y+h>BOT){nouvellePage();first=false}drawBlock(b,1)});
-  }
-  function drawBlock(b,k){
-    var h=hOf(b,k);
-    if(b.t==='part'){c.fillStyle='#14532d';c.font='bold '+Math.round(56*k)+'px sans-serif';c.fillText('Partie '+(b.p+1),60,y+54*k);}
-    else if(b.t==='bye'){c.fillStyle='#111';c.font=Math.round(32*k)+'px sans-serif';c.fillText('Au repos : '+b.txt,60,y+36*k);}
-    else{
-      var hd=52*k,fs=Math.round(30*k),lh=40*k;
-      c.strokeStyle='#14532d';c.lineWidth=Math.max(3,4*k);rrect(c,40,y,PW-80,h-14*k,20*k);c.stroke();
-      c.fillStyle='#14532d';c.beginPath();c.moveTo(40+20*k,y);c.arcTo(PW-40,y,PW-40,y+hd,20*k);c.lineTo(PW-40,y+hd);c.lineTo(40,y+hd);c.lineTo(40,y+20*k);c.arcTo(40,y,40+20*k,y,20*k);c.closePath();c.fill();
-      c.fillStyle='#fff';c.font='bold '+Math.round(34*k)+'px sans-serif';c.fillText('Terrain '+(b.m+1)+' : Équipe '+b.mt[0]+' contre Équipe '+b.mt[1],70,y+hd*0.68);
-      [[b.mt[0],70],[b.mt[1],PW/2+20]].forEach(function(pr){
-        var t=pr[0],x0=pr[1],yy=y+hd+lh*1.05;
-        c.fillStyle='#14532d';c.font='bold '+Math.round(32*k)+'px sans-serif';c.fillText('Équipe '+t,x0,yy);
-        pMem(b.p,t).forEach(function(id){
-          var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id],im=ph&&u?LIMG[u]:null;yy+=lh;
-          var nx=x0;
-          if(im){var d=36*k;c.save();c.beginPath();c.arc(x0+d/2,yy-d*0.36,d/2,0,Math.PI*2);c.clip();c.drawImage(im,x0,yy-d*0.36-d/2,d,d);c.restore();nx=x0+d+10*k}
-          drawPlayerName(c,q,nx,yy,fs,k);
+    var total=blocks.reduce(function(a,b){return a+hOf(b,1)},0);
+    var k=Math.min(MAXK,(BOT-TOP)/total),P=newPage('PÉTANQUE MERCREDI – Partie '+(p+1),sub),c=P.c,y=TOP;
+    blocks.forEach(function(b){
+      var h=hOf(b,k);
+      if(b.t==='part'){c.fillStyle='#14532d';c.font='bold '+Math.round(60*k)+'px sans-serif';c.fillText('Partie '+(b.p+1),60,y+56*k);}
+      else if(b.t==='bye'){c.fillStyle='#111';c.font=Math.round(36*k)+'px sans-serif';c.fillText('Au repos : '+b.txt,60,y+40*k);}
+      else{
+        var hd=58*k,fs=Math.round(40*k),lh=40*k*1.25,ttl=Math.round(40*k);
+        c.strokeStyle='#14532d';c.lineWidth=Math.max(3,4*k);rrect(c,40,y,PW-80,h-14*k,20*k);c.stroke();
+        c.fillStyle='#14532d';c.beginPath();c.moveTo(40+20*k,y);c.arcTo(PW-40,y,PW-40,y+hd,20*k);c.lineTo(PW-40,y+hd);c.lineTo(40,y+hd);c.lineTo(40,y+20*k);c.arcTo(40,y,40+20*k,y,20*k);c.closePath();c.fill();
+        c.fillStyle='#fff';c.font='bold '+ttl+'px sans-serif';c.fillText('Terrain '+(b.m+1)+' : Équipe '+b.mt[0]+' contre Équipe '+b.mt[1],70,y+hd*0.68);
+        [[b.mt[0],70],[b.mt[1],PW/2+20]].forEach(function(pr){
+          var t=pr[0],x0=pr[1],yy=y+hd+lh*1.05;
+          c.fillStyle='#14532d';c.font='bold '+Math.round(36*k)+'px sans-serif';c.fillText('Équipe '+t,x0,yy);
+          pMem(b.p,t).forEach(function(id){
+            var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id],im=ph&&u?LIMG[u]:null;yy+=lh;
+            var nx=x0;
+            if(im){var d=44*k;c.save();c.beginPath();c.arc(x0+d/2,yy-d*0.36,d/2,0,Math.PI*2);c.clip();c.drawImage(im,x0,yy-d*0.36-d/2,d,d);c.restore();nx=x0+d+12*k}
+            drawPlayerName(c,q,nx,yy,fs,k);
+          });
         });
-      });
-    }
-    y+=h;
-  }
-  pages.push(P.cv);
-  /* légende sous la dernière page */
-  var last=pages[pages.length-1].getContext('2d');
-  last.textAlign='left';last.font='26px sans-serif';
-  drawTarget(last,70,PH-96,12);last.fillStyle='#456';last.fillText('= tireur',92,PH-90);
-  last.fillStyle='#e11d48';last.font='bold 26px sans-serif';last.fillText('♀',230,PH-90);last.fillStyle='#456';last.font='26px sans-serif';last.fillText('= femme (en rouge)',258,PH-90);
-  last.textAlign='center';
+      }
+      y+=h;
+    });
+    /* légende en bas de chaque page */
+    var cv=P.cv,last=cv.getContext('2d');
+    last.textAlign='left';last.font='30px sans-serif';last.fillStyle='#456';
+    drawTarget(last,70,PH-96,13);last.fillStyle='#456';last.fillText('= tireur',96,PH-88);
+    last.fillStyle='#e11d48';last.font='bold 30px sans-serif';last.fillText('♀',250,PH-88);last.fillStyle='#456';last.font='30px sans-serif';last.fillText('= femme (en rouge)',278,PH-88);
+    pages.push(cv);
+  });
   return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
 }
 function listSendModal(){
