@@ -338,6 +338,7 @@ function journalDiff(){
 }
 var ACT=0;
 var SNAPS=[],LASTSNAP=null,RESTORING=false;
+function setWeekDate(v){if(!v)return;S.weekDate=v;save();render();toast('Date du mercredi mise au '+isoShort(v))}
 function dedupeHist(){if(S&&S.hist)S.hist=S.hist.filter(function(h,i,a){return a.findIndex(function(x){return x.date===h.date})===i})}
 function save(){dedupeHist();purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
@@ -1083,6 +1084,7 @@ function viewPlus(){
       '<b style="display:block;margin-top:.6rem">Le plus de victoires</b>'+ss.vic.map(function(x,i){return '<div class="hist">'+(i+1)+'. '+esc(x.n)+' : '+x.v+' victoires</div>'}).join('')+
       (ss.tit.length?'<b style="display:block;margin-top:.6rem">🥇 Équipes gagnantes</b>'+ss.tit.map(function(x){return '<div class="hist">'+esc(x.n)+' : '+x.tit+' fois</div>'}).join(''):'');
   }
+  saison+='<div class="card" style="margin:.6rem 0"><b>Date du mercredi en cours</b><p class="note" style="margin:.3rem 0">Choisissez le vrai jour de jeu, par exemple le mercredi 9 décembre.</p>'+'<input type="date" value="'+S.weekDate+'" onchange="setWeekDate(this.value)" style="font-size:1.1rem;padding:8px;width:100%"></div>';
   saison+='<h2 style="margin-top:1rem">🏅 Mercredis passés</h2>';
   if(!S.hist.length)saison+='<p class="note">Rien pour l’instant : cette liste se remplit quand vous terminez un mercredi.</p>';
   else{
