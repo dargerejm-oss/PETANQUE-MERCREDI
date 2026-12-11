@@ -727,6 +727,22 @@ public class MainActivity extends Activity {
             }
         }
 
+        /* garde seulement les messages LINE captés à partir de ts (ms) ; les plus anciens sont effacés */
+        @JavascriptInterface
+        public void lineKeepSince(final long ts) {
+            try {
+                android.content.SharedPreferences sp = getSharedPreferences(LineListener.PREFS, MODE_PRIVATE);
+                org.json.JSONArray all = new org.json.JSONArray(sp.getString("q", "[]"));
+                org.json.JSONArray keep = new org.json.JSONArray();
+                for (int i = 0; i < all.length(); i++) {
+                    org.json.JSONObject o = all.getJSONObject(i);
+                    if (o.optLong("t", 0) >= ts) keep.put(o);
+                }
+                sp.edit().putString("q", keep.toString()).apply();
+            } catch (Exception ignored) {
+            }
+        }
+
         @JavascriptInterface
         public void lineClear() {
             getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("q", "[]").putString("av", "{}").apply();
