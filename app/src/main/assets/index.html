@@ -922,7 +922,7 @@ function viewTeamsDone(){
   h+=controleEq();
   h+='<button class="btn r" data-a="redrawnow" style="margin:.4rem 0">🔁 Refaire le tirage</button><p class="note" style="margin:0 0 .6rem">Le nouveau tirage efface les équipes et les scores. Vous pouvez l’annuler avec « ↶ Annuler la dernière action ».</p>';
   if(S.balance!==false&&S.lastSpread!==undefined&&S.hist.length&&S.mode==='')h+='<div class="good">⚖️ Niveaux équilibrés : écart maximum entre équipes '+Math.round(S.lastSpread*100)+' %.</div>';
-  h+='<button class="btn b" data-a="listline">💚 Envoyer sur LINE : qui joue contre qui (PDF des 3 parties)</button><p class="note" style="margin:0 0 .4rem">Format téléphone, à envoyer avant la 1re partie.</p>';
+  h+='<button class="btn b" data-a="listline">Envoyer sur LINE : qui joue contre qui (PDF des 3 parties)</button><p class="note" style="margin:0 0 .4rem">Format téléphone, à envoyer avant la 1re partie.</p>';
   h+='<button class="btn b" data-a="listmodal">📤 Envoyer</button>';
   h+=moreBox('<div class="row2"><button class="btn o sm" data-a="absentlist">🚫 Absent</button><button class="btn o sm" data-a="latelist">⏰ Retardataire</button></div><div class="row2"><button class="btn p sm" data-a="sayteams">🔊 Annoncer les équipes</button><button class="btn g sm" data-a="saystop">⏹ Arrêter la voix</button></div>')+'</div>';
   return h;
