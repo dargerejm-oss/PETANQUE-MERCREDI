@@ -339,7 +339,7 @@ function restoreBackup(f){if(!f)return;var r=new FileReader();r.onload=function(
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function nettoyerRef(){var ok=function(id){return S.players.some(function(p){return p.id===id})};if(S.lineProp)S.lineProp.forEach(function(x){x.cands=(x.cands||[]).filter(ok);if(x.pid&&!ok(x.pid))x.pid=null});if(S.teams){S.teams=S.teams.map(function(t){return t.filter(ok)}).filter(function(t){return t.length});if(S.teams.length<2)S.teams=null}}
-function byId(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)return S.players[i];return null}
+function byId(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id==id)return S.players[i];if(S.guests&&S.guests[id])return S.guests[id];if(S.snap&&S.snap[id])return S.snap[id];return null}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function weekLabel(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return S.weekDate}}
 function weekShort(){var d=new Date(S.weekDate+'T12:00:00');try{return d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}catch(e){return S.weekDate}}
@@ -410,7 +410,7 @@ function makeTeams(){
 function dblBad(tm){var c=0;tm.forEach(function(x){if(x.length!==2)return;if(nbF(x)>0)c++;if(!x.some(function(id){return byId(id).r==='T'}))c++});return c}
 function multiF(tm){var c=0;if(!oneFOn())return 0;tm.forEach(function(x){var w=x.filter(function(id){return byId(id).f}).length;if(w>1)c+=w-1});return c}
 function repeats(teams){var c=0;teams.forEach(function(tm){for(var a=0;a<tm.length;a++)for(var b=a+1;b<tm.length;b++){var k=Math.min(tm[a],tm[b])+'-'+Math.max(tm[a],tm[b]);if(S.lastPairs[k])c++}});return c}
-function setTeams(teams){S.teams=teams;S.tnotes={};S.scores={};S.podMembers={};S.subs={};S.undo=[];S.mode='';S.live=null;S.paper={};S.party=0;save()}
+function setTeams(teams){S.teams=teams;S.tnotes={};S.scores={};S.podMembers={};S.subs={};S.guests={};S.snap={};S.undo=[];S.mode='';S.live=null;S.paper={};S.party=0;save()}
 function doAutoDraw(){
   var best=null,k;
   for(k=0;k<250;k++){var t=makeTeams(),r=repeats(t),sp=S.balance!==false?spreadOf(t):0,q=r*3+sp*25+multiF(t)*60+dblBad(t)*1000;if(best===null||q<best.q){best={t:t,r:r,q:q,sp:sp};if(r===0&&sp<0.03&&multiF(t)===0&&dblBad(t)===0)break}}
@@ -1030,7 +1030,7 @@ function seasonCard(){
     '<div class="hd" style="'+g+'"><span>#</span><span>Nom</span><span>Vic.</span><span>GA</span><span>Mer.</span><span>🥇</span></div>'+
     L.map(function(r,i){var d=r.gf-r.ga;return '<div class="prow" style="'+g+'"><span style="text-align:center;font-weight:800">'+(i+1)+'</span><span>'+esc(r.n)+'</span><span style="text-align:center">'+r.v+'</span><span style="text-align:center">'+(d>0?'+':'')+d+'</span><span style="text-align:center">'+r.wk+'</span><span style="text-align:center">'+r.pod+'</span></div>'}).join('')+'</div><button class="btn b sm" data-a="seasonpdf">📑 PDF du classement de la saison (WhatsApp, LINE)</button>';
 }
-function fullMini(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id];
+function fullMini(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id]||q.ph;
   return '<div style="display:flex;align-items:center;justify-content:center;gap:.4rem;margin:.2rem 0">'+(u?'<img src="'+u+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none">':'')+'<span style="font-size:.95rem;font-weight:700">'+(q.r==='T'?'🎯 ':'')+esc(q.n)+(q.f?' <span class="fsym">♀</span>':'')+'</span></div>';
 }
 var LIMG={},PW=1240,PHT=1754,PM=70,TOPY=250,CGAP=40,COLW=(1240-2*70-40)/2,MC=document.createElement('canvas').getContext('2d');
@@ -1176,24 +1176,29 @@ function loadPhoto(rank,file){
 }
 /* Joueurs réellement présents dans une équipe (remplacements compris), utilisés pour le podium */
 var podTmp=[],podN=0,podP=-1;
-function pMem(p,n){return (S.subs&&S.subs[p+'-'+n])||((S.teams||[])[n-1]||[])}
+function pMem(p,n){return ((S.subs&&S.subs[p+'-'+n])||((S.teams||[])[n-1]||[])).map(normId)}
+function snapSubs(){S.snap=S.snap||{};var ids=[];Object.keys(S.subs||{}).forEach(function(k){(S.subs[k]||[]).forEach(function(id){ids.push(id)})});Object.keys(S.podMembers||{}).forEach(function(k){(S.podMembers[k]||[]).forEach(function(id){ids.push(id)})});ids.forEach(function(id){var q=S.players.filter(function(x){return x.id==id})[0];if(q)S.snap[q.id]={id:q.id,n:q.n,r:q.r||'',f:!!q.f,p:false,in:false,ph:AVM[q.id]||AVS[q.id]||''}})}
 function partLabel(id,n){var N=schedule(T()).length,ps=[];for(var p=0;p<N;p++){if(pMem(p,n).indexOf(id)>=0)ps.push(p)}if(!ps.length||ps.length===N)return '';return ps.length===1?'Partie '+(ps[0]+1):ps.map(function(p){return 'P'+(p+1)}).join(', ')}
 function podUnion(n){var out=[],N=schedule(T()).length;for(var p=0;p<N;p++)pMem(p,n).forEach(function(id){if(out.indexOf(id)<0)out.push(id)});return out}
 function podPs(){return S.players.filter(function(p){return p.in}).sort(function(a,b){return a.n.localeCompare(b.n,'fr')})}
-function podRead(){return [].slice.call(document.querySelectorAll('[data-pi]')).map(function(s){return s.value})}
+function normId(v){return (typeof v==='string'&&/^\d+$/.test(v))?+v:v}
+function podRead(){return [].slice.call(document.querySelectorAll('[data-pi]')).map(function(s){return normId(s.value)})}
 function podChoose(n,p){
   podN=n;podP=(p===undefined?-1:p);var ps=podPs().map(function(q){return q.id});
   var base=podP>=0?pMem(podP,n):((S.podMembers&&S.podMembers[n])||podUnion(n));
-  podTmp=base.filter(function(id){return ps.indexOf(id)>=0});
+  podTmp=base.filter(function(id){return !!byId(id)});
   podDraw();
 }
 function podDraw(){
   var ps=podPs();
-  var h='<h2>👥 Joueurs de l’équipe '+podN+(podP>=0?' · partie '+(podP+1):'')+'</h2><p class="note">Remplacez un joueur par celui qui a joué à sa place, ou ajoutez le joueur manquant. Tous les joueurs de la liste apparaîtront sur la photo du podium.</p>';
+  var h='<h2>👥 Joueurs de l’équipe '+podN+(podP>=0?' · partie '+(podP+1):'')+'</h2><p class="note">Remplacez un joueur par celui qui a joué à sa place. Un remplaçant non inscrit peut être ajouté par son nom : aucun paiement ne lui est demandé.</p>';
   podTmp.forEach(function(id,i){
-    h+='<div style="display:flex;gap:8px;align-items:center;margin:8px 0"><select data-pi="'+i+'" style="flex:1;font-size:1.1rem;padding:10px">'+ps.map(function(p){return '<option value="'+p.id+'"'+(p.id===id?' selected':'')+'>'+p.n+'</option>'}).join('')+'</select><button class="btn r sm" data-a="podrm" data-i="'+i+'">✖</button></div>';
+    var cur=byId(id),opts=ps.slice();
+    if(cur&&!ps.some(function(p){return p.id==id}))opts.unshift({id:id,n:cur.n+' (hors liste)'});
+    h+='<div style="display:flex;gap:6px;align-items:center;margin:8px 0"><select data-pi="'+i+'" style="flex:1;font-size:1.05rem;padding:8px">'+opts.map(function(p){return '<option value="'+p.id+'"'+(p.id==id?' selected':'')+'>'+esc(p.n)+'</option>'}).join('')+'</select><button class="btn o sm" data-a="podph" data-i="'+i+'">📷</button><button class="btn r sm" data-a="podrm" data-i="'+i+'">✖</button></div>';
   });
-  h+='<button class="btn b sm" data-a="podadd">➕ Ajouter un joueur</button>';
+  h+='<div style="margin:6px 0"><button class="btn b sm" data-a="podadd">➕ Ajouter un joueur inscrit</button></div>';
+  h+='<div style="margin-top:10px;display:flex;gap:6px"><input id="gname" placeholder="Nom d’un remplaçant non inscrit" style="flex:1;font-size:1.05rem;padding:8px"><button class="btn b sm" data-a="podguest">➕ Ajouter ce nom</button></div>';
   h+='<div style="margin-top:14px"><button class="btn b" data-a="podsave" data-n="'+podN+'">✅ Valider</button> <button class="btn g" onclick="closeModal()">Annuler</button></div>';
   openModal(h);
 }
@@ -1573,7 +1578,7 @@ function rcCircle(c,img,x,y,d,name){c.save();c.beginPath();c.arc(x+d/2,y+d/2,d/2
 function rcHead(c,W,title,sub){c.fillStyle='#14532d';c.fillRect(0,0,W,130);c.fillStyle='#fff';rcText(c,title,W/2,62,W-60,50,1);rcText(c,sub,W/2,108,W-60,28,0);c.fillStyle='#111'}
 function rcMatch(p,t){var sch=schedule(T())[p],r={rest:sch.bye.indexOf(t)>=0,m:-1,opp:0};sch.matches.forEach(function(mt,m){if(!mt)return;if(mt[0]===t){r.m=m;r.opp=mt[1]}else if(mt[1]===t){r.m=m;r.opp=mt[0]}});return r}
 function rcScore(p,m){var a=sc(p,m,0),b=sc(p,m,1);return (a!==''&&b!=='')?'  '+a+' – '+b:''}
-async function rcLoadPhotos(){var ids=[];(S.teams||[]).forEach(function(t){t.forEach(function(id){ids.push(id)})});var list=await Promise.all(ids.map(function(id){var u=AVM[id]||AVS[id];return u?loadImg(u):Promise.resolve(null)}));var m={};ids.forEach(function(id,i){m[id]=list[i]});return m}
+async function rcLoadPhotos(){var ids=[];(S.teams||[]).forEach(function(t){t.forEach(function(id){ids.push(id)})});Object.keys(S.subs||{}).forEach(function(k){(S.subs[k]||[]).forEach(function(id){ids.push(id)})});Object.keys(S.podMembers||{}).forEach(function(k){(S.podMembers[k]||[]).forEach(function(id){ids.push(id)})});var list=await Promise.all(ids.map(function(id){var u=AVM[id]||AVS[id]||((byId(id)||{}).ph);return u?loadImg(u):Promise.resolve(null)}));var m={};ids.forEach(function(id,i){m[id]=list[i]});return m}
 // Une image par équipe : ses joueurs, puis ses 3 parties et ses adversaires (avec photos ou seulement les noms)
 function rcTeamCanvas(t,withPhotos,IM){
   var n=T(),W=1080,mem=(S.teams[t-1]||[]),memH=withPhotos?400:320,partyH=withPhotos?500:420,top=200,H=top+memH+3*partyH+70;
@@ -2151,9 +2156,11 @@ document.addEventListener('click',function(e){
     case 'seasonpdf':seasonPdfGo();break;
     case 'subpick':podChoose(+el.getAttribute('data-n'),+el.getAttribute('data-p'));break;
     case 'podjoueurs':podChoose(+el.getAttribute('data-n'));break;
+    case 'podguest':{var gnm=(document.getElementById('gname').value||'').trim();if(!gnm){toast('Écrivez le nom du remplaçant');break}podTmp=podRead();var ex=S.players.filter(function(p){return p.n.toLowerCase()===gnm.toLowerCase()})[0],gid;if(ex){gid=ex.id}else{S.guests=S.guests||{};gid='g'+Date.now().toString(36);S.guests[gid]={id:gid,n:gnm,r:'',f:false,p:false,in:false}}if(podTmp.indexOf(gid)<0)podTmp.push(gid);podDraw();break}
+    case 'podph':{podTmp=podRead();var phid=podTmp[+el.getAttribute('data-i')];if(phid!==undefined){toast('Photo : puis revenez à Joueurs pour valider');openPhoto(phid)}break}
     case 'podadd':{podTmp=podRead();var nx=podPs().filter(function(p){return podTmp.indexOf(p.id)<0})[0];if(nx)podTmp.push(nx.id);else toast('Tous les inscrits sont déjà dans la liste');podDraw();break}
     case 'podrm':{podTmp=podRead();podTmp.splice(+el.getAttribute('data-i'),1);podDraw();break}
-    case 'podsave':{var nn=+el.getAttribute('data-n'),ids=[];podRead().forEach(function(id){if(ids.indexOf(id)<0)ids.push(id)});if(podP>=0){S.subs=S.subs||{};S.subs[podP+'-'+nn]=ids;if(S.podMembers)delete S.podMembers[nn]}else{S.podMembers=S.podMembers||{};S.podMembers[nn]=ids};save();closeModal();render();toast('Joueurs enregistrés');break}
+    case 'podsave':{var nn=+el.getAttribute('data-n'),ids=[];podRead().forEach(function(id){if(ids.indexOf(id)<0)ids.push(id)});if(podP>=0){S.subs=S.subs||{};S.subs[podP+'-'+nn]=ids;if(S.podMembers)delete S.podMembers[nn]}else{S.podMembers=S.podMembers||{};S.podMembers[nn]=ids};snapSubs();save();closeModal();render();toast('Joueurs enregistrés');break}
     case 'delph':{var rr=+el.getAttribute('data-r');delete S.photos[rr];save();render();toast('Photo supprimée');break}
     case 'rcone':rcOneSend(+el.getAttribute('data-p'));break;
     case 'sharemoney':moneyPdf();break;
@@ -2199,7 +2206,7 @@ document.addEventListener('click',function(e){
     case 'mvswapopen':openModal(mvSwapOpen(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to')));break;
     case 'mvswap':mvSwap(+el.getAttribute('data-id'),+el.getAttribute('data-from'),+el.getAttribute('data-to'),+el.getAttribute('data-other'));break;
     case 'redrawnow':{var doNew=function(){closeModal();doAutoDraw();window.scrollTo(0,0);toast('Nouveau tirage fait ✔')};ask('Refaire le tirage <b>remplace les équipes actuelles</b> (vos déplacements aussi)'+(Object.keys(S.scores||{}).length?' et <b>efface les scores</b>':'')+'. Continuer ?',doNew);break}
-    case 'redraw':ask('Refaire le tirage <b>efface les équipes et les scores</b>. Continuer ?',function(){S.teams=null;S.mode='';S.scores={};S.tnotes={};S.podMembers={};S.subs={};save();render()});break;
+    case 'redraw':ask('Refaire le tirage <b>efface les équipes et les scores</b>. Continuer ?',function(){S.teams=null;S.mode='';S.scores={};S.tnotes={};S.podMembers={};S.subs={};S.guests={};S.snap={};save();render()});break;
     case 'startparty':S.party=0;S.step='par';save();render();window.scrollTo(0,0);break;
     case 'shareq':shareText(teamsText());break;
     case 'more':MORE=!MORE;render();break;
@@ -2224,7 +2231,7 @@ document.addEventListener('click',function(e){
     case 'newweek':askSave('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.',function(){
       archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
       var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d)<nextWed()?nextWed():iso(d);
-      S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.subs={};S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
+      S.players.forEach(function(p){p.in=false;p.p=false});S.teams=null;S.subs={};S.guests={};S.snap={};S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
     case 'reset':askSave('<b>Tout effacer ?</b> La liste, les photos, les paiements, les scores et l’historique seront perdus.',function(){var g=S.seenGuide,nid=S.nextId;AVM={};AVS={};AVH={};saveAVH();try{kvSet(AVK,'{}');kvSet(AVSK,'{}')}catch(e){};S=fresh();S.players=[];S.nextId=nid;S.seenGuide=g;S.filter='all';save();render()});break;
     case 'backupfile':{closeModal();S.lastBackup=Date.now();save();var fb=JSON.stringify(fullBackup());sendFile(btoa(unescape(encodeURIComponent(fb))),'Sauvegarde_petanque_'+S.weekDate+'.json','application/json');break}
     case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
@@ -2300,10 +2307,10 @@ function annexAdd(pid){var pl=byId(pid);if(!pl)return;if(ANX.findIndex(function(
 function confirmDelPlayer(pid){var p=byId(pid);if(!p)return;var inT=!!S.teams&&teamOf(pid)>=0;ask('Supprimer <b>'+esc(p.n)+'</b> de la liste générale ?<br><small>Son nom et sa photo seront effacés'+(inT?' et il sera retiré de son équipe (les parties suivent automatiquement)':'')+'. Cette action ne se défait pas.</small>',function(){var extra=inT?retirerDeEquipe(pid):'';S.players=S.players.filter(function(x){return x.id!==pid});nettoyerRef();dropPhotos(pid);save();closeModal();render();toast('Supprimé de la liste'+(extra?' · '+extra:''),6000)})}
 function confirmDelPhoto(pid){var p=byId(pid);ask('Supprimer la photo de <b>'+esc(p?p.n:'')+'</b> ?',function(){delPhoto(pid)})}
 function delPhoto(pid){delete AVM[pid];delete AVS[pid];delete AVH[pid];saveAVH();try{kvSet(AVSK,JSON.stringify(AVS))}catch(e){}try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}closeModal();render();toast('Photo supprimée')}
-function openPhoto(pid){var u=AVM[pid],p=S.players.filter(function(x){return x.id===pid})[0];
+function openPhoto(pid){var u=AVM[pid]||((byId(pid)||{}).ph),p=byId(pid);
   openModal((u?'<img src="'+u+'" alt="" style="'+BIGIMG+'">':'<p class="note" style="text-align:center">Pas encore de photo</p>')+
   '<p style="text-align:center;font-weight:700">'+esc(p?p.n:'')+'</p>'+
-  '<button class="btn g" onclick="pickPhoto('+pid+',true)">📷 Prendre une photo</button>'+
+  '<button class="btn g" onclick="pickPhoto('+JSON.stringify(pid)+',true)">📷 Prendre une photo</button>'+
   '<button class="btn g" onclick="pickPhoto('+pid+',false)">🖼 Choisir dans la galerie</button>'+
   (u?'<button class="btn g" onclick="confirmDelPhoto('+pid+')">Supprimer la photo</button>':'')+
   (p?'<button class="btn o" onclick="confirmDelPlayer('+pid+')">🗑 Supprimer de la liste</button>':'')+
