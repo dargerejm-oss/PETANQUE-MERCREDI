@@ -504,11 +504,7 @@ function archive(){
   if(S.hist.length>200)S.hist.pop();
   S.hist.forEach(function(x,i){if(i>=6)delete x.photos});
 }
-function bestPlayers(){
-  var acc={};
-  S.hist.forEach(function(h){h.teams.forEach(function(t){t.names.forEach(function(nm){var a=acc[nm]||(acc[nm]={n:nm,v:0,ga:0,w:0});a.v+=t.v;a.ga+=t.ga;a.w++})})});
-  return Object.keys(acc).map(function(k){return acc[k]}).sort(function(x,y){return y.v-x.v||y.ga-x.ga}).slice(0,10);
-}
+function bestPlayers(){return playerStats(S.hist||[]).filter(function(r){return r.ok}).slice(0,10)}
 function similar(){
   var g={};inscrits().forEach(function(p){var k=p.n.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[\s(]/)[0];(g[k]=g[k]||[]).push(p.n)});
   return Object.keys(g).filter(function(k){return g[k].length>1}).map(function(k){return g[k]});
@@ -989,15 +985,18 @@ function rankTable(){
   });
   return h+'</table></div>';
 }
-function seasonList(){
-  var R={};
-  (S.hist||[]).forEach(function(hh){(hh.teams||[]).forEach(function(t){(t.names||[]).forEach(function(nm){
-    var k=nrm(nm);if(!R[k])R[k]={n:plain(nm),wk:0,v:0,gf:0,ga:0,pod:0};var r=R[k];
-    r.wk++;r.v+=t.v||0;r.gf+=t.pf||0;r.ga+=t.pa||0;if(t.rank===1)r.pod++;
-  })})});
-  var L=Object.keys(R).map(function(k){return R[k]}).sort(function(a,b){return (b.v-a.v)||((b.gf-b.ga)-(a.gf-a.ga))||(b.wk-a.wk)});
+function playerStats(entries){
+  var P={};
+  (entries||[]).forEach(function(e){(e.games||[]).forEach(function(g){
+    var A=+g.a,B=+g.b,wa=A>B,wb=B>A;
+    (g.ra||[]).forEach(function(nm){var r=P[nm]=P[nm]||{n:nm,m:0,v:0,pf:0,pa:0};r.m++;if(wa)r.v++;r.pf+=A;r.pa+=B});
+    (g.rb||[]).forEach(function(nm){var r=P[nm]=P[nm]||{n:nm,m:0,v:0,pf:0,pa:0};r.m++;if(wb)r.v++;r.pf+=B;r.pa+=A});
+  })});
+  var L=Object.keys(P).map(function(k){var r=P[k];r.ga=r.pf-r.pa;r.pct=Math.round(100*r.v/r.m);r.ok=r.m>=3;return r}).filter(function(r){return r.m>0});
+  L.sort(function(x,y){if(x.ok!==y.ok)return x.ok?-1:1;if(x.ok)return (y.pct-x.pct)||(y.v-x.v)||(y.m-x.m)||(y.ga-x.ga)||x.n.localeCompare(y.n,'fr');return (y.v-x.v)||(y.m-x.m)||x.n.localeCompare(y.n,'fr')});
   return L;
 }
+function seasonList(){return playerStats(S.hist||[])}
 var statPer='all';
 function gamesOf(){var out=[],sch=schedule(T());sch.forEach(function(rd,p){rd.matches.forEach(function(mt,m){if(!mt)return;var a=sc(p,m,0),b=sc(p,m,1);if(a===''||b==='')return;out.push({p:p,a:a,b:b,ra:pMem(p,mt[0]).map(pname),rb:pMem(p,mt[1]).map(pname)})})});return out}
 function tNames(n){return (S.tnotes&&S.tnotes[n])?teamList(n).map(plain):podUnion(n).map(function(id){var q=byId(id);return q?plain((q.r==='T'?'🎯 ':'')+q.n+(q.f?' ♀':'')):''})}
@@ -1008,30 +1007,21 @@ function statPeriods(L){var ds=[],ys=[],qs=[];L.forEach(function(e){var d=e.date
   var o=[['all','Depuis la création']];ys.forEach(function(v){o.push([v,'Année '+v.slice(2)])});qs.forEach(function(v){o.push([v,'Trimestre '+v.slice(-1)+' · '+v.slice(2,6)])});ds.forEach(function(d){o.push(['d:'+d,'Mercredi '+d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4)])});return o}
 function statsCard(){
   var L=statEntries(),opts=statPeriods(L),per=opts.some(function(o){return o[0]===statPer})?statPer:'all';
-  var E=L.filter(function(e){return statInPer(e.date,per)}),P={},TT={};
-  E.forEach(function(e){(e.games||[]).forEach(function(g){var wa=g.a>g.b,wb=g.b>g.a;
-    g.ra.forEach(function(nm){var r=P[nm]=P[nm]||{n:nm,m:0,v:0};r.m++;if(wa)r.v++});
-    g.rb.forEach(function(nm){var r=P[nm]=P[nm]||{n:nm,m:0,v:0};r.m++;if(wb)r.v++})})});
-  E.forEach(function(e){e.teams.forEach(function(t){var k=(t.names||[]).map(function(x){return x.replace(/\s*♀$/,'')}).sort().join(' · ');if(!k)return;var r=TT[k]=TT[k]||{names:t.names,v:0,w:0,ga:0};r.v+=t.v||0;r.w++;r.ga+=t.ga||0})});
-  var pl=Object.keys(P).map(function(k){return P[k]}).filter(function(r){return r.m>0}).sort(function(x,y){return (y.v-x.v)||((y.v/y.m)-(x.v/x.m))||(y.m-x.m)||x.n.localeCompare(y.n,'fr')});
-  var tl=Object.keys(TT).map(function(k){return TT[k]}).sort(function(x,y){return (y.v-x.v)||(y.ga-x.ga)});
-  var g='display:grid;grid-template-columns:2rem 1fr 3.6rem 3.6rem;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #eee';
-  var h='<div class="card"><h2>🏅 Victoires et meilleures équipes</h2><p class="note" style="margin-top:0">Choisissez la période :</p>'+
+  var E=L.filter(function(e){return statInPer(e.date,per)}),pl=playerStats(E);
+  var g='display:grid;grid-template-columns:2rem 1fr 3rem 3.6rem 3.6rem 3.6rem;gap:4px;align-items:center;padding:6px 0;border-bottom:1px solid #eee',k=0;
+  var h='<div class="card"><h2>🏅 Classement des joueurs</h2><p class="note" style="margin-top:0">Choisissez la période :</p>'+
     '<select style="font-size:1.1rem;padding:10px;width:100%" onchange="statPer=this.value;render()">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===per?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
-  h+='<h3>👤 Joueurs</h3>';
-  h+=pl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Joueur</span><span>Victoires</span><span>Matchs</span></div>'+pl.map(function(r,i){return '<div style="'+g+'"><span>'+(i+1)+'</span><span>'+esc(r.n)+'</span><b>'+r.v+'</b><span>'+r.m+'</span></div>'}).join(''):'<p class="note">Pas encore de match joué pour cette période.</p>';
-  h+='<h3>🏆 Équipes</h3>';
-  h+=tl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Équipe</span><span>Vic.</span><span>Sem.</span></div>'+tl.map(function(r,i){return '<div style="'+g+'"><span>'+(i+1)+'</span><span>'+esc(r.names.join(', '))+'</span><b>'+r.v+'</b><span>'+r.w+'</span></div>'}).join(''):'<p class="note">Pas encore d’équipe jouée pour cette période.</p>';
-  h+='<p class="note">Les joueurs sont comptés partie par partie depuis la version 4.28. Les équipes sont comptées avec leurs membres, semaine après semaine.</p></div>';
+  h+=pl.length?'<div style="'+g+';font-weight:bold"><span>#</span><span>Joueur</span><span>Vic.</span><span>Matchs</span><span>%</span><span>GA</span></div>'+pl.map(function(r){var rk=r.ok?String(++k):'–';return '<div style="'+g+(r.ok?'':';color:var(--text-muted)')+'"><span>'+rk+'</span><span>'+esc(r.n)+'</span><b>'+r.v+'</b><span>'+r.m+'</span><span>'+r.pct+' %</span><span>'+(r.ga>0?'+':'')+r.ga+'</span></div>'}).join(''):'<p class="note">Pas encore de match joué pour cette période.</p>';
+  h+='<p class="note">Classement au pourcentage de victoires, à partir de 3 matchs ; les joueurs avec moins de 3 matchs sont en bas, sans rang. Les joueurs sont comptés partie par partie, remplaçants compris. GA : points marqués moins points encaissés pendant leurs matchs. Les anciens mercredis sans détail par partie ne sont pas comptés.</p></div>';
   return h;
 }
 function seasonCard(){
   var L=seasonList();
   if(!L.length)return '<div class="card"><h2>🏆 Classement de la saison</h2><p class="note" style="margin-top:0">Il apparaîtra après le premier mercredi terminé et sauvegardé (« Nouveau mercredi »).</p></div>';
-  var g='grid-template-columns:2rem 1fr 3rem 3.4rem 3rem 3rem';
-  return '<div class="card"><h2>🏆 Classement de la saison</h2><p class="note" style="margin-top:0">Victoires, puis goal average. Mercredis archivés : '+(S.hist||[]).length+'. Le mercredi en cours sera ajouté après « Nouveau mercredi ».</p>'+
-    '<div class="hd" style="'+g+'"><span>#</span><span>Nom</span><span>Vic.</span><span>GA</span><span>Mer.</span><span>🥇</span></div>'+
-    L.map(function(r,i){var d=r.gf-r.ga;return '<div class="prow" style="'+g+'"><span style="text-align:center;font-weight:800">'+(i+1)+'</span><span>'+esc(r.n)+'</span><span style="text-align:center">'+r.v+'</span><span style="text-align:center">'+(d>0?'+':'')+d+'</span><span style="text-align:center">'+r.wk+'</span><span style="text-align:center">'+r.pod+'</span></div>'}).join('')+'</div><button class="btn b sm" data-a="seasonpdf">📑 PDF du classement de la saison (WhatsApp, LINE)</button>';
+  var g='grid-template-columns:2rem 1fr 3rem 3.6rem 3.6rem 3.6rem',k=0;
+  return '<div class="card"><h2>🏆 Classement de la saison</h2><p class="note" style="margin-top:0">Par joueur, au pourcentage de victoires, à partir de 3 matchs. Mercredis archivés : '+(S.hist||[]).length+'.</p>'+
+    '<div class="hd" style="'+g+'"><span>#</span><span>Joueur</span><span>Vic.</span><span>Matchs</span><span>%</span><span>GA</span></div>'+
+    L.map(function(r){var rk=r.ok?String(++k):'–',d=r.ga;return '<div class="prow" style="'+g+(r.ok?'':';color:var(--text-muted)')+'"><span style="text-align:center;font-weight:800">'+rk+'</span><span>'+esc(r.n)+'</span><span style="text-align:center">'+r.v+'</span><span style="text-align:center">'+r.m+'</span><span style="text-align:center">'+r.pct+' %</span><span style="text-align:center">'+(d>0?'+':'')+d+'</span></div>'}).join('')+'</div><button class="btn b sm" data-a="seasonpdf">📑 PDF du classement de la saison (WhatsApp, LINE)</button>';
 }
 function fullMini(id){var q=byId(id)||{n:'?'},u=AVM[id]||AVS[id]||q.ph;
   return '<div style="display:flex;align-items:center;justify-content:center;gap:.4rem;margin:.2rem 0">'+(u?'<img src="'+u+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none">':'')+'<span style="font-size:.95rem;font-weight:700">'+(q.r==='T'?'🎯 ':'')+esc(q.n)+(q.f?' <span class="fsym">♀</span>':'')+'</span></div>';
@@ -1083,7 +1073,7 @@ function viewPlus(){
   else{
     saison+=S.hist.slice(0,8).map(function(x,i){var w=x.teams.filter(function(t){return t.rank===1})[0];var d=new Date(x.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
       return '<div class="hist"><b>'+d+'</b> · '+x.joueurs+' joueurs<br>🥇 Équipe '+w.n+' : '+esc(w.names.join(', '))+' ('+w.v+' V, '+(w.ga>0?'+':'')+w.ga+')<br><button class="btn r sm" data-a="delweek" data-i="'+i+'">🗑️ Supprimer cette archive</button></div>'}).join('');
-    saison+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b>'+esc(x.n)+'</b> : '+x.v+' victoires en '+x.w+' mercredi'+(x.w>1?'s':'')+', goal average '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
+    saison+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b>'+esc(x.n)+'</b> : '+x.v+' victoires sur '+x.m+' matchs ('+x.pct+' %), GA '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
   }
   var stat=plusSec('saison','📊 Saison',saison);
   return where('plus')+reglages+sauv+annexe+mercredi+stat;
@@ -1774,19 +1764,19 @@ function moneyText(){
 }
 /* PDF du classement de la saison : une ou plusieurs pages, à envoyer sur WhatsApp ou LINE */
 async function seasonPdfB64(){
-  var L=seasonList(),sub=(S.hist||[]).length+' mercredi(s) archivé(s) · victoires, puis goal average';
+  var L=seasonList(),sub=(S.hist||[]).length+' mercredi(s) archivé(s) · classement par joueur (à partir de 3 matchs)';
   var titre='PÉTANQUE MERCREDI – Classement de la saison';
-  var g=[[60,'#'],[150,'Nom'],[880,'Vic.'],[990,'GA'],[1080,'Mer.']];
+  var g=[[60,'#'],[150,'Joueur'],[700,'Vic.'],[820,'Matchs'],[950,'%'],[1060,'GA']];
   var P=newPage(titre,sub),c=P.c,pages=[],y=200;
   function entete(c){c.fillStyle='#14532d';c.fillRect(40,y,PW-80,60);c.fillStyle='#fff';c.font='bold 32px sans-serif';g.forEach(function(x){c.fillText(x[1],x[0],y+42)});y+=70}
   entete(c);
-  L.forEach(function(r,i){
+  var k=0;
+  L.forEach(function(r){
     if(y>PH-140){pages.push(P.cv);P=newPage(titre+' (suite)',sub);c=P.c;y=200;entete(c)}
-    var d=r.gf-r.ga;
-    if(i%2===0){c.fillStyle='#f4f8f5';c.fillRect(40,y-6,PW-80,58)}
-    c.fillStyle='#111';c.font='bold 32px sans-serif';c.fillText(String(i+1),g[0][0],y+34);
+    var rk=r.ok?String(++k):'–',d=r.ga;
+    c.fillStyle=r.ok?'#111':'#888';c.font='bold 32px sans-serif';c.fillText(rk,g[0][0],y+34);
     c.font='32px sans-serif';c.fillText(r.n.slice(0,30),g[1][0],y+34);
-    c.fillText(String(r.v),g[2][0],y+34);c.fillText((d>0?'+':'')+d,g[3][0],y+34);c.fillText(String(r.wk),g[4][0],y+34);
+    c.fillText(String(r.v),g[2][0],y+34);c.fillText(String(r.m),g[3][0],y+34);c.fillText(r.pct+' %',g[4][0],y+34);c.fillText((d>0?'+':'')+d,g[5][0],y+34);
     y+=58;
   });
   pages.push(P.cv);
