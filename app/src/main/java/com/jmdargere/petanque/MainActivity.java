@@ -51,6 +51,14 @@ public class MainActivity extends Activity {
     private android.speech.tts.TextToSpeech tts;
     private boolean ttsReady;
     private String ttsPending;
+    /* Voix plus forte : chaque phrase est synthétisée dans un fichier puis jouée avec un gain */
+    private static final int GAIN_VOIX_MB = 900; /* +9 dB, sans déformer */
+    private final java.util.ArrayDeque<String> aDire = new java.util.ArrayDeque<>();
+    private android.media.MediaPlayer voixMp;
+    private android.media.audiofx.LoudnessEnhancer voixGain;
+    private final android.os.Handler voixHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private int numVoix = 0;
+    private java.io.File fichierVoix;
     static final int REQ_FILE = 7;
     static final int REQ_SCAN = 9;
     static final int REQ_VOICE = 8;
@@ -180,6 +188,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        libererVoix();
         if (tts != null) {
             tts.shutdown();
         }
@@ -379,15 +388,110 @@ public class MainActivity extends Activity {
                 .replaceAll("\\s+", " ")
                 .trim();
         String[] parts = clean.split("(?<=[.!?:;])\\s+");
-        tts.stop();
+        arreterVoix();
         for (String p : parts) {
             String q = p.trim();
-            if (q.isEmpty()) {
-                continue;
+            if (!q.isEmpty()) {
+                aDire.add(q.replace(",", " , "));
             }
-            tts.speak(q.replace(",", " , "), android.speech.tts.TextToSpeech.QUEUE_ADD, null, "p" + q.hashCode());
-            long pause = q.endsWith("!") ? 700 : 450;
-            tts.playSilentUtterance(pause, android.speech.tts.TextToSpeech.QUEUE_ADD, "s" + q.hashCode());
+        }
+        tts.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+            @Override public void onStart(String id) {}
+            @Override public void onDone(String id) {
+                runOnUiThread(() -> jouerVoix());
+            }
+            @Override public void onError(String id) {
+                runOnUiThread(() -> suivantVoix());
+            }
+        });
+        suivantVoix();
+    }
+
+    /* Synthétise la phrase suivante dans un fichier. */
+    private void suivantVoix() {
+        String q = aDire.poll();
+        if (q == null) {
+            return;
+        }
+        fichierVoix = new java.io.File(getCacheDir(), "voix" + (numVoix++ % 4) + ".wav");
+        tts.synthesizeToFile(q, null, fichierVoix, "v" + numVoix);
+    }
+
+    /* Joue le fichier de la phrase avec le gain, puis enchaîne après une courte pause. */
+    private void jouerVoix() {
+        try {
+            libererVoix();
+            voixMp = new android.media.MediaPlayer();
+            voixMp.setAudioAttributes(new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            voixMp.setDataSource(fichierVoix.getAbsolutePath());
+            voixMp.prepare();
+            try {
+                voixGain = new android.media.audiofx.LoudnessEnhancer(voixMp.getAudioSessionId());
+                voixGain.setTargetGain(GAIN_VOIX_MB);
+                voixGain.setEnabled(true);
+            } catch (Exception ignored) {
+                voixGain = null;
+            }
+            voixMp.setOnCompletionListener(m -> {
+                libererVoix();
+                voixHandler.postDelayed(this::suivantVoix, 450);
+            });
+            voixMp.start();
+        } catch (Exception e) {
+            libererVoix();
+            suivantVoix();
+        }
+    }
+
+    private void libererVoix() {
+        try {
+            if (voixGain != null) voixGain.release();
+        } catch (Exception ignored) {
+        }
+        voixGain = null;
+        try {
+            if (voixMp != null) voixMp.release();
+        } catch (Exception ignored) {
+        }
+        voixMp = null;
+    }
+
+    private void arreterVoix() {
+        voixHandler.removeCallbacksAndMessages(null);
+        aDire.clear();
+        libererVoix();
+        try {
+            tts.stop();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /* Amplifie un WAV 16 bits (PCM) : utilisé pour les fichiers d'annonce envoyés. */
+    private static void amplifierWav(java.io.File f, float gain) {
+        try {
+            byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+            int i = 12;
+            while (i + 8 <= b.length) {
+                String id = new String(b, i, 4, "US-ASCII");
+                int len = (b[i + 4] & 0xff) | (b[i + 5] & 0xff) << 8 | (b[i + 6] & 0xff) << 16 | (b[i + 7] & 0xff) << 24;
+                if ("data".equals(id)) {
+                    int fin = Math.min(b.length, i + 8 + len);
+                    for (int k = i + 8; k + 1 < fin; k += 2) {
+                        int v = (short) ((b[k] & 0xff) | (b[k + 1] << 8));
+                        v = Math.round(v * gain);
+                        if (v > 32767) v = 32767;
+                        if (v < -32768) v = -32768;
+                        b[k] = (byte) (v & 0xff);
+                        b[k + 1] = (byte) ((v >> 8) & 0xff);
+                    }
+                    java.nio.file.Files.write(f.toPath(), b);
+                    return;
+                }
+                i += 8 + len + (len & 1);
+            }
+        } catch (Exception ignored) {
         }
     }
 
@@ -662,6 +766,7 @@ public class MainActivity extends Activity {
                     @Override public void onDone(String id) {
                         runOnUiThread(() -> {
                             tts[0].shutdown();
+                            amplifierWav(f, 2.0f);
                             ok.run();
                         });
                     }
