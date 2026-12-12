@@ -261,7 +261,14 @@ if(S.price>0)PRICE=S.price;
 var UNDO=[],LASTP=JSON.stringify(S.players||[]);
 // Stockage : fichiers de l'appli sur le téléphone (sans la limite de 5 Mo du navigateur), avec le navigateur en secours
 function kvGet(k){var v='';try{if(window.JMNative&&JMNative.kvGet)v=JMNative.kvGet(k)||''}catch(e){}if(!v){try{v=localStorage.getItem(k)||''}catch(e){}}return v}
-function kvSet(k,v){try{if(window.JMNative&&JMNative.kvSet){JMNative.kvSet(k,v);return}}catch(e){}try{localStorage.setItem(k,v)}catch(e){}}
+var KVERR=false;
+function kvSet(k,v){try{if(window.JMNative&&JMNative.kvSet){JMNative.kvSet(k,v);return}}catch(e){}try{localStorage.setItem(k,v);return}catch(e){}KVERR=true}
+// Taille des données (en caractères, proche des octets) et avertissement de place
+function dataChars(){try{return JSON.stringify(S).length+JSON.stringify([AVM,AVS,AVH,ANX]).length}catch(e){return 0}}
+function sizeNote(){var n=dataChars(),mo=(n/1e6).toFixed(1);
+  if(n>4500000)return '<div class="warn" style="font-weight:800">⚠️ Données presque pleines ('+mo+' Mo). Faites une sauvegarde complète maintenant, et réduisez le nombre de photos si besoin.</div>';
+  if(n>3000000)return '<div class="warn">Données : '+mo+' Mo. Pensez à faire une sauvegarde complète.</div>';
+  return '<p class="note" style="margin-top:0">Données de l’appli : '+mo+' Mo (limite prudente : 5 Mo).</p>';}
 /* Un joueur qui n'est plus inscrit (décoché, retiré de la semaine, supprimé) sort aussi de son équipe ; les parties suivent */
 function purgeHorsInscrits(){
   if(!S.teams||!S.teams.length)return;
@@ -339,7 +346,7 @@ var ACT=0;
 var SNAPS=[],LASTSNAP=null,RESTORING=false;
 function setWeekDate(v){if(!v)return;S.weekDate=v;if(v!==S.lineWeek){lineReset();S.lineWeek=v}save();render();toast('Date du mercredi mise au '+isoShort(v))}
 function dedupeHist(){if(S&&S.hist)S.hist=S.hist.filter(function(h,i,a){return a.findIndex(function(x){return x.date===h.date})===i})}
-function save(){dedupeHist();purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
+function save(){dedupeHist();purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}kvSet(KEY,JSON.stringify(S));if(KVERR){KVERR=false;toast('Enregistrement impossible : mémoire du téléphone pleine. Faites une sauvegarde complète tout de suite.',9000)}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
@@ -1078,7 +1085,7 @@ function viewPlus(){
     fsBtns+
     '<p>Version <b id="ver">'+(window.JMNative&&JMNative.version?esc(JMNative.version()):'web')+'</b></p><button class="btn b sm" data-a="chkupd">Chercher une mise à jour</button> <button class="btn g sm" data-a="guide">Revoir le guide de démarrage</button> <button class="btn p sm" data-a="formation">🎓 Formation à voix haute</button>');
   var sauv=plusSec('sauv','💾 Sauvegarde et restauration',
-    '<p class="note" style="margin-top:0">Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="backupfile">💾 Sauvegarde complète (fichier, avec photos)</button> <button class="btn g sm" data-a="backup">Envoyer la sauvegarde (texte, sans photos)</button> <button class="btn g sm" data-a="histopen">📜 Historique des actions</button>'+
+    '<p class="note" style="margin-top:0">Pour changer de téléphone ou ne rien perdre.</p>'+sizeNote()+'<button class="btn b sm" data-a="backupfile">💾 Sauvegarde complète (fichier, avec photos)</button> <button class="btn g sm" data-a="backup">Envoyer la sauvegarde (texte, sans photos)</button> <button class="btn g sm" data-a="histopen">📜 Historique des actions</button>'+
     '<h2 style="margin-top:1rem">♻️ Restaurer</h2><p class="note" style="margin-top:0">Choisissez le fichier « Sauvegarde_petanque » reçu par mail. Il remplace les données actuelles de l’appli (joueurs, photos, annexe).</p><input type="file" accept=".json,application/json" id="restfile" style="display:none"><button class="btn g sm" data-a="restpick">Choisir le fichier de sauvegarde</button>'+
     '<details style="margin-top:.6rem"><summary>Ou coller le texte de la sauvegarde</summary><textarea id="rest" placeholder="Collez ici le texte de la sauvegarde" style="margin-top:.4rem"></textarea><button class="btn g sm" data-a="restore">Restaurer</button></details>');
   var annexe=plusSec('annexe','📇 Annexe des membres',
