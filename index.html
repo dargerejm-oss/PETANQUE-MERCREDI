@@ -71,7 +71,7 @@ body.sun .note{color:#000}
 input[type=text],input[type=search],select,textarea{font-size:1rem;padding:.7rem;border:2px solid #9db3a5;border-radius:.7rem;width:100%;background:#fff;color:#000;font-family:inherit}
 textarea{height:6rem}
 .add{display:grid;grid-template-columns:1fr 7rem;gap:.4rem}
-.prow{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 3rem 3rem;gap:.35rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #dde6e0}
+.prow{display:grid;grid-template-columns:1.7rem 1fr 3.2rem 1.8rem 4.2rem 3rem;gap:.35rem;align-items:center;padding:.4rem 0;border-bottom:1px solid #dde6e0}
 .prow.off{opacity:.45}
 .prow.unpaid{background:#e5e7eb;color:#6b7280}
 .fem{font-weight:900;color:#c2185b;font-size:1.05rem;display:flex;align-items:center;gap:.1rem;margin:0}
@@ -82,7 +82,7 @@ textarea{height:6rem}
 .prow input[type=text]{padding:.55rem .3rem;font-size:.92rem}
 .prow .x{border:0;background:#fde7e7;color:#c62828;border-radius:.6rem;font-size:1.1rem;padding:.55rem 0}
 .cb{width:1.8rem;height:1.8rem;accent-color:#2e7d32}
-.hd{display:grid;grid-template-columns:1.7rem 1fr 3.9rem 1.8rem 3rem 3rem;gap:.35rem;font-size:.7rem;color:#456;font-weight:800;text-align:center}
+.hd{display:grid;grid-template-columns:1.7rem 1fr 3.2rem 1.8rem 4.2rem 3rem;gap:.35rem;font-size:.7rem;color:#456;font-weight:800;text-align:center}
 .pay{display:grid;grid-template-columns:1fr 6.4rem;gap:.5rem;align-items:center;padding:.45rem 0;border-bottom:1px solid #dde6e0}
 .pay .nm{font-size:1.1rem;font-weight:700}
 .pay .nm small{display:block;font-weight:400;color:#567;font-size:.75rem}
@@ -773,8 +773,8 @@ function viewIns(){
   if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
   list.forEach(function(p){
     h+='<div class="prow'+(p.in?'':' off')+(p.in&&!p.p?' unpaid':'')+'">'+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'" title="'+esc(p.pr||'')+'">'+
-      '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯 Tir</option><option value="P"'+(p.r==='P'?' selected':'')+'>Point</option></select>'+
-      '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'><span class="fsym">♀</span></label>'+'<button class="btn g sm" style="margin:0;padding:.3rem .5rem" data-a="fiche" data-nm="'+esc(p.n)+'" title="Voir ses statistiques">📊</button>'+(p.in?'<button class="x" data-a="outweek" data-id="'+p.id+'" title="Retirer de la semaine">✕</button>':'<button class="btn g sm" style="margin:0;padding:.3rem 0" data-a="inweek" data-id="'+p.id+'">➕</button>')+'<label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label></div>';
+      '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯T</option><option value="P"'+(p.r==='P'?' selected':'')+'>P</option></select>'+
+      '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'><span class="fsym">♀</span></label>'+'<span style="display:flex;gap:2px;justify-content:center"><button class="btn g sm" style="margin:0;padding:.3rem .3rem" data-a="fiche" data-nm="'+esc(p.n)+'" title="Voir ses statistiques">📊</button>'+(p.in?'<button class="x" data-a="outweek" data-id="'+p.id+'" title="Retirer de la semaine">✕</button>':'<button class="btn g sm" style="margin:0;padding:.3rem 0" data-a="inweek" data-id="'+p.id+'">➕</button>')+'</span><label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label></div>';
   });
   return h+'</div>';
 }
