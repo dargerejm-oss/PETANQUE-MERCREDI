@@ -2178,6 +2178,7 @@ function formHtml(i){
   h+='<div class="row2"><button class="btn b" data-a="fplay" data-i="'+i+'">▶ Écouter ce chapitre</button><button class="btn o" data-a="fstop">⏹ Arrêter la voix</button></div>';
   h+='<div class="row2">'+(i>0?'<button class="btn g" data-a="fch" data-i="'+(i-1)+'">← Précédent</button>':'<span></span>')+(i<n-1?'<button class="btn p" data-a="fch" data-i="'+(i+1)+'">Chapitre suivant →</button>':'<span></span>')+'</div>';
   if(i>=n-1) h+='<div style="background:#2e8b57;color:#fff;border-radius:12px;padding:14px;text-align:center;font-size:1.6rem;font-weight:800;margin:10px 0">TERMINÉ ✔</div>';
+  h+='<button class="btn b" data-a="fall" style="width:100%;font-size:1.05rem;margin:8px 0">▶ Toute la formation d’un seul trait</button>';
   h+='<h4>Tous les chapitres</h4>';
   FORM.forEach(function(f,k){h+='<button class="btn sm '+(k===i?'b':'g')+'" data-a="fch" data-i="'+k+'">'+(k+1)+'. '+esc(f.t)+'</button>'});
   h+='<button class="btn g" onclick="closeModal()">Fermer</button>';
@@ -2350,6 +2351,7 @@ document.addEventListener('click',function(e){
     case 'sayteams':sayTeams();break;
     case 'formation':speakText(FORM.map(function(f){return f.t+'. '+f.x}).join(' '));openModal(formHtml(0));break;
     case 'fch':openModal(formHtml(+el.getAttribute('data-i')));break;
+    case 'fall':speakText(FORM.map(function(f){return f.x}).join(' '));break;
     case 'fplay':{var fi=+el.getAttribute('data-i');speakText(FORM[fi].x);break}
     case 'fstop':stopSpeak();break;
     case 'sayparty':sayParty(+el.getAttribute('data-p'));break;
