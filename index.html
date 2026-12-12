@@ -1101,7 +1101,7 @@ function viewPlus(){
   else{
     saison+=S.hist.slice(0,8).map(function(x,i){var w=x.teams.filter(function(t){return t.rank===1})[0];var d=new Date(x.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
       return '<div class="hist"><b>'+d+'</b> · '+x.joueurs+' joueurs<br>🥇 Équipe '+w.n+' : '+esc(w.names.join(', '))+' ('+w.v+' V, '+(w.ga>0?'+':'')+w.ga+')<br><button class="btn r sm" data-a="delweek" data-i="'+i+'">🗑️ Supprimer cette archive</button></div>'}).join('');
-    saison+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b>'+esc(x.n)+'</b> : '+x.v+' victoires sur '+x.m+' matchs ('+x.pct+' %), GA '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
+    saison+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b><span class="lk" data-a="fiche" data-nm="'+esc(x.n)+'" style="text-decoration:underline;cursor:pointer">'+esc(x.n)+'</span></b> : '+x.v+' victoires sur '+x.m+' matchs ('+x.pct+' %), GA '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
   }
   var stat=plusSec('saison','📊 Saison',saison);
   return where('plus')+reglages+sauv+annexe+mercredi+stat;
