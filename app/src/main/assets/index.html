@@ -1019,6 +1019,7 @@ function ficheHtml(nm){
   if(R.tm+R.pm>0)h+='<p>Quand il tire : '+R.tv+' victoire(s) sur '+R.tm+' match(s)'+(R.tm?' ('+Math.round(100*R.tv/R.tm)+' %)':'')+'.<br>Quand il pointe : '+R.pv+' victoire(s) sur '+R.pm+' match(s)'+(R.pm?' ('+Math.round(100*R.pv/R.pm)+' %)':'')+'.</p>';
   h+='<h3>Partenaires</h3>'+(pars.length?pars.map(function(x){return '<div class="hist">'+esc(x.n)+' : '+x.v+' victoire(s) sur '+x.m+' match(s) ensemble</div>'}).join(''):'<p class="note">Pas encore assez de matchs ensemble (2 minimum).</p>');
   h+='<h3>Par mercredi</h3>'+prog.join('');
+  h+='<button class="btn b sm" data-a="fichepdf" data-nm="'+esc(nm)+'">📑 PDF de la fiche (WhatsApp, LINE)</button>';
   return h;
 }
 function seasonList(){return playerStats(S.hist||[])}
@@ -1911,6 +1912,26 @@ async function seasonPdfB64(){
   pages.push(P.cv);
   return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
 }
+function fichePdfGo(nm){toast('Création du PDF…');var b=fichePdfB64(nm);sendFile(b,'Fiche_'+nm.replace(/[^A-Za-z0-9]+/g,'_')+'.pdf','application/pdf')}
+function fichePdfB64(nm){
+  var L=statEntries(),R=playerStats(L).filter(function(r){return r.n===nm})[0];
+  var titre='PÉTANQUE MERCREDI – Fiche de '+nm,sub=R?(R.mer+' mercredi(s) · '+R.m+' match(s) · '+R.pct+' % de victoires'):'Pas encore de match';
+  var P=newPage(titre,sub),c=P.c,pages=[],y=200;
+  c.fillStyle='#111';
+  function line(txt,bold){if(y>PH-120){pages.push(P.cv);P=newPage(titre+' (suite)',sub);c=P.c;y=200;c.fillStyle='#111'}c.font=(bold?'bold ':'')+'32px sans-serif';c.fillText(txt,50,y);y+=52}
+  if(!R){line('Pas encore de match enregistré.')}else{
+    line('Victoires : '+R.v+' sur '+R.m+' matchs ('+R.pct+' %)',true);
+    line('Goal average : '+(R.ga>0?'+':'')+R.ga);
+    if(R.tm+R.pm>0){line('Quand il tire : '+R.tv+' victoire(s) sur '+R.tm+' match(s)');line('Quand il pointe : '+R.pv+' victoire(s) sur '+R.pm+' match(s)')}
+    y+=20;line('Partenaires (2 matchs minimum)',true);
+    var pars=Object.keys(R.par).map(function(k){return {n:k,m:R.par[k].m,v:R.par[k].v}}).filter(function(x){return x.m>=2}).sort(function(x,y){return (y.v/y.m-x.v/x.m)||(y.m-x.m)}).slice(0,3);
+    if(pars.length)pars.forEach(function(x){line(x.n+' : '+x.v+' victoire(s) sur '+x.m+' match(s)')});else line('Pas encore assez de matchs ensemble.');
+    y+=20;line('Par mercredi',true);
+    L.slice().sort(function(a,b){return (a.date||'')<(b.date||'')?-1:1}).forEach(function(e){var m=0,v=0;(e.games||[]).forEach(function(g){var A=+g.a,B=+g.b;[[g.ra||[],A>B],[g.rb||[],B>A]].forEach(function(sd){if(sd[0].indexOf(nm)>=0){m++;if(sd[1])v++}})});if(m)line(e.date+' : '+v+' victoire(s) sur '+m+' match(s)')});
+  }
+  pages.push(P.cv);
+  return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
+}
 function seasonPdfGo(){toast('Création du PDF…');seasonPdfB64().then(function(b){sendFile(b,'Classement_saison_'+S.weekDate+'.pdf','application/pdf')})}
 function statsPdfB64(){
   var L0=statEntries(),opts=statPeriods(L0),per=opts.some(function(o){return o[0]===statPer})?statPer:'all';
@@ -2486,7 +2507,7 @@ case 'lineclear':ask('Vider tous les messages LINE gardés sur ce téléphone ?'
     case 'gnext':showGuide(+el.getAttribute('data-i'));break;
     case 'gend':S.seenGuide=true;save();closeModal();break;
     case 'delweek':{var di=+el.getAttribute('data-i'),dh=S.hist[di];if(!dh)break;var dl=new Date(dh.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});ask('Supprimer l’archive du <b>'+dl+'</b> ? Le classement et les statistiques se recalculent. La semaine en cours n’est pas touchée.',function(){S.hist.splice(di,1);save();render();toast('Archive supprimée')});break}
-    case 'fiche':openModal(ficheHtml(el.getAttribute('data-nm'))+'<button class="btn" onclick="closeModal()">Fermer</button>');break;
+    case 'fichepdf':fichePdfGo(el.getAttribute('data-nm'));break;case 'fiche':openModal(ficheHtml(el.getAttribute('data-nm'))+'<button class="btn" onclick="closeModal()">Fermer</button>');break;
     case 'askyes':closeModal();if(ASK){var f=ASK;ASK=null;f()}break;
     case 'askno':ASK=null;closeModal();break;
   }
