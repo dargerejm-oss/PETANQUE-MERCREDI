@@ -2174,9 +2174,9 @@ function formHtml(i){
   var n=FORM.length, c=FORM[i];
   var h='<h3>🎓 Formation à voix haute</h3>';
   h+='<p class="note"><b>Où j’en suis :</b> chapitre '+(i+1)+' sur '+n+' : '+esc(c.t)+'</p>';
-  h+='<div class="row2"><button class="btn b" data-a="fplay" data-i="'+i+'">▶ Écouter ce chapitre</button><button class="btn o" data-a="fstop">⏹ Arrêter la voix</button></div>';
-  h+='<div class="row2">'+(i>0?'<button class="btn g" data-a="fch" data-i="'+(i-1)+'">← Précédent</button>':'<span></span>')+(i<n-1?'<button class="btn p" data-a="fch" data-i="'+(i+1)+'">Chapitre suivant →</button>':'<span></span>')+'</div>';
+  h+='<div class="row2">'+(i>0?'<button class="btn g" data-a="fch" data-i="'+(i-1)+'">← Précédent</button>':'<span></span>')+'<span></span></div>';
   if(i>=n-1) h+='<div style="background:#2e8b57;color:#fff;border-radius:12px;padding:14px;text-align:center;font-size:1.6rem;font-weight:800;margin:10px 0">TERMINÉ ✔</div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0"><button class="btn b" data-a="fplay" data-i="'+i+'">▶ Lecture</button><button class="btn o" data-a="fstop">⏹ Arrêt</button>'+(i<n-1?'<button class="btn p" data-a="fch" data-i="'+(i+1)+'">Suivant →</button>':'<span></span>')+'</div>';
   h+='<h4>Tous les chapitres</h4>';
   FORM.forEach(function(f,k){h+='<button class="btn sm '+(k===i?'b':'g')+'" data-a="fch" data-i="'+k+'">'+(k+1)+'. '+esc(f.t)+'</button>'});
   h+='<button class="btn g" onclick="closeModal()">Fermer</button>';
