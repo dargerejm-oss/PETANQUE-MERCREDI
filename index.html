@@ -338,7 +338,7 @@ function journalDiff(){
 }
 var ACT=0;
 var SNAPS=[],LASTSNAP=null,RESTORING=false;
-function setWeekDate(v){if(!v)return;S.weekDate=v;save();render();toast('Date du mercredi mise au '+isoShort(v))}
+function setWeekDate(v){if(!v)return;S.weekDate=v;if(v!==S.lineWeek){lineReset();S.lineWeek=v}save();render();toast('Date du mercredi mise au '+isoShort(v))}
 function dedupeHist(){if(S&&S.hist)S.hist=S.hist.filter(function(h,i,a){return a.findIndex(function(x){return x.date===h.date})===i})}
 function save(){dedupeHist();purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
