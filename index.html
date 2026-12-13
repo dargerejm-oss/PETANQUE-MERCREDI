@@ -700,7 +700,7 @@ function where(step){
 }
 var HELP={
   home:'<p><b>Cette page</b> montre où vous en êtes ce mercredi, en un coup d’œil.</p><p>1. Chaque ligne est une étape : touchez-la pour y aller.<br>2. Les couleurs : <b>vert</b> = fait, <b>orange</b> = à faire, <b>rouge</b> = à régler.<br>3. Cette page s’ouvre au démarrage quand des équipes existent déjà.</p>',
-  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter ».<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b> (ou <b>Lire des captures</b>). L’appli trie tout seule : 🟢 vert = sûr, coché ; 🟠 orange = à confirmer ; 🔴 rouge = à regarder de vos yeux, décoché. Vérifiez les orange et les rouges, puis touchez <b>Ajouter les cochés à la liste</b>. <b>Ne cocher que les verts</b> coche seulement les sûrs. Le champ « Votre prénom » sert à ignorer votre prénom dans les messages.</p>',
+  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter ».<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour un surnom : choisissez le bon joueur (« C’est … ? »), l’appli retiendra le surnom la fois suivante. Une photo avec des prénoms reste orange : vérifiez que ce n’est pas la photo de celui qui écrit. Un joueur qui ne vient pas cette semaine : touchez <b>🚫 Pas là cette semaine</b>, il ne sera plus proposé.<br>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b> (ou <b>Lire des captures</b>). L’appli trie tout seule : 🟢 vert = sûr, coché ; 🟠 orange = à confirmer ; 🔴 rouge = à regarder de vos yeux, décoché. Vérifiez les orange et les rouges, puis touchez <b>Ajouter les cochés à la liste</b>. <b>Ne cocher que les verts</b> coche seulement les sûrs. Le champ « Votre prénom » sert à ignorer votre prénom dans les messages.</p>',
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Pour marquer un paiement, cochez <b>Payé</b> à côté de <b>Inscr.</b>, dans l’étape Inscrits : inscription et paiement se font en même temps.<br>3. Cette étape sert à vérifier : le récapitulatif et l’envoi du tableau.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir : « Fermer » vous ramène au récap.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».<br>5. Si les deux scores sont égaux, l’appli vous le signale.<br>6. Remplaçant : touchez « 🔄 Remplaçant » sous une équipe, pour une seule partie.<br>7. « 📤 Envoyer la partie N : PDF + annonce vocale » envoie d’abord le PDF des terrains avec les photos. Un bouton « 🔊 Envoyer l’annonce vocale » apparaît ensuite, pour l’annonce dans un second message. Choisissez WhatsApp, LINE ou mail.</p>',
@@ -2015,6 +2015,8 @@ function levelOf(x){
   var why=[],lv='v';
   function low(t){if(lv==='v')lv='o';why.push(t)}
   if(x.media){lv='r';why.push('message sans texte : regarder la photo')}
+  if(x.photoN&&!x.media)low('photo et prénoms : vérifier que la photo n’est pas celle de l’expéditeur')
+  if(x.blk){low('marqué « pas là » : décoché')}
   if(x.cands.length>1){lv='r';why.push('plusieurs joueurs possibles : choisir')}
   if(x.fb&&!x.media){lv='r';why.push('nom pris de l’expéditeur, pas du texte')}
   if(!x.pid&&!x.media&&x.cands.length===0)low('nouveau nom : vérifier l’orthographe');
@@ -2038,6 +2040,7 @@ function buildProposals(entries){
     var msgAbs=/\b(absent|absente|pas venu|pas venue|forfait|d[ée]sinscri\w*|annul\w*)\b/i.test(txt),msgRet=/\bretard/i.test(txt);
     parseOne(e.sender,txt).forEach(function(x){
       x.media=media&&x.fb;
+      x.photoN=media&&!x.fb;
       var key=nrm(x.name);if(!key){if(txt&&ign.indexOf(txt)<0)ign.push(txt);return}
       if(seen[key]){/* le dernier message de la personne compte */
         var old=prop[seen[key]-1];old.absent=msgAbs;old.ret=msgRet||old.ret;old.src=x.src;old.nmsg=(old.nmsg||1)+1;old.media=old.media&&x.media;old.fb=old.fb&&x.fb;if(x.T)old.T=true;if(x.plus)old.plus=true;if(x.payeur)old.payeur=x.payeur;
@@ -2046,6 +2049,7 @@ function buildProposals(entries){
       var m=matchPlayers(x.name);var al=S.alias&&S.alias[key];if(al&&byId(al))m=[byId(al)];
       x.key=key;x.cands=m.map(function(p){return p.id});x.pid=m.length===1?m[0].id:0;x.on=m.length<=1;x.known=m.length===1;
       x.absent=msgAbs;x.ret=msgRet;x.nmsg=1;if(msgAbs)x.on=false;
+      x.blk=!!(S.noLine&&S.noLine[key]);if(x.blk){x.on=false}
       if(x.pid&&byId(x.pid).in&&!x.T)x.on=false})});
   S.lineIgn=ign.slice(0,6);
   prop.forEach(levelOf);
@@ -2064,6 +2068,8 @@ function readLine(){
     if(i>0&&i<40){sender=tx.slice(0,i);tx=tx.slice(i+2)}else if(nrm(e.ti).indexOf(nrm(JMNative.lineGroup()))>=0){sender=''}
     return {sender:sender,text:tx}});
 }
+/* Recalcule les propositions à partir des messages déjà lus (sans relire LINE) */
+function lineFetchKeep(){S.lineProp=buildProposals(S.lineRaw||[]);save();render()}
 function lineFetch(){
   if(!jmLine()){toast('Disponible dans l’appli Android');return}
   var e=readLine();S.lineProp=buildProposals(e);S.lineN=e.length;var na=0;try{na=syncAvatars(true)}catch(x){}save();render();
@@ -2173,6 +2179,7 @@ function lineCard(){
         (x.why.length?'<br><small class="why">'+x.why.map(esc).join(' · ')+'</small>':'')+
         (ex?'<br><small class="why">Peut-être dans l’annexe : '+esc(ex)+'</small>':'')+
         '<br><small style="color:#789">'+esc(x.src.slice(0,70))+'</small>'+
+        '<br><button class="chip" data-a="lnoline" data-i="'+i+'">'+(x.blk?'↩ Remettre dans les propositions':'🚫 Pas là cette semaine')+'</button>'+
         ((bad||!x.pid)?'<select data-lps="'+i+'" style="margin-top:.3rem"><option value="0">'+(bad?'➜ Choisir…':'Nouveau joueur')+'</option>'+x.cands.map(function(id){return '<option value="'+id+'"'+(x.pid===id?' selected':'')+'>'+esc(byId(id).n)+'</option>'}).join('')+(bad?'<option value="-1">Nouveau joueur</option>':'')+'</select>':'')+
         (sgs.length?'<div class="chips" style="margin-top:.3rem">'+sgs.map(function(p){return '<button class="chip" data-a="lpick" data-i="'+i+'" data-id="'+p.id+'">C’est '+esc(p.n)+' ?</button>'}).join('')+'</div>':'')+
         '</div></div></div>';
@@ -2402,6 +2409,7 @@ document.addEventListener('click',function(e){
     case 'linedefault':delete S.lineFrom;delete S.lineTo;lineFetch();break;
     case 'lineparse':lineParseText();break;
     case 'linevalid':lineValidate();break;
+    case 'lnoline':{var q2=S.lineProp[+el.getAttribute('data-i')];if(!q2||!q2.key)break;S.noLine=S.noLine||{};if(S.noLine[q2.key]){delete S.noLine[q2.key]}else{S.noLine[q2.key]=1}save();lineFetchKeep();break}
     case 'lpick':{var q=S.lineProp[+el.getAttribute('data-i')],pid=+el.getAttribute('data-id');if(!q||!byId(pid))break;q.pid=pid;q.cands=[pid];q.known=true;q.on=true;if(q.key){S.alias=S.alias||{};S.alias[q.key]=pid}save();render();break}
     case 'lineall':S.lineAll=!S.lineAll;save();render();break;
     case 'linegreen':(S.lineProp||[]).forEach(function(x){x.on=x.niv==='v'});save();render();break;
