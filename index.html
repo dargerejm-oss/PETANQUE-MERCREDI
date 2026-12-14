@@ -1971,11 +1971,11 @@ function jmLine(){return window.JMNative&&JMNative.lineGet}
    messages captés de plus de deux semaines effacés (les plus récents sont gardés) */
 function lineReset(){S.lineProp=[];S.lineN=0;S.lineIgn=[];delete S.lineFrom;delete S.lineTo;S.lineAll=false;
   try{if(window.JMNative&&JMNative.lineKeepSince){var d=new Date(S.weekDate+'T00:00:00');JMNative.lineKeepSince(d.getTime()-14*864e5)}}catch(e){}}
-/* Prochain mercredi 09 h à partir de maintenant : c'est la fin de la période LINE, même si la date de la semaine n'a pas été changée */
-function lineEndWed(){var n=new Date(),add=(3-n.getDay()+7)%7,w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+add,9,0,0);if(w.getTime()<=n.getTime())w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+add+7,9,0,0);return w}
+/* Mercredi 16 h de la semaine en cours (ou de la semaine suivante si c'est passé) : fin de la période LINE, même si la date de la semaine n'a pas été changée */
+function lineEndWed(){var n=new Date(),add=(3-n.getDay()+7)%7,w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+add,16,0,0);if(w.getTime()<=n.getTime())w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+add+7,16,0,0);return w}
 function lineWindow(){if(S.lineV!==2){S.lineFrom=null;S.lineTo=null;S.lineV=2}/* une seule remise à zéro de l'ancienne période manuelle */
-  if(S.lineFrom&&S.lineTo)return [new Date(S.lineFrom+'T00:00:00').getTime(),new Date(S.lineTo+'T23:59:59').getTime()];var b=lineEndWed(),a=new Date(b.getTime()-7*864e5);return [a.getTime(),b.getTime()]}
-function lineLabel(){var w=lineWindow(),f=function(t){return new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};return f(w[0])+' 9 h au '+f(w[1])+' 9 h'}
+  if(S.lineFrom&&S.lineTo)return [new Date(S.lineFrom+'T00:00:00').getTime(),new Date(S.lineTo+'T23:59:59').getTime()];var b=lineEndWed(),a=new Date(b.getFullYear(),b.getMonth(),b.getDate()-2,6,0,0);return [a.getTime(),b.getTime()]}
+function lineLabel(){var w=lineWindow(),f=function(t){return new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};return 'lundi '+new Date(w[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' 6 h au '+f(w[1])+' 16 h'}
 function matchPlayers(name){
   var n=nrm(name),out=[];if(!n)return out;
   S.players.forEach(function(p){var q=nrm(p.n);if(q===n)out.push({p:p,ex:1});else if(q.indexOf(n+' ')===0||n.indexOf(q+' ')===0)out.push({p:p,ex:0})});
