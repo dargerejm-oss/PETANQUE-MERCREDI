@@ -230,6 +230,32 @@ public class MainActivity extends Activity {
        les lignes avec leur position, plus une version reduite de chaque capture. */
     private boolean paperScan = false;
 
+    /* page écrite à la main : agrandie, en gris, contraste renforcé pour aider la lecture */
+    private android.graphics.Bitmap prepPaper(Uri u) throws Exception {
+        android.graphics.Bitmap b;
+        try (InputStream is = getContentResolver().openInputStream(u)) {
+            b = android.graphics.BitmapFactory.decodeStream(is);
+        }
+        if (b.getWidth() < 1600) {
+            int hh = b.getHeight() * 1600 / b.getWidth();
+            b = android.graphics.Bitmap.createScaledBitmap(b, 1600, hh, true);
+        }
+        android.graphics.Bitmap out = android.graphics.Bitmap.createBitmap(b.getWidth(), b.getHeight(), android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(out);
+        android.graphics.ColorMatrix cm = new android.graphics.ColorMatrix();
+        cm.setSaturation(0f);
+        cm.postConcat(new android.graphics.ColorMatrix(new float[]{
+                1.6f, 0, 0, 0, -60,
+                0, 1.6f, 0, 0, -60,
+                0, 0, 1.6f, 0, -60,
+                0, 0, 0, 1, 0}));
+        android.graphics.Paint p = new android.graphics.Paint();
+        p.setColorFilter(new android.graphics.ColorMatrixColorFilter(cm));
+        c.drawColor(android.graphics.Color.WHITE);
+        c.drawBitmap(b, 0, 0, p);
+        return out;
+    }
+
     private void scanUris(java.util.ArrayList<Uri> uris) {
         final boolean paper = paperScan;
         paperScan = false;
@@ -239,7 +265,7 @@ public class MainActivity extends Activity {
             com.google.mlkit.vision.text.TextRecognizer rec = TextRecognition.getClient(
                     new TextRecognizerOptions.Builder().build());
             for (Uri u : uris) {
-                InputImage in = InputImage.fromFilePath(this, u);
+                InputImage in = paper ? InputImage.fromBitmap(prepPaper(u), 0) : InputImage.fromFilePath(this, u);
                 Text t = com.google.android.gms.tasks.Tasks.await(rec.process(in));
                 android.graphics.Bitmap full;
                 try (InputStream is = getContentResolver().openInputStream(u)) {

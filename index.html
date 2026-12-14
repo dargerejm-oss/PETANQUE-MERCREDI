@@ -2142,14 +2142,33 @@ async function scanRun(d){
 window.__jmScan=function(raw){var d;try{d=JSON.parse(raw)}catch(e){toast('Lecture impossible');return}
   if(d.err){toast('Lecture impossible : '+d.err,6000);return}
   toast('Lecture des captures…');scanRun(d).catch(function(e){toast('Lecture impossible : '+e.message,6000)})};
+function levd(a,b){var m=a.length,n=b.length,d=[],i,j;for(i=0;i<=m;i++){d[i]=[i]}for(j=0;j<=n;j++){d[0][j]=j}
+  for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
+function paperName(nm){
+  var k=nrm(nm).split(' ').filter(Boolean);if(!k.length)return nm;
+  var cands=S.players.filter(function(p){var pw=nrm(p.n).split(' ').filter(Boolean);
+    return pw[0]===k[0]||(k[0].length>=4&&pw[0]&&levd(pw[0],k[0])<=1)});
+  if(!cands.length)return nm;
+  if(cands.length===1)return cands[0].n;
+  var best=cands[0],bd=1e9;cands.forEach(function(p){var dd=levd(nrm(p.n),nrm(nm));if(dd<bd){bd=dd;best=p}});
+  return best.n;
+}
 window.__jmPaper=function(raw){var d;try{d=JSON.parse(raw)}catch(e){toast('Lecture impossible');return}
   if(d.err){toast('Lecture impossible : '+d.err,6000);return}
-  var entries=[];(d.imgs||[]).forEach(function(im){(im.lines||[]).forEach(function(l){
+  var rows=[];(d.imgs||[]).forEach(function(im){(im.lines||[]).forEach(function(l){
     var t=String(l.t||'').replace(/\s+/g,' ').trim();if(!t)return;
-    var T=/tireu/i.test(t)||/(^|\s|\()T(\)|\s|$)/.test(t);
-    var nm=t.replace(/tireu\w*/ig,' ').replace(/(^|\s|\()T(\)|\s|$)/g,' ').replace(/[^\p{L}\s'’-]/gu,' ').replace(/\s+/g,' ').trim();
+    rows.push({t:t,y:(l.y+l.b)/2,h:Math.max(1,l.b-l.y)})})});
+  var isMark=function(t){return /^\(?\s*t\s*\)?\.?$/i.test(t)||/^\(?\s*tireu\w*\s*\)?\.?$/i.test(t)};
+  var marks=rows.filter(function(r){return isMark(r.t)}),names=rows.filter(function(r){return !isMark(r.t)});
+  var tAt={};
+  marks.forEach(function(m){var best=-1,bd=1e9;names.forEach(function(n,i){var dd=Math.abs(n.y-m.y);if(dd<bd){bd=dd;best=i}});
+    if(best>=0&&bd<=Math.max(names[best].h,m.h)*2.5){tAt[best]=true}});
+  var entries=[];names.forEach(function(r,i){
+    var T=!!tAt[i]||/tireu/i.test(r.t)||/(^|\s|\()t(\)|\s|$)/i.test(r.t);
+    var nm=r.t.replace(/tireu\w*/ig,' ').replace(/(^|\s|\()t(\)|\s|$)/ig,' ').replace(/[^\p{L}\s'’-]/gu,' ').replace(/\s+/g,' ').trim();
     if(nm.length<2)return;
-    entries.push({sender:'',text:nm+(T?' tireur':'')})})});
+    var full=paperName(nm);
+    entries.push({sender:'',text:full+(T?' tireur':'')})});
   S.lineProp=buildProposals(entries);S.lineN=entries.length;save();render();
   toast(entries.length+' nom(s) lu(s) sur la feuille',6000)};
 function lineValidate(){
