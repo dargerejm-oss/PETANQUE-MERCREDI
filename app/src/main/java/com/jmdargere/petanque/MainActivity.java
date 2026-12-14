@@ -835,9 +835,11 @@ public class MainActivity extends Activity {
             android.content.SharedPreferences sp = getSharedPreferences(LineListener.PREFS, MODE_PRIVATE);
             try {
                 org.json.JSONObject o = new org.json.JSONObject();
-                for (String k : new String[]{"vu", "garde", "autre_groupe", "sans_texte"}) {
+                for (String k : new String[]{"vu", "garde", "autre_groupe", "sans_texte", "conn", "deco"}) {
                     o.put(k, sp.getInt("st_" + k, 0));
                 }
+                o.put("t_conn", sp.getString("st_t_conn", ""));
+                o.put("t_deco", sp.getString("st_t_deco", ""));
                 o.put("dernier", sp.getString("st_dernier", ""));
                 o.put("grp", sp.getString("grp", "petanque"));
                 return o.toString();

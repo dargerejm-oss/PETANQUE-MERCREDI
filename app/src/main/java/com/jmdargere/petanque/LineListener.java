@@ -39,6 +39,30 @@ public class LineListener extends NotificationListenerService {
                 .replaceAll("\\p{M}", "").toLowerCase();
     }
 
+    /** Diagnostic : Android a connecte l'ecouteur (sans contenu de message) */
+    @Override
+    public void onListenerConnected() {
+        super.onListenerConnected();
+        try {
+            SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            stat(sp, "conn");
+            sp.edit().putString("st_t_conn", new java.util.Date().toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Diagnostic : Android a deconnecte l'ecouteur (sans contenu de message) */
+    @Override
+    public void onListenerDisconnected() {
+        super.onListenerDisconnected();
+        try {
+            SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+            stat(sp, "deco");
+            sp.edit().putString("st_t_deco", new java.util.Date().toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         try {
