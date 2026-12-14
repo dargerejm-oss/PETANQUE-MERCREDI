@@ -1970,7 +1970,7 @@ function jmLine(){return window.JMNative&&JMNative.lineGet}
 /* Remise à zéro de la lecture LINE pour une nouvelle semaine : propositions et période manuelle effacées,
    messages captés de plus de deux semaines effacés (les plus récents sont gardés) */
 function lineReset(){S.lineProp=[];S.lineN=0;S.lineIgn=[];delete S.lineFrom;delete S.lineTo;S.lineAll=false;
-  try{if(window.JMNative&&JMNative.lineKeepSince){var d=new Date(S.weekDate+'T00:00:00');JMNative.lineKeepSince(d.getTime()-14*864e5)}}catch(e){}}
+}
 /* Mercredi 16 h de la semaine en cours (ou de la semaine suivante si c'est passé) : fin de la période LINE, même si la date de la semaine n'a pas été changée */
 function lineEndWed(){var n=new Date(),add=(3-n.getDay()+7)%7,w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+add,16,0,0);if(w.getTime()<=n.getTime())w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+add+7,16,0,0);return w}
 function lineWindow(){if(S.lineV!==2){S.lineFrom=null;S.lineTo=null;S.lineV=2}/* une seule remise à zéro de l'ancienne période manuelle */
@@ -2156,7 +2156,7 @@ function lineCard(){
     var cnt=0;try{cnt=readLine().length}catch(e){}
     var st={};try{st=JSON.parse(JMNative.lineStats())}catch(e){}
     h+='<p class="note">Diagnostic : notifications LINE vues <b>'+(st.vu||0)+'</b> · gardées <b>'+(st.garde||0)+'</b> · autre groupe '+(st.autre_groupe||0)+' · sans texte '+(st.sans_texte||0)+(st.dernier?'<br>Dernière écartée : '+esc(st.dernier):'')+'<br>Nom de groupe cherché : « '+esc(st.grp||'')+' »</p>';
-    try{var allq=JSON.parse(JMNative.lineGet()||'[]'),wq=lineWindow(),lastq=allq.length?new Date(allq[allq.length-1].t):null,inq=allq.filter(function(e){return e.t>=wq[0]&&e.t<=wq[1]}).length;h+='<p class="note">Période : <b>'+lineLabel()+'</b></p><p class="note">Messages gardés : <b>'+allq.length+'</b> · dernier reçu : <b>'+(lastq?lastq.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'aucun')+'</b> · dans la période choisie : <b>'+inq+'</b></p>'}catch(e){}
+    try{var allq=JSON.parse(JMNative.lineGet()||'[]'),wq=lineWindow(),lastq=allq.length?new Date(allq[allq.length-1].t):null,inq=allq.filter(function(e){return e.t>=wq[0]&&e.t<=wq[1]}).length;h+='<p class="note">Si le compteur « vues » ne bouge plus : touchez le bouton ci-dessous, puis envoyez un message de test dans le groupe.</p><button class="btn b sm" data-a="linerebind">🔄 Relancer l’écoute LINE</button>';h+='<p class="note">Période : <b>'+lineLabel()+'</b></p><p class="note">Messages gardés : <b>'+allq.length+'</b> · dernier reçu : <b>'+(lastq?lastq.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'aucun')+'</b> · dans la période choisie : <b>'+inq+'</b></p>'}catch(e){}
     h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+(S.lineFrom&&S.lineTo?' du '+S.lineFrom+' au '+S.lineTo+'.':' du '+lineLabel()+'.')+'</div>':
       '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
     h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+
@@ -2418,6 +2418,7 @@ document.addEventListener('click',function(e){
     case 'lpick':{var q=S.lineProp[+el.getAttribute('data-i')],pid=+el.getAttribute('data-id');if(!q||!byId(pid))break;q.pid=pid;q.cands=[pid];q.known=true;q.on=true;if(q.key){S.alias=S.alias||{};S.alias[q.key]=pid}save();render();break}
     case 'lineall':S.lineAll=!S.lineAll;save();render();break;
     case 'linegreen':(S.lineProp||[]).forEach(function(x){x.on=x.niv==='v'});save();render();break;
+case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez un message de test')}catch(e){toast('Relance impossible sur ce téléphone')}break;
 case 'lineclear':ask('Vider tous les messages LINE gardés sur ce téléphone ?',function(){JMNative.lineClear();S.lineProp=[];save();render()});break;
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'printteams':printTeams();break;

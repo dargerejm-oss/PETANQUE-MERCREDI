@@ -795,6 +795,16 @@ public class MainActivity extends Activity {
             });
         }
 
+        /* demande à Android de relancer l'écoute des notifications LINE */
+        @JavascriptInterface
+        public void lineRebind() {
+            try {
+                android.service.notification.NotificationListenerService.requestRebind(
+                        new android.content.ComponentName(MainActivity.this, LineListener.class));
+            } catch (Exception ignored) {
+            }
+        }
+
         @JavascriptInterface
         public String lineGet() {
             return getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).getString("q", "[]");
