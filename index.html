@@ -2142,6 +2142,16 @@ async function scanRun(d){
 window.__jmScan=function(raw){var d;try{d=JSON.parse(raw)}catch(e){toast('Lecture impossible');return}
   if(d.err){toast('Lecture impossible : '+d.err,6000);return}
   toast('Lecture des captures…');scanRun(d).catch(function(e){toast('Lecture impossible : '+e.message,6000)})};
+window.__jmPaper=function(raw){var d;try{d=JSON.parse(raw)}catch(e){toast('Lecture impossible');return}
+  if(d.err){toast('Lecture impossible : '+d.err,6000);return}
+  var entries=[];(d.imgs||[]).forEach(function(im){(im.lines||[]).forEach(function(l){
+    var t=String(l.t||'').replace(/\s+/g,' ').trim();if(!t)return;
+    var T=/tireu/i.test(t)||/(^|\s|\()T(\)|\s|$)/.test(t);
+    var nm=t.replace(/tireu\w*/ig,' ').replace(/(^|\s|\()T(\)|\s|$)/g,' ').replace(/[^\p{L}\s'’-]/gu,' ').replace(/\s+/g,' ').trim();
+    if(nm.length<2)return;
+    entries.push({sender:'',text:nm+(T?' tireur':'')})})});
+  S.lineProp=buildProposals(entries);S.lineN=entries.length;save();render();
+  toast(entries.length+' nom(s) lu(s) sur la feuille',6000)};
 function lineValidate(){
   var added=0,upd=0;
   (S.lineProp||[]).forEach(function(x){if(!x.on)return;
@@ -2160,7 +2170,7 @@ function lineCard(){
     h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+(S.lineFrom&&S.lineTo?' du '+S.lineFrom+' au '+S.lineTo+'.':' du '+lineLabel()+'.')+'</div>':
       '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
     h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+
-      '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>'+'<button class="btn b" data-a="linescan">📸 Lire des captures LINE (plusieurs écrans)</button>'+
+      '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>'+'<button class="btn b" data-a="linescan">📸 Lire des captures LINE (plusieurs écrans)</button><button class="btn b" data-a="linepaper">📝 Lire une page texte (plusieurs écrans)</button>'+
       '<p class="note">Période (facultatif) : choisissez les deux dates, puis touchez « Voir cette période ». Les messages captés hors de la période sont ignorés.</p>'+(lineDays()?'<p class="note">Messages par jour : '+lineDays()+'</p>':'')+'<input type="date" id="lfrom" value="'+esc(S.lineFrom||'')+'"> au <input type="date" id="lto" value="'+esc(S.lineTo||'')+'"><button class="btn g sm" data-a="linefilter">Voir cette période</button><button class="btn g sm" data-a="linedefault">Fenêtre par défaut</button>';
     h+='<div class="chips"><button class="chip'+(S.lineAll?' on':'')+'" data-a="lineall">Tous les messages reçus</button><button class="chip" data-a="lineclear">Vider la mémoire</button></div>';
   }else h+='<p class="note">Dans l’appli Android, les inscriptions du groupe LINE se lisent toutes seules. Ici, collez les messages ci-dessous pour essayer.</p>';
@@ -2409,7 +2419,8 @@ document.addEventListener('click',function(e){
     case 'voicesearch':startVoice('search');break;
     case 'lineperm':JMNative.lineOpenSettings();break;
     case 'linefetch':lineFetch();break;
-    case 'linescan':if(!(window.JMNative&&JMNative.lineScan)){toast('Disponible dans l’appli Android');break}JMNative.lineScan();break;
+    case 'linepaper':if(!(window.JMNative&&JMNative.linePaper)){toast('Disponible dans l’appli Android');break}JMNative.linePaper();break;
+case 'linescan':if(!(window.JMNative&&JMNative.lineScan)){toast('Disponible dans l’appli Android');break}JMNative.lineScan();break;
     case 'linefilter':{var df=$('lfrom').value,dt=$('lto').value;if(!df||!dt){toast('Choisissez les deux dates');break}if(df>dt){toast('La date de fin est avant le début');break}S.lineFrom=df;S.lineTo=dt;lineFetch();break}
     case 'linedefault':delete S.lineFrom;delete S.lineTo;lineFetch();break;
     case 'lineparse':lineParseText();break;

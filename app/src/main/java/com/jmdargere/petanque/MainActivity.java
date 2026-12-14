@@ -228,7 +228,12 @@ public class MainActivity extends Activity {
 
     /* Lit le texte des captures (sur le telephone, sans internet) et envoie a la page web
        les lignes avec leur position, plus une version reduite de chaque capture. */
+    private boolean paperScan = false;
+
     private void scanUris(java.util.ArrayList<Uri> uris) {
+        final boolean paper = paperScan;
+        paperScan = false;
+        final String cb = paper ? "window.__jmPaper&&window.__jmPaper(" : "window.__jmScan&&window.__jmScan(";
         try {
             org.json.JSONArray imgs = new org.json.JSONArray();
             com.google.mlkit.vision.text.TextRecognizer rec = TextRecognition.getClient(
@@ -272,10 +277,10 @@ public class MainActivity extends Activity {
             }
             org.json.JSONObject root = new org.json.JSONObject();
             root.put("imgs", imgs);
-            final String js = "window.__jmScan&&window.__jmScan(" + org.json.JSONObject.quote(root.toString()) + ")";
+            final String js = cb + org.json.JSONObject.quote(root.toString()) + ")";
             runOnUiThread(() -> web.evaluateJavascript(js, null));
         } catch (Exception e) {
-            final String js = "window.__jmScan&&window.__jmScan(" + org.json.JSONObject.quote("{\"err\":\"" + e.getClass().getSimpleName() + "\"}") + ")";
+            final String js = cb + org.json.JSONObject.quote("{\"err\":\"" + e.getClass().getSimpleName() + "\"}") + ")";
             runOnUiThread(() -> web.evaluateJavascript(js, null));
         }
     }
@@ -827,6 +832,13 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {
                 }
             });
+        }
+
+        /* lecture d'une page texte (liste papier des inscrits, plusieurs écrans) */
+        @JavascriptInterface
+        public void linePaper() {
+            paperScan = true;
+            lineScan();
         }
 
         /* diagnostic : compteurs des notifications LINE vues (sans contenu de message) */
