@@ -1007,7 +1007,12 @@ function playerStats(entries){
   L.sort(function(x,y){if(x.ok!==y.ok)return x.ok?-1:1;if(x.ok)return (y.pct-x.pct)||(y.v-x.v)||(y.m-x.m)||(y.ga-x.ga)||x.n.localeCompare(y.n,'fr');return (y.v-x.v)||(y.m-x.m)||x.n.localeCompare(y.n,'fr')});
   return L;
 }
-function ficheHtml(nm){
+function numBlock(nm){
+  var p=S.players.filter(function(q){return q.n===nm})[0];if(!p)return '';
+  return '<div class="note">N° d’adhérent : <input type="number" id="pnum" min="1" max="999" value="'+(p.num||'')+'" style="width:5rem"> <button class="btn g sm" data-a="setnum" data-nm="'+esc(nm)+'">Enregistrer le numéro</button></div>';
+}
+function ficheHtml(nm){return numBlock(nm)+ficheBase(nm)}
+function ficheBase(nm){
   var L=statEntries(),R=playerStats(L).filter(function(r){return r.n===nm})[0];
   if(!R)return '<h2>'+esc(nm)+'</h2><p class="note">Pas encore de match enregistré.</p>';
   var prog=[];
@@ -2034,8 +2039,15 @@ function levelOf(x){
   x.niv=lv;x.why=why;
   if(lv==='r')x.on=false;
 }
+/* « 12 », « #12 », « 12 T » : si le numéro existe dans la liste, on remplace par le nom du joueur */
+function numEntry(e){
+  var t=String(e.text||'').trim(),m=t.match(/^#?\s*(\d{1,3})\b\s*(.*)$/);if(!m)return e;
+  var rest=(m[2]||'').trim();if(rest&&!/^(t|tireu\w*)\b/i.test(rest))return e;
+  var p=S.players.filter(function(q){return q.num===+m[1]})[0];if(!p)return e;
+  var T=!!rest;return {sender:'',text:p.n+(T?' tireur':'')};
+}
 function buildProposals(entries){
-  entries=entries||[];
+  entries=(entries||[]).map(numEntry);
   S.lineRaw=entries.slice(-400);
   var seen={},prop=[],ign=[];
   entries.forEach(function(e){
@@ -2165,6 +2177,7 @@ window.__jmPaper=function(raw){var d;try{d=JSON.parse(raw)}catch(e){toast('Lectu
     if(best>=0&&bd<=Math.max(names[best].h,m.h)*2.5){tAt[best]=true}});
   var entries=[];names.forEach(function(r,i){
     var T=!!tAt[i]||/tireu/i.test(r.t)||/(^|\s|\()t(\)|\s|$)/i.test(r.t);
+    var ne=numEntry({sender:'',text:r.t});if(ne.text!==r.t){entries.push(ne);return}
     var nm=r.t.replace(/tireu\w*/ig,' ').replace(/(^|\s|\()t(\)|\s|$)/ig,' ').replace(/[^\p{L}\s'’-]/gu,' ').replace(/\s+/g,' ').trim();
     if(nm.length<2)return;
     var full=paperName(nm);
@@ -2209,7 +2222,7 @@ function lineCard(){
       var sgs=(!x.pid&&!bad)?suggFor(x.name):[];
       var ex=(!x.pid&&!bad&&!sgs.length)?annexSugg(x.name):'';
       var st=x.pid?(byId(x.pid).in?'déjà inscrit':'connu'+(wasLastWeek(byId(x.pid))?' · était là mercredi dernier':'')):(bad?'plusieurs possibles':'nouveau');
-      h+='<div class="lnv lnv-'+lv+'"><div style="display:grid;grid-template-columns:2rem 1fr;gap:.4rem;align-items:start"><input class="cb" type="checkbox" data-lp="'+i+'"'+(x.on?' checked':'')+'><div><span class="tag">'+tag+'</span> <b>'+esc(x.pid?byId(x.pid).n:x.name)+'</b>'+(x.T?' 🎯':'')+' <small style="color:#567">'+esc(st)+'</small>'+
+      h+='<div class="lnv lnv-'+lv+'"><div style="display:grid;grid-template-columns:2rem 1fr;gap:.4rem;align-items:start"><input class="cb" type="checkbox" data-lp="'+i+'"'+(x.on?' checked':'')+'><div><span class="tag">'+tag+'</span> <b>'+esc(x.pid?byId(x.pid).n:x.name)+'</b>'+(x.pid&&byId(x.pid).num?' <small>n°'+byId(x.pid).num+'</small>':'')+(x.T?' 🎯':'')+' <small style="color:#567">'+esc(st)+'</small>'+
         (x.why.length?'<br><small class="why">'+x.why.map(esc).join(' · ')+'</small>':'')+
         (ex?'<br><small class="why">Peut-être dans l’annexe : '+esc(ex)+'</small>':'')+
         '<br><small style="color:#789">'+esc(x.src.slice(0,70))+'</small>'+
@@ -2553,7 +2566,10 @@ case 'lineclear':ask('Vider tous les messages LINE gardés sur ce téléphone ?'
     case 'gnext':showGuide(+el.getAttribute('data-i'));break;
     case 'gend':S.seenGuide=true;save();closeModal();break;
     case 'delweek':{var di=+el.getAttribute('data-i'),dh=S.hist[di];if(!dh)break;var dl=new Date(dh.date+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'long'});ask('Supprimer l’archive du <b>'+dl+'</b> ? Le classement et les statistiques se recalculent. La semaine en cours n’est pas touchée.',function(){S.hist.splice(di,1);save();render();toast('Archive supprimée')});break}
-    case 'fichepdf':fichePdfGo(el.getAttribute('data-nm'));break;case 'fiche':openModal(ficheHtml(el.getAttribute('data-nm'))+'<button class="btn" onclick="closeModal()">Fermer</button>');break;
+    case 'fichepdf':fichePdfGo(el.getAttribute('data-nm'));break;case 'setnum':{var nmN=el.getAttribute('data-nm'),vN=+((document.getElementById('pnum')||{}).value||0),pN=S.players.filter(function(q){return q.n===nmN})[0];if(!pN)break;
+      if(vN&&S.players.some(function(q){return q!==pN&&q.num===vN})){toast('Ce numéro est déjà attribué à un autre joueur');break}
+      pN.num=vN||undefined;save();toast(vN?'Numéro '+vN+' enregistré':'Numéro retiré');openModal(ficheHtml(nmN)+'<button class="btn" onclick="closeModal()">Fermer</button>');break}
+case 'fiche':openModal(ficheHtml(el.getAttribute('data-nm'))+'<button class="btn" onclick="closeModal()">Fermer</button>');break;
     case 'askyes':closeModal();if(ASK){var f=ASK;ASK=null;f()}break;
     case 'askno':ASK=null;closeModal();break;
   }
