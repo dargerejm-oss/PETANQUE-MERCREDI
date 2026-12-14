@@ -91,6 +91,58 @@ public class LineListener extends NotificationListenerService {
                 out.put(q.get(i));
             }
             sp.edit().putString("q", out.toString()).apply();
+            notifierLine(sp, out);
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** Fenêtre de la semaine en cours : lundi 6 h jusqu'au mercredi 16 h (même règle que l'appli). */
+    static long[] fenetre() {
+        java.util.Calendar n = java.util.Calendar.getInstance();
+        int dow = n.get(java.util.Calendar.DAY_OF_WEEK);
+        int add = ((java.util.Calendar.WEDNESDAY - dow) + 7) % 7;
+        java.util.Calendar b = (java.util.Calendar) n.clone();
+        b.add(java.util.Calendar.DAY_OF_MONTH, add);
+        b.set(java.util.Calendar.HOUR_OF_DAY, 16);
+        b.set(java.util.Calendar.MINUTE, 0);
+        b.set(java.util.Calendar.SECOND, 0);
+        b.set(java.util.Calendar.MILLISECOND, 0);
+        if (b.getTimeInMillis() <= n.getTimeInMillis()) {
+            b.add(java.util.Calendar.DAY_OF_MONTH, 7);
+        }
+        java.util.Calendar a = (java.util.Calendar) b.clone();
+        a.add(java.util.Calendar.DAY_OF_MONTH, -2);
+        a.set(java.util.Calendar.HOUR_OF_DAY, 6);
+        return new long[]{a.getTimeInMillis(), b.getTimeInMillis()};
+    }
+
+    /** Notification à chaque message LINE gardé : nombre de messages de la semaine. Ne modifie aucune inscription. */
+    private void notifierLine(SharedPreferences sp, JSONArray q) {
+        try {
+            long[] w = fenetre();
+            int n = 0;
+            for (int i = 0; i < q.length(); i++) {
+                long t = q.getJSONObject(i).optLong("t", 0);
+                if (t >= w[0] && t <= w[1]) {
+                    n++;
+                }
+            }
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) {
+                return;
+            }
+            if (Build.VERSION.SDK_INT >= 26) {
+                android.app.NotificationChannel ch = new android.app.NotificationChannel("line", "Messages LINE pétanque", android.app.NotificationManager.IMPORTANCE_DEFAULT);
+                nm.createNotificationChannel(ch);
+            }
+            Notification.Builder b = Build.VERSION.SDK_INT >= 26
+                    ? new Notification.Builder(this, "line")
+                    : new Notification.Builder(this);
+            b.setSmallIcon(getApplicationInfo().icon)
+                    .setContentTitle("Pétanque : nouveau message LINE")
+                    .setContentText("Messages reçus cette semaine : " + n)
+                    .setAutoCancel(true);
+            nm.notify(4711, b.build());
         } catch (Exception ignored) {
         }
     }
