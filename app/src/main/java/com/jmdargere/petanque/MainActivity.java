@@ -65,6 +65,10 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle b) {
+        /* autorise les notifications (Android 13 et plus) pour l'alerte des messages LINE */
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
+        }
         super.onCreate(b);
         // l'ecran reste allume pendant le tournoi
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
