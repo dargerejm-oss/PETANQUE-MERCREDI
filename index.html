@@ -771,7 +771,7 @@ function viewIns(){
   var list=S.players.filter(function(p){return f==='in'?p.in:f==='tir'?p.r==='T':f==='fem'?(p.in&&p.f):f==='nop'?(p.in&&!AVM[p.id]&&!AVS[p.id]):f==='pre'?(p.in&&p.r!=='T'&&p.r!=='P'):true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
   if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
   list.forEach(function(p){
-    h+='<div class="prow'+(p.in?'':' off')+(p.in&&!p.p?' unpaid':'')+'">'+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'" title="'+esc(p.pr||'')+'">'+
+    h+='<div class="prow'+(p.in?'':' off')+(p.in&&!p.p?' unpaid':'')+(p.ab?' absent':'')+'">'+(p.ab?'<b style="color:#b45309">🚫 absent ce soir</b>':'')+avHtml(p)+'<input type="text" data-id="'+p.id+'" data-k="n" value="'+esc(p.n)+'" title="'+esc(p.pr||'')+'">'+
       '<select data-id="'+p.id+'" data-k="r"><option value=""'+(p.r===''?' selected':'')+'>?</option><option value="T"'+(p.r==='T'?' selected':'')+'>🎯T</option><option value="P"'+(p.r==='P'?' selected':'')+'>P</option></select>'+
       '<label class="fem" title="Femme"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="f"'+(p.f?' checked':'')+'><span class="fsym">♀</span></label>'+'<span style="display:flex;gap:2px;justify-content:center"><button class="btn g sm" style="margin:0;padding:.3rem .3rem" data-a="fiche" data-nm="'+esc(p.n)+'" title="Voir ses statistiques">📊</button>'+(p.in?'<button class="x" data-a="outweek" data-id="'+p.id+'" title="Retirer de la semaine">✕</button>':'<button class="btn g sm" style="margin:0;padding:.3rem 0" data-a="inweek" data-id="'+p.id+'">➕</button>')+'</span><label class="fem" title="Payé"><input class="cb" type="checkbox" data-id="'+p.id+'" data-k="p"'+(p.p?' checked':'')+'>💰</label></div>';
   });
@@ -873,6 +873,7 @@ function mvSwap(id,from,to,oid){
   if(a.indexOf(id)<0||b.indexOf(oid)<0){toast('Liste changée : rouvrez le menu Déplacer');closeModal();return}
   var na2=a.map(function(x){return x===id?oid:x}),nb2=b.map(function(x){return x===oid?id:x}),e1=hardErr(na2),e2=hardErr(nb2);
   if(e1||e2){toast('Échange refusé : '+(e2||e1)+' dans l’équipe '+(e2?to:from));return}
+  snapTeams();
   S.teams[from-1]=na2;
   S.teams[to-1]=nb2;
   delete S.tnotes[from];delete S.tnotes[to];
@@ -893,6 +894,7 @@ function mvTo(id,from,to){
   var na=a.filter(function(x){return x!==id}),nb=b.concat([id]),ea=hardErr(na),eb=hardErr(nb);
   if(eb){toast('Déplacement refusé : '+eb+' dans l’équipe '+to);return}
   if(ea){toast('Déplacement refusé : '+ea+' dans l’équipe '+from);return}
+  snapTeams();
   S.teams[from-1]=na;
   S.teams[to-1]=nb;
   delete S.tnotes[from];delete S.tnotes[to];
@@ -1307,7 +1309,7 @@ function solFor(x){
 function horsEquipes(){return inscrits().filter(function(p){return teamOf(p.id)<0})}
 function placeNewPlayers(){
   if(!S.teams||!S.teams.length){toast('Faites d’abord le tirage des équipes');return}
-  var pend=horsEquipes(),placed=[],reserve=[];
+  snapTeams();var pend=horsEquipes(),placed=[],reserve=[];
   pend.forEach(function(p){
     var cands=[];
     S.teams.forEach(function(t,i){if(t.length===2)cands.push(i)});
@@ -1342,7 +1344,7 @@ function placePick(id,i){
   var t=S.teams[i];if(!t||t.length>=3)return;
   var q0=byId(id)||{};if(q0.f&&t.some(function(x){return (byId(x)||{}).f})){toast('Refusé : une doublette ne peut pas avoir deux femmes');return}
   if(q0.r==='T'&&t.some(function(x){return (byId(x)||{}).r==='T'})){toast('Refusé : une équipe ne peut pas avoir deux tireurs');return}
-  t.push(id);delete S.tnotes[i+1];save();closeModal();render();
+  snapTeams();t.push(id);delete S.tnotes[i+1];save();closeModal();render();
   toast((byId(id)||{n:'Joueur'}).n+' ajouté à l’équipe '+(i+1)+(dblBad(S.teams)?' · ⚠️ voir les contrôles':''),5000);
 }
 function placeNewCard(){
@@ -1364,7 +1366,7 @@ function alertesAppli(){
   var nonP=ins.filter(function(p){return !p.p}).length;
   if(nonP)A.push({x:nonP+' joueur(s) non payé(s)',s:'Encaisser, ou accepter : ils sont tirés quand même.'});
   var hors=has?horsEquipes().length:0;
-  if(hors)A.push({x:hors+' inscrit(s) pas encore dans une équipe',s:'Touchez « Placer les nouveaux joueurs » (inscrits), ou ↔️ Déplacer pour une femme.'});
+  if(hors)A.push({x:hors+' inscrit(s) pas encore dans une équipe',s:'Équipes : touchez « Absents · retardataires · mouvements », puis « Placer ici ».'});
   var hb=homBlock().length;
   if(hb)A.push({x:hb+' prénom(s) en double sans précision',s:'Ajouter une précision (ex. « Jean M. ») dans la fiche du joueur.'});
   return A;
@@ -2347,9 +2349,15 @@ function removeAbsent(id){
   var msg=i>=0?retirerDeEquipe(id):'';
   save();render();toast((msg?msg+' · ':'')+p.n+' absent ce soir (reste inscrit)');if(document.getElementById('modal')&&!document.getElementById('modal').hidden)openModal(mouvHtml());
 }
+/* Défaire le dernier mouvement d'équipe (un seul niveau) */
+function snapTeams(){S.teamUndo=JSON.stringify(S.teams||null)}
+function undoTeams(){
+  if(!S.teamUndo){toast('Rien à défaire');return}
+  S.teams=JSON.parse(S.teamUndo);S.teamUndo=null;save();render();openModal(mouvHtml());toast('Dernier mouvement défait');
+}
 /* Absents, retardataires et mouvements : un seul écran */
 function mouvHtml(){
-  var h='<h3>🔄 Absents · retardataires · mouvements</h3>';
+  var h='<h3>🔄 Absents · retardataires · mouvements</h3>'+(S.teamUndo?'<button class="btn r sm" data-a="undoteams" style="width:100%;margin-bottom:.4rem">↩️ Défaire le dernier mouvement d’équipe</button>':'');
   var abs=S.players.filter(function(p){return p.in&&p.ab});
   h+='<div class="card" style="margin:.4rem 0"><b>🚫 Absents ce soir</b>'+(abs.length?'':' <span class="note">(personne)</span>');
   abs.forEach(function(p){h+='<button class="btn g sm" style="display:block;width:100%;margin:.3rem 0;text-align:left" data-a="retour" data-id="'+p.id+'">↩️ Revient : '+esc(p.n)+'</button>'});
@@ -2372,7 +2380,7 @@ function mouvOpen(){openModal(mouvHtml())}
 function retourAbsent(id){var p=byId(id);if(!p)return;p.ab=false;save();openModal(mouvHtml());toast(p.n+' revient')}
 
 function retirerDeEquipe(id){
-  var i=teamOf(id);if(i<0)return '';var p=byId(id)||{n:'Joueur'};
+  var i=teamOf(id);if(i<0)return '';snapTeams();var p=byId(id)||{n:'Joueur'};
   S.teams[i]=S.teams[i].filter(function(x){return x!==id});delete S.tnotes[i+1];
   var msg=p.n+' retiré de l’équipe '+(i+1);
   if(S.teams[i].length<2){
@@ -2424,7 +2432,7 @@ function addLate(id){
   var p=byId(id),best=-1,bs=99;
   S.teams.forEach(function(tm,i){if(tm.length>=3)return;var sc=tm.length*3+(oneFOn()&&p.f?nbF(tm)*10:0)+(p.r==='T'?(tm.some(function(x){return byId(x).r==='T'})?2:-1):0);if(sc<bs){bs=sc;best=i}});
   if(best<0){toast('Toutes les équipes sont complètes');closeModal();return}
-  p.in=true;S.teams[best].push(id);delete S.tnotes[best+1];save();closeModal();render();toast(p.n+' rejoint l’équipe '+(best+1));
+  snapTeams();p.in=true;S.teams[best].push(id);delete S.tnotes[best+1];save();closeModal();render();toast(p.n+' rejoint l’équipe '+(best+1));
 }
 /* ---------- Rappel du mercredi (alarme) ---------- */
 var DAYN={1:'dimanche',2:'lundi',3:'mardi',4:'mercredi',5:'jeudi',6:'vendredi',7:'samedi'};
@@ -2490,6 +2498,7 @@ document.addEventListener('click',function(e){
     case 'histn':S.histN=+el.getAttribute('data-v');save();openModal(histHtml());break;
     case 'absent1':removeAbsent(id);break;
     case 'mouv':mouvOpen();break;
+    case 'undoteams':undoTeams();break;
     case 'retour':retourAbsent(+el.getAttribute('data-id'));break;
     case 'latelist':lateList();break;
     case 'late1':addLate(id);break;
