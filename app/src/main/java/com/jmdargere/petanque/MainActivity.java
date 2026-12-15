@@ -900,6 +900,12 @@ public class MainActivity extends Activity {
             }
         }
 
+        /* nouveau mercredi : efface seulement les messages LINE captés sur ce téléphone (photos gardées, LINE intact) */
+        @JavascriptInterface
+        public void lineClearMessages() {
+            getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("q", "[]").apply();
+        }
+
         @JavascriptInterface
         public void lineClear() {
             getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("q", "[]").putString("av", "{}").apply();
