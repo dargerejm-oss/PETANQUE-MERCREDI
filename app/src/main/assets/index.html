@@ -857,9 +857,9 @@ function mvOpen(n){
 }
 function mvPick(id,n){
   var q=byId(id)||{n:'?'},h='<h3>Déplacer ou échanger '+esc(q.n)+'</h3><p class="note">Équipe incomplète : le joueur part simplement. Équipe complète (3) : un joueur de cette équipe prend sa place.</p>',k=0;
-  for(var t=1;t<=T();t++){if(t===n)continue;var sz=(S.teams[t-1]||[]).length;k++;
-    if(sz<3)h+='<button class="btn b" style="display:block;width:100%;margin:.3rem 0" data-a="mvto" data-id="'+id+'" data-from="'+n+'" data-to="'+t+'">➜ Déplacer vers l’équipe '+t+' ('+sz+' joueur'+(sz>1?'s':'')+')</button>';
-    else h+='<button class="btn p" style="display:block;width:100%;margin:.3rem 0" data-a="mvswapopen" data-id="'+id+'" data-from="'+n+'" data-to="'+t+'">⇄ Échanger avec l’équipe '+t+' (complète)</button>'}
+  for(var t=1;t<=T();t++){if(t===n)continue;var sz=(S.teams[t-1]||[]).length,mem=(S.teams[t-1]||[]).map(function(x){var o=byId(x)||{n:'?'};return (o.r==='T'?'🎯 ':'')+esc(o.n)}).join(' · ')||'vide';k++;
+    if(sz<3)h+='<button class="btn b" style="display:block;width:100%;margin:.3rem 0;text-align:left" data-a="mvto" data-id="'+id+'" data-from="'+n+'" data-to="'+t+'"><b>Équipe '+t+'</b> : '+mem+' <small>(déplacer ici)</small></button>';
+    else h+='<button class="btn p" style="display:block;width:100%;margin:.3rem 0;text-align:left" data-a="mvswapopen" data-id="'+id+'" data-from="'+n+'" data-to="'+t+'"><b>Équipe '+t+'</b> : '+mem+' <small>(échanger)</small></button>'}
   if(!k)h+='<p>Aucune autre équipe.</p>';
   return h+'<button class="btn" onclick="closeModal()">Annuler</button>';
 }
