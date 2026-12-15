@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inscription pétanque mercredi</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:#eef3ef;color:#111;font-size:18px}
+.wrap{max-width:460px;margin:0 auto;padding:12px}
+h1{font-size:1.4rem;margin:.3rem 0 .5rem}
+.bandeau{background:#0f766e;color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;margin:.4rem 0}
+.card{background:#fff;border-radius:14px;padding:14px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.etape{font-weight:700;color:#0f766e;font-size:1.1rem;margin:.2rem 0 .5rem}
+input[type=text]{width:100%;font-size:1.2rem;padding:12px;border:2px solid #9bb;border-radius:10px}
+label.gros{display:flex;align-items:center;gap:12px;font-size:1.25rem;padding:12px 6px;border-radius:10px;cursor:pointer}
+label.gros:hover{background:#f1f5f9}
+label.gros input{width:28px;height:28px}
+button{width:100%;font-size:1.3rem;font-weight:700;padding:18px;border:0;border-radius:14px;background:#0f766e;color:#fff;margin-top:8px}
+button.sec{background:#64748b;font-size:1.1rem;padding:14px}
+button.aide{background:#f59e0b;color:#111;width:auto;padding:10px 16px;font-size:1rem;float:right;margin:0}
+.note{font-size:1rem;color:#555;margin:.4rem 0}
+.apercu{background:#dcf8c6;border-radius:12px;padding:12px;font-size:1.15rem;word-break:break-word;margin-top:10px}
+.fin{background:#16a34a;color:#fff;border-radius:14px;padding:16px;text-align:center;font-size:1.6rem;font-weight:800;margin-top:12px;display:none}
+.aidebox{display:none;background:#fff7ed;border-left:6px solid #f59e0b;border-radius:10px;padding:12px;margin:10px 0;font-size:1rem}
+</style></head><body><div class="wrap">
+
+<div style="overflow:hidden"><button class="aide" onclick="toggleAide()">Aide</button><h1 id="titre">Inscription pétanque mercredi</h1></div>
+<p class="note" id="date"></p>
+
+<div class="aidebox" id="aidebox">
+Tapez votre nom complet comme il est écrit dans la liste du club. Choisissez « Je viens », « Je viens en retard » ou « Forfait ». Puis touchez « Copier mon message » et collez le texte dans le groupe LINE. Votre inscription compte seulement après l'envoi dans le groupe.
+</div>
+
+<div class="bandeau" id="ou">Où j'en suis : étape 1 sur 4</div>
+
+<div class="card">
+  <p class="etape">1. Tapez votre nom complet</p>
+  <input type="text" id="nom" placeholder="Votre nom complet" autocomplete="off">
+</div>
+
+<div class="card">
+  <p class="etape">2. Votre présence</p>
+  <label class="gros"><input type="radio" name="st" value="inscrit" checked> ✅ Je viens</label>
+  <label class="gros"><input type="radio" name="st" value="retard"> ⏰ Je viens en retard</label>
+  <label class="gros"><input type="radio" name="st" value="absent"> 🚫 Forfait / absent ce soir</label>
+</div>
+
+<div class="card">
+  <p class="etape">3. Pour le tirage (facultatif)</p>
+  <label class="gros"><input type="checkbox" id="tir"> 🎯 Je tire</label>
+  <label class="gros"><input type="checkbox" id="fem"> ♀ Je suis une femme</label>
+  <p class="etape" style="margin-top:12px">Numéro d'adhérent (facultatif)</p>
+  <input type="text" id="adh" placeholder="Ex. 123456" inputmode="numeric">
+  <p class="note">Facultatif : il aide à inscrire automatiquement dans le logiciel.</p>
+</div>
+
+<div class="card">
+  <p class="etape">4. Copiez le message</p>
+  <button onclick="genere()">Copier mon message</button>
+  <div id="res" style="display:none">
+    <div class="apercu" id="msg"></div>
+    <p class="note">Touchez le texte pour le copier si le bouton n'a pas marché.</p>
+    <p class="etape">5. Collez-le dans le groupe LINE et envoyez-le</p>
+    <button class="sec" onclick="copier()">Copier à nouveau</button>
+  </div>
+  <div class="fin" id="fin">TERMINÉ</div>
+</div>
+
+</div>
+<script>
+function mercredi(){var d=new Date(),add=(3-d.getDay()+7)%7;var m=new Date(d.getFullYear(),d.getMonth(),d.getDate()+add,16,0,0);if(d>m)m.setDate(m.getDate()+7);return m}
+var MERC=mercredi(),JOUR=MERC.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}),DATE_LONG=MERC.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+var TITRE='Inscription pétanque mercredi '+JOUR;
+document.title=TITRE;
+document.getElementById('titre').textContent=TITRE;
+document.getElementById('date').textContent='Mercredi '+DATE_LONG+' · inscriptions jusqu’à 16 h';
+function toggleAide(){var b=document.getElementById('aidebox');b.style.display=b.style.display==='block'?'none':'block'}
+function genere(){
+  var nom=document.getElementById('nom').value.trim();
+  if(!nom){alert('Tapez votre nom complet');document.getElementById('ou').textContent='Où j\'en suis : étape 1 sur 4 · tapez votre nom complet';return}
+  var st=document.querySelector('input[name=st]:checked').value;
+  var lib={inscrit:'inscrit',retard:'retard',absent:'absent'}[st];
+  var parts=[];
+  if(st!=='absent'){if(document.getElementById('tir').checked)parts.push('tireur');if(document.getElementById('fem').checked)parts.push('femme');var adh=document.getElementById('adh').value.trim();if(adh)parts.push('adhérent '+adh);}
+  var extra=parts.length?', '+parts.join(', '):'';
+  var txt=nom+' : '+lib+extra+' · '+JOUR;
+  document.getElementById('msg').textContent=txt;
+  document.getElementById('res').style.display='block';
+  document.getElementById('ou').textContent='Où j\'en suis : étape 4 sur 4 · message prêt';
+  copier();
+}
+function copier(){
+  var t=document.getElementById('msg').textContent;
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){finir()}).catch(function(){finir()});else finir();
+}
+function finir(){
+  document.getElementById('fin').style.display='block';
+  document.getElementById('ou').textContent='Où j\'en suis : terminé. Retournez dans LINE et envoyez le message.';
+}
+</script>
+</body></html>
