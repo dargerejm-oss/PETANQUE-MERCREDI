@@ -804,7 +804,7 @@ function viewPay(){
 }
 function viewEq(){
   var ins=pool(),n=ins.length,h=where("eq")+unpaidWarn();
-  if(S.teams)return h+viewTeamsDone();
+  if(S.teams)return h+placeNewCard()+viewTeamsDone();
   if(n<18)return h+'<div class="card"><div class="warn">Il faut au moins 18 joueurs inscrits.</div><button class="btn" data-a="go" data-s="ins">← Retour aux inscrits</button></div>';
   if(S.mode==='paper')return h+viewPaper();
   var t=Math.ceil(n/3),dbl=3*t-n,tir=ins.filter(function(p){return p.r==='T'}).length;
