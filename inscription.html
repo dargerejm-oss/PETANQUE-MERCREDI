@@ -26,7 +26,7 @@ button.aide{background:#f59e0b;color:#111;width:auto;padding:10px 16px;font-size
 <p class="note" id="date"></p>
 
 <div class="aidebox" id="aidebox">
-Tapez votre nom complet comme il est écrit dans la liste du club. Choisissez « Je viens », « Je viens en retard » ou « Forfait ». Puis touchez « Copier mon message » et collez le texte dans le groupe LINE. Votre inscription compte seulement après l'envoi dans le groupe.
+Tapez votre nom complet comme il est écrit dans la liste du club. Choisissez « Je viens », « Je viens en retard » ou « Forfait ». Puis touchez « Copier mon message » et collez le texte dans LINE, dans le groupe Pétanque. Votre inscription compte seulement après l'envoi dans le groupe.
 </div>
 
 <div class="bandeau" id="ou">Où j'en suis : étape 1 sur 4</div>
@@ -58,7 +58,7 @@ Tapez votre nom complet comme il est écrit dans la liste du club. Choisissez «
   <div id="res" style="display:none">
     <div class="apercu" id="msg"></div>
     <p class="note">Touchez le texte pour le copier si le bouton n'a pas marché.</p>
-    <p class="etape">5. Collez-le dans le groupe LINE et envoyez-le</p>
+    <p class="etape">5. Ouvrez LINE, groupe Pétanque, collez le message et envoyez-le</p>
     <button class="sec" onclick="copier()">Copier à nouveau</button>
   </div>
   <div class="fin" id="fin">TERMINÉ</div>
@@ -93,7 +93,7 @@ function copier(){
 }
 function finir(){
   document.getElementById('fin').style.display='block';
-  document.getElementById('ou').textContent='Où j\'en suis : terminé. Retournez dans LINE et envoyez le message.';
+  document.getElementById('ou').textContent='Où j\'en suis : terminé. Ouvrez LINE, groupe Pétanque, et envoyez le message.';
 }
 </script>
 </body></html>
