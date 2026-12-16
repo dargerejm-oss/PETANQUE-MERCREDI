@@ -11,7 +11,7 @@ android {
         minSdk 26
         targetSdk 36
         versionCode 203
-        versionName "4.80"
+        versionName "4.81"
     }
 
     // Cle de signature PRIVEE : fournie par GitHub (secrets), jamais dans le depot.
