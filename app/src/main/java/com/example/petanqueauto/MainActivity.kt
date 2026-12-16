@@ -95,6 +95,11 @@ class MainActivity : Activity() {
             textSize = 18f
             setOnClickListener { copierListe() }
         }
+        val boutonPdf = Button(this).apply {
+            text = "📄 Exporter la liste en PDF (WhatsApp, LINE, mail)"
+            textSize = 18f
+            setOnClickListener { exporterPdf() }
+        }
         val boutonScan = Button(this).apply {
             text = "🖼️ Lire les captures LINE (inscriptions + photos)"
             textSize = 16f
@@ -129,6 +134,7 @@ class MainActivity : Activity() {
             addView(listeAnnules)
             addView(boutonScan)
             addView(boutonCopier)
+            addView(boutonPdf)
             addView(boutonPhotos)
             addView(boutonEffacer)
             addView(info)
@@ -228,6 +234,29 @@ class MainActivity : Activity() {
         val presse = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         presse.setPrimaryClip(ClipData.newPlainText("Pétanque", contenu))
         Toast.makeText(this, "Liste copiée. Colle-la dans LINE.", Toast.LENGTH_LONG).show()
+    }
+
+    /** Crée le PDF de la liste et ouvre le menu de partage (WhatsApp, LINE, mail…). */
+    private fun exporterPdf() {
+        val etat = Stockage.lire(this)
+        if (etat.inscrits.isEmpty()) {
+            Toast.makeText(this, "Aucun inscrit à exporter", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            val fichier = PdfListe.creer(this, etat)
+            val uri = androidx.core.content.FileProvider.getUriForFile(
+                this, "$packageName.fileprovider", fichier
+            )
+            val envoi = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(envoi, "Envoyer la liste"))
+        } catch (e: Exception) {
+            Toast.makeText(this, "PDF impossible : ${e.message}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun confirmerEffacer() {
