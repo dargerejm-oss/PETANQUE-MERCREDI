@@ -254,6 +254,8 @@ if(S&&S.teams&&S.teams.length<2)S.teams=null;
 if(S)nettoyerRef();
 if(S&&S.teams&&S.teams.length)S.step='home';else if(S&&S.step==='home')S.step='ins';
 if(!S)S=fresh();
+/* date de départ de la semaine : fixée une fois, pour exiger une sauvegarde après cette mise à jour */
+if(!S.wkStart)S.wkStart=Date.now();
 if(S.modeV!==3){S.focus=true;S.modeV=3}
 delete S.tres;
 if(S.price>0)PRICE=S.price;
