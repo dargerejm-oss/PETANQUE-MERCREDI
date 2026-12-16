@@ -1721,8 +1721,14 @@ function jpegsToPdf(jp){
   add('trailer\n<< /Size '+tot+' /Root 1 0 R >>\nstartxref\n'+xo+'\n%%EOF');
   var out=new Uint8Array(off),p=0;parts.forEach(function(b){out.set(b,p);p+=b.length});return out;
 }
-function sendFile(b64,name,mime){
+async function sendFile(b64,name,mime){
   try{if(window.JMNative&&JMNative.shareFile){JMNative.shareFile(b64,name,mime);return}}catch(e){}
+  /* iPhone / navigateur : menu de partage du téléphone (WhatsApp, LINE, Mail…) quand il est disponible */
+  try{
+    var bin=atob(b64),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    var f=new File([u],name,{type:mime});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}
+  }catch(e){if(e&&e.name==='AbortError')return}
   var a=document.createElement('a');a.href='data:'+mime+';base64,'+b64;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);toast('Fichier téléchargé');
 }
 async function resultsPdfB64(){return bytesToB64(jpegsToPdf((await makePages()).map(jpegBytes)))}
