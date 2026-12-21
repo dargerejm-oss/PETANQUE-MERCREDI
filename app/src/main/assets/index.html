@@ -2148,6 +2148,7 @@ function formPaste(){
 }
 
 function lineParseText(){
+  if(!($('linetxt').value||'').trim()){toast('La zone est vide : le collage n’a rien donné. Collez d’abord le texte dans la zone.');return}
   var lines=($('linetxt').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean),e=lines.map(function(l){var i=l.indexOf(':');return i>0&&i<40?{sender:l.slice(0,i),text:l.slice(i+1)}:{sender:'',text:l}});
   S.lineProp=buildProposals(e);S.lineN=e.length;save();render();
 }
@@ -2262,7 +2263,7 @@ function lineCard(){
       '<p class="note">Période (facultatif) : choisissez les deux dates, puis touchez « Voir cette période ». Les messages captés hors de la période sont ignorés.</p>'+(lineDays()?'<p class="note">Messages par jour : '+lineDays()+'</p>':'')+'<input type="date" id="lfrom" value="'+esc(S.lineFrom||'')+'"> au <input type="date" id="lto" value="'+esc(S.lineTo||'')+'"><button class="btn g sm" data-a="linefilter">Voir cette période</button><button class="btn g sm" data-a="linedefault">Fenêtre par défaut</button>';
     h+='<div class="chips"><button class="chip'+(S.lineAll?' on':'')+'" data-a="lineall">Tous les messages reçus</button></div>';
   }else h+='<p class="note">Dans l’appli Android, les inscriptions du groupe LINE se lisent toutes seules. Ici, collez les messages ci-dessous pour essayer.</p>';
-  h+='<div class="card" style="margin-bottom:.5rem"><b>📱 Copier le texte d’une capture LINE (iPhone)</b><ol style="margin:.3rem 0 0 1.1rem;padding:0"><li>Faites une capture d’écran de la conversation LINE.</li><li>Ouvrez la capture dans Photos, appuyez longuement sur le texte, puis touchez <b>Copier</b>.</li><li>Revenez ici, collez dans la zone ci-dessous, puis touchez « Analyser le texte collé ».</li></ol></div>';
+  h+='<div class="card" style="margin-bottom:.5rem"><b>📱 Copier le texte d’une capture LINE (iPhone)</b><ol style="margin:.3rem 0 0 1.1rem;padding:0"><li>Faites une capture d’écran de la conversation LINE.</li><li>Ouvrez la capture dans Photos, appuyez longuement sur le texte, puis touchez <b>Copier</b>.</li><li>Revenez ici, collez dans la zone ci-dessous, puis touchez « Analyser le texte collé ».</li></ol><p class="note" style="margin:.4rem 0 0"><b>Sur Android</b> : ouvrez la capture, touchez le texte avec Google Lens (ou sélectionnez-le avec le doigt), puis touchez Copier. Revenez ici et collez.</p></div>';
   h+='<p class="note">Ou collez des messages (une ligne par message, « Nom : message ») :</p><textarea id="linetxt" placeholder="Deschamps : Malika et Eric tireur"></textarea><button class="btn g sm" data-a="lineparse">Analyser le texte collé</button>';
   var pr=S.lineProp||[];
   h+='<p class="note" style="margin-top:.6rem">Votre prénom ou surnom, ignoré quand il apparaît dans un message (ex. « bonjour Mick ») :</p><input type="text" id="lineme" value="'+esc(moiDefault())+'" placeholder="ex. Mick">';
