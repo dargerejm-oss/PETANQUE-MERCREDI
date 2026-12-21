@@ -702,7 +702,7 @@ function where(step){
 }
 var HELP={
   home:'<p><b>Cette page</b> montre où vous en êtes ce mercredi, en un coup d’œil.</p><p>1. Chaque ligne est une étape : touchez-la pour y aller.<br>2. Les couleurs : <b>vert</b> = fait, <b>orange</b> = à faire, <b>rouge</b> = à régler.<br>3. Cette page s’ouvre au démarrage quand des équipes existent déjà.</p>',
-  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter » (il est inscrit), ou « 📋 Ajouter sans inscrire » (il reste seulement dans la liste générale).<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour un groupe de joueurs qui remplissent un formulaire Google : copiez les réponses depuis Google Sheets et touchez <b>Ajouter les réponses collées</b>, dans la carte en bas de l’écran. Le numéro d’adhérent est repris s’il est indiqué. Les joueurs déjà présents sont mis à jour, les autres sont ajoutés.<br>Pour un surnom : choisissez le bon joueur (« C’est … ? »), l’appli retiendra le surnom la fois suivante. Une photo avec des prénoms reste orange : vérifiez que ce n’est pas la photo de celui qui écrit. Un joueur qui ne vient pas cette semaine : touchez <b>🚫 Pas là cette semaine</b>, il ne sera plus proposé.<br>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b> (ou <b>Lire des captures</b>). L’appli trie tout seule : 🟢 vert = sûr, coché ; 🟠 orange = à confirmer ; 🔴 rouge = à regarder de vos yeux, décoché. Vérifiez les orange et les rouges, puis touchez <b>Ajouter les cochés à la liste</b>. <b>Ne cocher que les verts</b> coche seulement les sûrs. Le champ « Votre prénom » sert à ignorer votre prénom dans les messages.</p>',
+  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter » (il est inscrit), ou « 📋 Ajouter sans inscrire » (il reste seulement dans la liste générale).<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les joueurs qui remplissent un formulaire Google : copiez les réponses depuis Google Sheets (avec ou sans la ligne des titres) et touchez <b>Ajouter les réponses collées</b>, dans la carte en bas de l’écran. Le numéro d’adhérent est repris s’il est indiqué. Les joueurs déjà présents sont mis à jour, les autres sont ajoutés.<br>Pour un surnom : choisissez le bon joueur (« C’est … ? »), l’appli retiendra le surnom la fois suivante. Une photo avec des prénoms reste orange : vérifiez que ce n’est pas la photo de celui qui écrit. Un joueur qui ne vient pas cette semaine : touchez <b>🚫 Pas là cette semaine</b>, il ne sera plus proposé.<br>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b> (ou <b>Lire des captures</b>). L’appli trie tout seule : 🟢 vert = sûr, coché ; 🟠 orange = à confirmer ; 🔴 rouge = à regarder de vos yeux, décoché. Vérifiez les orange et les rouges, puis touchez <b>Ajouter les cochés à la liste</b>. <b>Ne cocher que les verts</b> coche seulement les sûrs. Le champ « Votre prénom » sert à ignorer votre prénom dans les messages.</p>',
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Pour marquer un paiement, cochez <b>Payé</b> à côté de <b>Inscr.</b>, dans l’étape Inscrits : inscription et paiement se font en même temps.<br>3. Cette étape sert à vérifier : le récapitulatif et l’envoi du tableau.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir : « Fermer » vous ramène au récap.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».<br>5. Si les deux scores sont égaux, l’appli vous le signale.<br>6. Remplaçant : touchez « 🔄 Remplaçant » sous une équipe, pour une seule partie.<br>7. « 📤 Envoyer la partie N : PDF + annonce vocale » envoie d’abord le PDF des terrains avec les photos. Un bouton « 🔊 Envoyer l’annonce vocale » apparaît ensuite, pour l’annonce dans un second message. Choisissez WhatsApp, LINE ou mail.</p>',
@@ -2134,14 +2134,25 @@ function lineFetch(){
 /* Réponses d'un formulaire (colonnes : Nom, Tireur, Femme, Numéro d'adhérent, [Si Autre…] ; tabulation, ; ou ,) */
 function formPaste(){
   var yes=function(x){return /^(oui|o|x|1|true|vrai|yes|y|✔|✓)$/i.test((x||'').trim())};
-  var lines=($('formtxt').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean),n=0,maj=0;
-  lines.forEach(function(l){
-    var c=l.indexOf('\t')>=0?l.split('\t'):(l.indexOf(';')>=0?l.split(';'):l.split(','));
-    var name=(c[0]||'').trim();
-    if(/^autre/i.test(name)) name=(c[4]||'').trim();
-    if(!name||/^nom$/i.test(name))return;
+  var sep=function(l){return l.indexOf('\t')>=0?l.split('\t'):(l.indexOf(';')>=0?l.split(';'):l.split(','))};
+  var rows=($('formtxt').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean).map(sep);
+  if(!rows.length){toast('La zone est vide : collez d’abord les réponses.');return}
+  var col={nom:0,tir:1,fem:2,num:3,autre:4};
+  var head=rows[0].map(function(x){return (x||'').trim()});
+  if(head.some(function(x){return /tireur|femme|adh|numéro|numero/i.test(x)})||/^nom/i.test(head[0]||'')){
+    // Ligne d'en-tête reconnue : on lit les colonnes par leur titre, quel que soit l'ordre
+    var f=function(re,ex,def){for(var i=0;i<head.length;i++){if(re.test(head[i])&&!(ex&&ex.test(head[i])))return i}return def};
+    col={nom:f(/nom/i,/autre|adresse|horodat/i,0),tir:f(/tireur/i,null,-1),fem:f(/femme/i,null,-1),num:f(/adh|num/i,null,-1),autre:f(/autre/i,null,-1)};
+    rows=rows.slice(1);
+  }
+  var g=function(c,i){return i>=0&&c[i]!==undefined?(c[i]||'').trim():''};
+  var n=0,maj=0;
+  rows.forEach(function(c){
+    var name=g(c,col.nom);
+    if(/^autre/i.test(name)) name=g(c,col.autre);
+    if(!name||/^nom/i.test(name))return;
     var ex=S.players.filter(function(p){return nrm(p.n)===nrm(name)})[0];
-    var tir=yes(c[1]),fem=yes(c[2]),num=parseInt((c[3]||'').trim(),10);
+    var tir=yes(g(c,col.tir)),fem=yes(g(c,col.fem)),num=parseInt(g(c,col.num),10);
     if(!(num>0&&num<1000))num=0;
     if(ex){ex.in=true;if(tir)ex.r='T';if(fem)ex.f=true;if(num)ex.num=num;maj++}
     else{S.players.push({id:S.nextId++,n:name,r:tir?'T':'',f:fem,in:true,p:false,num:num||undefined});n++}
