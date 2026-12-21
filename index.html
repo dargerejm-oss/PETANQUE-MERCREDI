@@ -702,7 +702,7 @@ function where(step){
 }
 var HELP={
   home:'<p><b>Cette page</b> montre où vous en êtes ce mercredi, en un coup d’œil.</p><p>1. Chaque ligne est une étape : touchez-la pour y aller.<br>2. Les couleurs : <b>vert</b> = fait, <b>orange</b> = à faire, <b>rouge</b> = à régler.<br>3. Cette page s’ouvre au démarrage quand des équipes existent déjà.</p>',
-  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter » (il est inscrit), ou « 📋 Ajouter sans inscrire » (il reste seulement dans la liste générale).<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les joueurs qui remplissent un formulaire Google : copiez les réponses depuis Google Sheets (avec ou sans la ligne des titres) et touchez <b>Ajouter les réponses collées</b>, dans la carte en bas de l’écran. Le numéro d’adhérent est repris s’il est indiqué. Les joueurs déjà présents sont mis à jour, les autres sont ajoutés.<br>Pour un surnom : choisissez le bon joueur (« C’est … ? »), l’appli retiendra le surnom la fois suivante. Une photo avec des prénoms reste orange : vérifiez que ce n’est pas la photo de celui qui écrit. Un joueur qui ne vient pas cette semaine : touchez <b>🚫 Pas là cette semaine</b>, il ne sera plus proposé.<br>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b> (ou <b>Lire des captures</b>). L’appli trie tout seule : 🟢 vert = sûr, coché ; 🟠 orange = à confirmer ; 🔴 rouge = à regarder de vos yeux, décoché. Vérifiez les orange et les rouges, puis touchez <b>Ajouter les cochés à la liste</b>. <b>Ne cocher que les verts</b> coche seulement les sûrs. Le champ « Votre prénom » sert à ignorer votre prénom dans les messages.</p>',
+  ins:'<p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter » (il est inscrit), ou « 📋 Ajouter sans inscrire » (il reste seulement dans la liste générale).<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les joueurs qui remplissent un formulaire Google : copiez les réponses depuis Google Sheets (avec ou sans la ligne des titres) et touchez <b>Ajouter les réponses collées</b>, dans la carte en bas de l’écran. Le numéro d’adhérent est repris s’il est indiqué. Les joueurs déjà présents sont mis à jour, les autres sont ajoutés. Si le lien CSV de la feuille est enregistré (carte, « Lecture automatique »), l’appli lit les réponses toute seule à l’ouverture entre lundi 8 h et mercredi 16 h, en ne gardant que les réponses de la semaine.<br>Pour un surnom : choisissez le bon joueur (« C’est … ? »), l’appli retiendra le surnom la fois suivante. Une photo avec des prénoms reste orange : vérifiez que ce n’est pas la photo de celui qui écrit. Un joueur qui ne vient pas cette semaine : touchez <b>🚫 Pas là cette semaine</b>, il ne sera plus proposé.<br>Pour les inscriptions du groupe LINE : touchez <b>Récupérer les inscriptions</b> (ou <b>Lire des captures</b>). L’appli trie tout seule : 🟢 vert = sûr, coché ; 🟠 orange = à confirmer ; 🔴 rouge = à regarder de vos yeux, décoché. Vérifiez les orange et les rouges, puis touchez <b>Ajouter les cochés à la liste</b>. <b>Ne cocher que les verts</b> coche seulement les sûrs. Le champ « Votre prénom » sert à ignorer votre prénom dans les messages.</p>',
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Pour marquer un paiement, cochez <b>Payé</b> à côté de <b>Inscr.</b>, dans l’étape Inscrits : inscription et paiement se font en même temps.<br>3. Cette étape sert à vérifier : le récapitulatif et l’envoi du tableau.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir : « Fermer » vous ramène au récap.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».<br>5. Si les deux scores sont égaux, l’appli vous le signale.<br>6. Remplaçant : touchez « 🔄 Remplaçant » sous une équipe, pour une seule partie.<br>7. « 📤 Envoyer la partie N : PDF + annonce vocale » envoie d’abord le PDF des terrains avec les photos. Un bouton « 🔊 Envoyer l’annonce vocale » apparaît ensuite, pour l’annonce dans un second message. Choisissez WhatsApp, LINE ou mail.</p>',
@@ -765,7 +765,7 @@ function viewIns(){
     h+='</div>'}
   h+='</div>';
   h+=placeNewCard()+(window.JMNative?lineCard():'')+'<div class="card"><h2>➕ Ajouter un joueur</h2>'+(window.JMNative?'<button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p>':'')+'<div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
-    '<button class="btn b" data-a="addone">Ajouter ce joueur</button><button class="btn g" data-a="addoff">📋 Ajouter sans inscrire (liste générale)</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button>'+'<div class="card" style="margin-top:.6rem"><h3>📋 Réponses d’un formulaire Google</h3><p class="note">Ouvrez la feuille des réponses dans Google Sheets. Sélectionnez les colonnes de <b>Nom</b> jusqu’à <b>Numéro d’adhérent</b> (et la colonne « Si Autre… » si elle existe), copiez-les, puis collez-les ici. Les joueurs déjà dans la liste sont mis à jour, les autres sont ajoutés.</p><textarea id="formtxt" placeholder="Nom	Tireur	Femme	Numéro&#10;Malika	non	oui	12"></textarea><button class="btn b sm" data-a="formpaste">Ajouter les réponses collées</button></div>'+'</div>';
+    '<button class="btn b" data-a="addone">Ajouter ce joueur</button><button class="btn g" data-a="addoff">📋 Ajouter sans inscrire (liste générale)</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button>'+'<div class="card" style="margin-top:.6rem"><h3>📋 Réponses d’un formulaire Google</h3><p class="note">Ouvrez la feuille des réponses dans Google Sheets. Sélectionnez les colonnes de <b>Nom</b> jusqu’à <b>Numéro d’adhérent</b> (et la colonne « Si Autre… » si elle existe), copiez-les, puis collez-les ici. Les joueurs déjà dans la liste sont mis à jour, les autres sont ajoutés.</p><textarea id="formtxt" placeholder="Nom	Tireur	Femme	Numéro&#10;Malika	non	oui	12"></textarea><details style="margin-top:.5rem"><summary>Lecture automatique de la feuille (lundi 8 h → mercredi 16 h)</summary><p class="note">Collez ici le lien CSV de la feuille (Fichier > Partager > Publier sur le Web). L’appli lit la feuille toute seule à l’ouverture pendant cette fenêtre.</p><input type="text" id="formcsv" value="'+esc(kvGet('formCsvUrl'))+'" placeholder="https://docs.google.com/.../pub?output=csv"><button class="btn g sm" data-a="formcsvsave">Enregistrer le lien</button> <button class="btn b sm" data-a="formcsvnow">Lire la feuille maintenant</button></details><button class="btn b sm" data-a="formpaste">Ajouter les réponses collées</button></div>'+'</div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn b sm" data-a="hubdo" data-v="listes">📄 PDF joueurs, équipes et parties</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
@@ -2132,20 +2132,46 @@ function lineFetch(){
   toast(e.length?e.length+' message(s) lu(s)':'Aucun message de la période');
 }
 /* Réponses d'un formulaire (colonnes : Nom, Tireur, Femme, Numéro d'adhérent, [Si Autre…] ; tabulation, ; ou ,) */
-function formPaste(){
+function parseCsv(t){
+  var rows=[],row=[],f='',q=false;
+  for(var i=0;i<t.length;i++){var c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;
+    else if(c==','){row.push(f);f=''}
+    else if(c=='\n'){row.push(f);rows.push(row);row=[];f=''}
+    else if(c!='\r')f+=c;
+  }
+  if(f||row.length){row.push(f);rows.push(row)}
+  return rows.filter(function(r){return r.some(function(x){return (x||'').trim()})});
+}
+function parseSheetDate(s){
+  var m=/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec((s||'').trim());
+  if(!m)return null;
+  return new Date(+m[3],+m[2]-1,+m[1],+m[4],+m[5],+(m[6]||0));
+}
+// Semaine des inscriptions : lundi 8 h de la semaine en cours
+function formWindowStart(now){
+  var d=new Date(now),diff=(d.getDay()+6)%7;
+  return new Date(d.getFullYear(),d.getMonth(),d.getDate()-diff,8,0,0);
+}
+// Fenêtre d'envoi automatique : lundi 8 h → mercredi 16 h
+function formWindowOpen(now){
+  var st=formWindowStart(now);
+  return now>=st && now.getTime()<=st.getTime()+(2*24+8)*3600e3;
+}
+// Lit des lignes (tableau de cases). Ligne de titres reconnue => colonnes par titre, sinon position.
+// since : ne garde que les réponses envoyées après cette date (horodateur).
+function applyFormRows(rows,since){
   var yes=function(x){return /^(oui|o|x|1|true|vrai|yes|y|✔|✓)$/i.test((x||'').trim())};
-  var sep=function(l){return l.indexOf('\t')>=0?l.split('\t'):(l.indexOf(';')>=0?l.split(';'):l.split(','))};
-  var rows=($('formtxt').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean).map(sep);
-  if(!rows.length){toast('La zone est vide : collez d’abord les réponses.');return}
-  var col={nom:0,tir:1,fem:2,num:3,autre:4};
-  var head=rows[0].map(function(x){return (x||'').trim()});
-  if(head.some(function(x){return /tireur|femme|adh|numéro|numero/i.test(x)})||/^nom/i.test(head[0]||'')){
-    // Ligne d'en-tête reconnue : on lit les colonnes par leur titre, quel que soit l'ordre
+  var col={nom:0,tir:1,fem:2,num:3,autre:4,ts:-1};
+  var head=(rows[0]||[]).map(function(x){return (x||'').trim()});
+  if(head.some(function(x){return /tireur|femme|adh|numéro|numero|horodat/i.test(x)})||/^nom/i.test(head[0]||'')){
     var f=function(re,ex,def){for(var i=0;i<head.length;i++){if(re.test(head[i])&&!(ex&&ex.test(head[i])))return i}return def};
-    col={nom:f(/nom/i,/autre|adresse|horodat/i,0),tir:f(/tireur/i,null,-1),fem:f(/femme/i,null,-1),num:f(/adh|num/i,null,-1),autre:f(/autre/i,null,-1)};
+    col={nom:f(/nom/i,/autre|adresse|horodat/i,0),tir:f(/tireur/i,null,-1),fem:f(/femme/i,null,-1),num:f(/adh|num/i,null,-1),autre:f(/autre/i,null,-1),ts:f(/horodat/i,null,-1)};
     rows=rows.slice(1);
   }
   var g=function(c,i){return i>=0&&c[i]!==undefined?(c[i]||'').trim():''};
+  if(since){rows=rows.filter(function(c){var d=parseSheetDate(g(c,col.ts));return d&&d>=since})}
   var n=0,maj=0;
   rows.forEach(function(c){
     var name=g(c,col.nom);
@@ -2157,7 +2183,26 @@ function formPaste(){
     if(ex){ex.in=true;if(tir)ex.r='T';if(fem)ex.f=true;if(num)ex.num=num;maj++}
     else{S.players.push({id:S.nextId++,n:name,r:tir?'T':'',f:fem,in:true,p:false,num:num||undefined});n++}
   });
-  save();render();toast(n+' nouveau(x), '+maj+' déjà inscrit(s) mis à jour');
+  return {n:n,maj:maj};
+}
+function formPaste(){
+  var sep=function(l){return l.indexOf('\t')>=0?l.split('\t'):(l.indexOf(';')>=0?l.split(';'):l.split(','))};
+  var rows=($('formtxt').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean).map(sep);
+  if(!rows.length){toast('La zone est vide : collez d’abord les réponses.');return}
+  var r=applyFormRows(rows,null);
+  save();render();toast(r.n+' nouveau(x), '+r.maj+' déjà inscrit(s) mis à jour');
+}
+// Lecture automatique de la feuille publiée en CSV (fenêtre lundi 8 h → mercredi 16 h)
+function autoFormImport(force){
+  var url=kvGet('formCsvUrl');
+  if(!url){if(force)toast('Collez d’abord le lien CSV de la feuille');return}
+  var now=new Date();
+  if(!force&&!formWindowOpen(now))return;
+  fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.text()}).then(function(t){
+    var r=applyFormRows(parseCsv(t),formWindowStart(now));
+    save();render();
+    if(force||r.n)toast('Feuille lue : '+r.n+' nouveau(x), '+r.maj+' déjà inscrit(s)');
+  }).catch(function(){if(force)toast('Lecture de la feuille impossible. Vérifiez le lien CSV et la connexion.')});
 }
 
 function lineParseText(){
@@ -2626,6 +2671,8 @@ case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez u
     case 'simyes':{var sp=byId(id);if(sp){sp.in=true;S.filter='in'}save();closeModal();render();toast((sp?sp.n:'Joueur')+' inscrit');break}
     case 'simno':{var wasOff=!!(PENDNEW&&PENDNEW.off);if(PENDNEW){S.players.push({id:S.nextId++,n:PENDNEW.n,r:PENDNEW.r,in:!wasOff,p:false});PENDNEW=null}S.filter=wasOff?'all':'in';save();closeModal();render();toast(wasOff?'Nouveau joueur ajouté (non inscrit)':'Nouveau joueur ajouté');break}
     case 'formpaste':formPaste();break;
+    case 'formcsvsave':kvSet('formCsvUrl',($('formcsv').value||'').trim());toast('Lien enregistré');break;
+    case 'formcsvnow':kvSet('formCsvUrl',($('formcsv').value||'').trim());autoFormImport(true);break;
     case 'addbulk':{var c=0;$('bulk').value.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x){S.players.push({id:S.nextId++,n:x,r:'',in:true,p:false});c++}});save();render();toast(c+' joueur(s) ajouté(s)');break}
     case 'auto':gateDraw(function(){closeModal();doAutoDraw();toast('Tirage fait ✔');window.scrollTo(0,0)});break;
     case 'startpaper':S.mode='paper';S.paper={};save();render();break;
@@ -2780,6 +2827,7 @@ window.__jmUpdateErr=function(){toast('Vérification impossible (pas de connexio
 render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
+setTimeout(function(){autoFormImport(false)},3500);
 </script>
 </body>
 </html>
