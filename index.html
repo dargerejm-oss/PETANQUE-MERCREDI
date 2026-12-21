@@ -716,9 +716,9 @@ function readyCard(){
   var rows=[],n=inscrits().length;
   rows.push(n>=18?['ok','Joueurs inscrits : '+n]:['wn','Joueurs inscrits : '+n+' (il en faut au moins 18)']);
   var la=false;try{la=jmLine()&&JMNative.lineAllowed()}catch(e){}
-  rows.push(la?['ok','Lecture des notifications LINE autorisée']:['wn','Lecture des notifications LINE pas autorisée'+(jmLine()?' (voir Inscriptions LINE, étape 1)':' (appli Android seulement)')]);
+  if(window.JMNative)rows.push(la?['ok','Lecture des notifications LINE autorisée']:['wn','Lecture des notifications LINE pas autorisée'+(jmLine()?' (voir Inscriptions LINE, étape 1)':' (appli Android seulement)')]);
   var al=false;try{al=(JMNative.alarmGet()||'').charAt(0)==='1'}catch(e){}
-  rows.push(al?['ok','Rappel du mercredi activé']:['wn','Rappel du mercredi désactivé']);
+  if(window.JMNative)rows.push(al?['ok','Rappel du mercredi activé']:['wn','Rappel du mercredi désactivé']);
   var hb=homBlock().length;rows.push(hb?['wn',hb+' inscrit(s) avec un prénom en double sans précision'] :['ok','Homonymes distingués (ou aucun)']);
   var recent=!!S.lastBackup&&(Date.now()-S.lastBackup)<7*864e5;
   rows.push(recent?['ok','Sauvegarde complète faite cette semaine']:['wn','Pas de sauvegarde complète cette semaine']);
@@ -764,8 +764,8 @@ function viewIns(){
     hom.forEach(function(g){g.forEach(function(p){h+='<div class="prow">'+avHtml(p)+'<span style="font-weight:700">'+esc(p.n)+'</span><input type="text" data-id="'+p.id+'" data-k="pr" placeholder="Précision" value="'+esc(p.pr||'')+'" style="min-width:0"></div>'});h+='<hr>'});
     h+='</div>'}
   h+='</div>';
-  h+=placeNewCard()+'<div class="card"><h2>➕ Ajouter un joueur</h2><div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
-    '<button class="btn b" data-a="addone">Ajouter ce joueur</button><button class="btn g" data-a="addoff">📋 Ajouter sans inscrire (liste générale)</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button></div>';
+  h+=placeNewCard()+(window.JMNative?lineCard():'')+'<div class="card"><h2>➕ Ajouter un joueur</h2>'+(window.JMNative?'<button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p>':'')+'<div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
+    '<button class="btn b" data-a="addone">Ajouter ce joueur</button><button class="btn g" data-a="addoff">📋 Ajouter sans inscrire (liste générale)</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button>'+(window.JMNative?'<div class="card" style="margin-top:.6rem"><h3>📋 Réponses d’un formulaire (sans LINE)</h3><p class="note">Pour éviter de lire LINE : chaque joueur remplit un petit formulaire Google (nom, tireur, femme, payé). Ouvrez les réponses dans Google Sheets, sélectionnez les colonnes Nom, Tireur, Femme, Payé, copiez-les, puis collez-les ici.</p><textarea id="formtxt" placeholder="Nom	Tireur	Femme	Payé&#10;Malika	non	oui	oui"></textarea><button class="btn b sm" data-a="formpaste">Ajouter les réponses collées</button></div>':'')+'</div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn b sm" data-a="hubdo" data-v="listes">📄 PDF joueurs, équipes et parties</button><h2>Liste des joueurs</h2><div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
@@ -1102,7 +1102,7 @@ function viewPlus(){
     '<p class="note" style="margin-top:0">'+(ANX.length?ANX.length+' membres avec leur photo.':'Liste à part des membres du groupe LINE, avec leurs photos.')+'</p><button class="btn b sm" data-a="go" data-s="annex">Ouvrir l’annexe</button> <button class="btn g sm" data-a="anxpick">Importer les membres (fichier)</button><input type="file" accept=".json,application/json" id="anxfile" style="display:none">');
   var mercredi=plusSec('mercredi','📅 Mercredi suivant et rappels',
     finTable()+'<p>Garde tous les noms. Remet à zéro les inscriptions, paiements, équipes et scores. Le résultat de ce mercredi est gardé dans la saison.</p>'+
-    '<div style="margin-top:.6rem">'+alarmCard()+'</div><button class="btn r sm" data-a="reset">Tout effacer</button>');
+    (window.JMNative?'<div style="margin-top:.6rem">'+alarmCard()+'</div>':'')+'<button class="btn r sm" data-a="reset">Tout effacer</button>');
   var ss=seasonStats(),bp=bestPlayers(),saison='';
   if(!ss.wed)saison+='<p class="note" style="margin-top:0">Elles apparaissent après le premier mercredi terminé.</p>';
   else{
@@ -1120,7 +1120,7 @@ function viewPlus(){
     saison+='<h2 style="margin-top:1rem">Meilleurs joueurs (total)</h2>'+bp.map(function(x,i){return '<div class="hist">'+(i+1)+'. <b><span class="lk" data-a="fiche" data-nm="'+esc(x.n)+'" style="text-decoration:underline;cursor:pointer">'+esc(x.n)+'</span></b> : '+x.v+' victoires sur '+x.m+' matchs ('+x.pct+' %), GA '+(x.ga>0?'+':'')+x.ga+'</div>'}).join('');
   }
   var stat=plusSec('saison','📊 Saison',saison);
-  return where('plus')+reglages+sauv+annexe+mercredi+stat;
+  return where('plus')+reglages+sauv+(window.JMNative?annexe:'')+mercredi+stat;
 }
 /* ---------- Affichage grand écran ---------- */
 var BM='cla';
