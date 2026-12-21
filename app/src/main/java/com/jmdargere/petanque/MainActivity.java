@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 77);
         }
         super.onCreate(b);
+        FormSync.schedule(this);
         // l'ecran reste allume pendant le tournoi
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -201,9 +202,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        FormSync.foreground = true;
+        android.content.SharedPreferences fsp = getSharedPreferences(FormSync.PREFS, MODE_PRIVATE);
+        if (fsp.getBoolean("bg", false)) {
+            fsp.edit().putBoolean("bg", false).apply();
+            if (web != null) web.reload();
+        }
         if (web != null) {
             web.evaluateJavascript("window.__jmLine&&window.__jmLine()", null);
         }
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        FormSync.foreground = false;
     }
 
     /* Envoi du fichier vocal avec sa légende (même message) : LINE directement, sinon le menu de partage */

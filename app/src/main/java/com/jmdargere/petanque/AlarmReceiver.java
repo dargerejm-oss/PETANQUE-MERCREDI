@@ -54,8 +54,13 @@ public class AlarmReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent in) {
         try {
+            if (FormSync.ACTION.equals(in.getAction())) {
+                FormSync.run(c);
+                return;
+            }
             if (Intent.ACTION_BOOT_COMPLETED.equals(in.getAction())) {
                 schedule(c);
+                FormSync.schedule(c);
                 return;
             }
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
