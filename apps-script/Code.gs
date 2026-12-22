@@ -4,10 +4,11 @@
 // (l'adresse /exec ne change pas). Type : Application web, Exécuter en tant que : moi, Qui a accès : Tout le monde.
 
 // Colonnes à ne jamais envoyer à l'appli (adresse e-mail des inscrits).
+var ID_FEUILLE = '1nL-gd2pybuB48oSx2MCsdhIGOhDVPJub75LZolsRowQ';
 var COLONNES_PRIVEES = ['Adresse e-mail'];
 
 function doGet(e) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.openById(ID_FEUILLE);
   var sh = ss.getSheetByName('Réponses au formulaire 1') || ss.getSheets()[0];
   var data = sh.getDataRange().getDisplayValues();
   var texte = data.length ? csvDe(data) : '';
