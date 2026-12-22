@@ -173,7 +173,7 @@ public class FormSync {
         List<List<String>> rows = parseCsv(csv);
         if (rows.isEmpty()) return;
         // colonnes : par titre si la ligne de titres est reconnue, sinon par position
-        int nom = 0, tir = 1, fem = 2, num = 3, autre = 4, ts = -1;
+        int nom = 0, tir = 1, fem = 2, num = 3, autre = 4, ts = -1, forf = -1, pres = -1;
         List<String> head = rows.get(0);
         boolean hasHead = false;
         for (String h : head) {
@@ -189,6 +189,8 @@ public class FormSync {
             num = find(head, "adh|num", null, -1);
             autre = find(head, "autre", null, -1);
             ts = find(head, "horodat", null, -1);
+            forf = find(head, "forfait", null, -1);
+            pres = find(head, "présence|presence", null, -1);
             rows = rows.subList(1, rows.size());
         }
 
@@ -220,6 +222,13 @@ public class FormSync {
             for (int i = 0; i < players.length(); i++) {
                 JSONObject p = players.getJSONObject(i);
                 if (nrm(p.optString("n")).equals(nrm(name))) { ex = p; break; }
+            }
+            // forfait : case « Forfait ? » cochée, ou « Présence » qui dit forfait / absent
+            boolean forfait = yes(get(r, forf)) || get(r, pres).toLowerCase().matches("(?s).*(forfait|absent).*");
+            boolean hasStatus = forf >= 0 || pres >= 0;
+            if (hasStatus && forfait) {
+                if (ex != null) ex.put("in", false); // il ne vient pas cette semaine
+                continue;                            // sans forfait, on n'ajoute pas
             }
             if (ex != null) {
                 ex.put("in", true);
