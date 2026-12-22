@@ -2200,6 +2200,18 @@ function formPaste(){
   var r=applyFormRows(rows,null);
   save();render();toast(r.n+' nouveau(x), '+r.maj+' déjà inscrit(s) mis à jour');
 }
+// Chargement du CSV par une balise script (JSONP) : fonctionne aussi sur iPhone
+function csvJsonp(url){
+  return new Promise(function(resolve,reject){
+    var nom='jmcb'+Date.now()+Math.floor(Math.random()*1000),s=document.createElement('script');
+    var fin=function(){clearTimeout(minu);try{delete window[nom]}catch(e){window[nom]=undefined}if(s.parentNode)s.parentNode.removeChild(s)};
+    var minu=setTimeout(function(){fin();reject(new Error('delai'))},20000);
+    window[nom]=function(txt){fin();if(typeof txt==='string')resolve(txt);else reject(new Error('format'))};
+    s.onerror=function(){fin();reject(new Error('reseau'))};
+    s.src=url+(url.indexOf('?')>=0?'&':'?')+'callback='+nom;
+    document.head.appendChild(s);
+  });
+}
 // Lecture automatique de la feuille publiée en CSV (fenêtre lundi 8 h → mercredi 16 h)
 function autoFormImport(force){
   var url=kvGet('formCsvUrl');
@@ -2208,7 +2220,9 @@ function autoFormImport(force){
   if(!force&&!formWindowOpen(now))return;
   // Sur Android (APK) : lecture directe par l'appli, sans le navigateur
   if(force&&window.JMNative&&typeof JMNative.formNow==='function'){toast('Lecture de la feuille…');JMNative.formNow(url);return}
-  fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.text()}).then(function(t){
+  // Script Google (iPhone, web) : chargement JSONP, qui ne passe pas par la règle CORS du navigateur
+  var lecture=/script\.google(usercontent)?\.com/.test(url)?csvJsonp(url):fetch(url,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('http');return r.text()});
+  lecture.then(function(t){
     var r=applyFormRows(parseCsv(t),formWindowStart(now));
     save();render();
     if(force||r.n)toast('Feuille lue : '+r.n+' nouveau(x), '+r.maj+' déjà inscrit(s)');
