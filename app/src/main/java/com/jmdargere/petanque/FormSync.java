@@ -103,6 +103,12 @@ public class FormSync {
         }
     }
 
+    /** Lecture immediate, demandee par le bouton « Lire la feuille maintenant » (sans navigateur). */
+    static void runNow(Context c, String url) throws Exception {
+        String csv = download(url);
+        merge(c, csv, windowStart(Calendar.getInstance()).getTimeInMillis());
+    }
+
     static String download(String u) throws Exception {
         HttpURLConnection con = (HttpURLConnection) new URL(u).openConnection();
         con.setConnectTimeout(15000);

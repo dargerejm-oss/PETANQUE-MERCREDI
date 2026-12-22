@@ -563,6 +563,19 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        /* lecture de la feuille par l'appli elle-meme (pas de blocage du navigateur), puis rechargement de la page */
+        @JavascriptInterface
+        public void formNow(final String url) {
+            new Thread(() -> {
+                try {
+                    FormSync.runNow(MainActivity.this, url == null ? "" : url.trim());
+                    runOnUiThread(() -> { if (web != null) web.reload(); });
+                } catch (Exception e) {
+                    runOnUiThread(() -> { if (web != null) web.evaluateJavascript("toast('Lecture de la feuille impossible. Vérifiez le lien et la connexion.')", null); });
+                }
+            }).start();
+        }
+
         /* stockage des donnees de la page dans des fichiers de l'appli (pas de limite de 5 Mo) */
         private java.io.File kvFile(String key) {
             java.io.File dir = new java.io.File(getFilesDir(), "kv");
