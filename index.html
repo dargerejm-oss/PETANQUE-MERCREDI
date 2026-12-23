@@ -2199,10 +2199,14 @@ function applyFormRows(rows,since){
     var hasStatus=col.forf>=0||col.pres>=0;
     var tsv=col.ts>=0?parseSheetDate(g(c,col.ts)):null,tsm=tsv?tsv.getTime():0;
     if(hasStatus&&forfait){
-      if(ex){ex.in=false;ex.forf=true;if(tsm)ex.ts=tsm;maj++}   // il retire sa venue
+      if(ex){ex.in=false;ex.forf=true;maj++}   // il retire sa venue ; son heure d'inscription reste la sienne
       return;                     // sans forfait, on ne l'ajoute pas
     }
-    if(ex){ex.in=true;ex.forf=false;if(tsm)ex.ts=tsm;if(tir)ex.r='T';if(fem)ex.f=true;if(num)ex.num=num;maj++}
+    if(ex){
+      // Renvoi du formulaire : l'heure de la première inscription est gardée ; seul un retour après forfait prend une nouvelle heure
+      var revient=!!ex.forf||!ex.ts;
+      ex.in=true;ex.forf=false;if(tsm&&revient)ex.ts=tsm;if(tir)ex.r='T';if(fem)ex.f=true;if(num)ex.num=num;maj++
+    }
     else{S.players.push({id:S.nextId++,n:name,r:tir?'T':'',f:fem,in:true,p:false,num:num||undefined,ts:tsm||undefined,forf:false});n++}
   });
   if(col.ts>=0)rebalance();

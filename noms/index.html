@@ -42,7 +42,7 @@
   </section>
 </main>
 <footer>
-  Liste publique : seuls les noms et l'ordre d'arrivée sont affichés. Les réponses comptent pour la semaine en cours, depuis le lundi 8 h. Une personne qui renvoie le formulaire ne compte qu'une fois, avec sa dernière réponse.
+  Liste publique : seuls les noms et l'ordre d'arrivée sont affichés. Les réponses comptent pour la semaine en cours, depuis le lundi 8 h. Une personne qui renvoie le formulaire garde sa place d'origine. Un forfait la retire de la liste.
 </footer>
 
 <script>
@@ -79,13 +79,16 @@ function forfait(presence){
 function afficher(lignes){
   var debut = debutSemaine();
   var parNom = {};
-  lignes.forEach(function(l){
-    var nom = (l.nom || '').trim();
-    var d = lireDate(l.ts);
-    if(!nom || !d || d < debut || forfait(l.presence)) return;
-    var cle = nom.toLowerCase();
-    // Une personne qui renvoie le formulaire : on garde la dernière réponse
-    if(!parNom[cle] || parNom[cle].d < d) parNom[cle] = { nom: nom, d: d };
+  var tries = lignes.map(function(l){
+      return { nom: (l.nom || '').trim(), d: lireDate(l.ts), presence: l.presence };
+    }).filter(function(l){ return l.nom && l.d && l.d >= debut; })
+    .sort(function(a, b){ return a.d - b.d; });
+  tries.forEach(function(l){
+    var cle = l.nom.toLowerCase();
+    // Forfait ou absence : la personne sort de la liste ; un retour la remet en fin de file
+    if(forfait(l.presence)){ delete parNom[cle]; return; }
+    // Renvoi du formulaire : on garde la première inscription (heure et place)
+    if(!parNom[cle]) parNom[cle] = { nom: l.nom, d: l.d };
   });
   var liste = Object.keys(parNom).map(function(k){ return parNom[k]; });
   liste.sort(function(a, b){ return a.d - b.d; });
