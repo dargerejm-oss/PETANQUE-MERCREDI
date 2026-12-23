@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pétanque Mercredi – Où en est-on ?</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:18px;line-height:1.4}
+  header{background:#1f6f43;color:#fff;padding:1rem 1.2rem}
+  header h1{margin:0;font-size:1.5rem}
+  main{padding:1rem 1.2rem;max-width:640px;margin:0 auto}
+  .bloc{background:#fff;border-radius:12px;padding:1rem;margin:0 0 1rem;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .gros{font-size:2rem;font-weight:700;margin:0}
+  .note{font-size:.95rem;color:#55606e;margin:.3rem 0 0}
+  h2{font-size:1.2rem;margin:.2rem 0 .6rem}
+  ol{padding-left:1.8rem;margin:0}
+  li{padding:.25rem 0;border-bottom:1px solid #eef1f4}
+  li:last-child{border-bottom:none}
+  .rang{color:#8a94a0;font-size:.9rem;margin-left:.4rem}
+  .vide{color:#8a94a0}
+  footer{color:#55606e;font-size:.9rem;padding:0 1.2rem 2rem;max-width:640px;margin:0 auto}
+</style>
+</head>
+<body>
+<header><h1>🎯 Pétanque Mercredi – Où en est-on ?</h1></header>
+<main>
+  <section class="bloc">
+    <p class="gros" id="inscrits">Chargement…</p>
+    <p class="note" id="attente-resume"></p>
+    <p class="note" id="maj"></p>
+  </section>
+
+  <section class="bloc">
+    <h2>Inscrits (48 places)</h2>
+    <ol id="liste-inscrits"></ol>
+  </section>
+
+  <section class="bloc">
+    <h2>Liste d'attente</h2>
+    <ol id="liste-attente"></ol>
+  </section>
+</main>
+<footer>
+  Liste publique : seuls les noms et l'ordre d'arrivée sont affichés. Les réponses comptent pour la semaine en cours, depuis le lundi 8 h. Une personne qui renvoie le formulaire ne compte qu'une fois, avec sa dernière réponse.
+</footer>
+
+<script>
+var URL_NOMS = 'https://script.google.com/macros/s/AKfycbwWLDctG4YCB2JIQ8LTHkU7D-elsKflmVrSbz_bfPZDRycQLSCWa_FRhZWFljJ9sBVM/exec';
+var PLACES = 48;
+
+function echapper(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+// Horodateur du formulaire : « jj/mm/aaaa hh:mm:ss »
+function lireDate(s){
+  var m = /^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec((s || '').trim());
+  if(!m) return null;
+  return new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +(m[6] || 0));
+}
+
+// Lundi 8 h de la semaine en cours (ou du lundi précédent si on est avant)
+function debutSemaine(){
+  var n = new Date();
+  var d = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  d.setHours(8, 0, 0, 0);
+  if(n < d) d.setDate(d.getDate() - 7);
+  return d;
+}
+
+function forfait(presence){
+  return /forfait|absent|^\s*non\b/i.test(presence || '');
+}
+
+function afficher(lignes){
+  var debut = debutSemaine();
+  var parNom = {};
+  lignes.forEach(function(l){
+    var nom = (l.nom || '').trim();
+    var d = lireDate(l.ts);
+    if(!nom || !d || d < debut || forfait(l.presence)) return;
+    var cle = nom.toLowerCase();
+    // Une personne qui renvoie le formulaire : on garde la dernière réponse
+    if(!parNom[cle] || parNom[cle].d < d) parNom[cle] = { nom: nom, d: d };
+  });
+  var liste = Object.keys(parNom).map(function(k){ return parNom[k]; });
+  liste.sort(function(a, b){ return a.d - b.d; });
+
+  var inscrits = liste.slice(0, PLACES);
+  var attente = liste.slice(PLACES);
+
+  document.getElementById('inscrits').textContent = 'Inscrits : ' + inscrits.length + ' / ' + PLACES;
+  document.getElementById('attente-resume').textContent =
+    attente.length ? 'Liste d’attente : ' + attente.length + ' personne(s)' : 'Pas de liste d’attente pour le moment';
+
+  document.getElementById('liste-inscrits').innerHTML = inscrits.length
+    ? inscrits.map(function(p){ return '<li>' + echapper(p.nom) + '</li>'; }).join('')
+    : '<li class="vide">Aucune inscription pour le moment</li>';
+
+  document.getElementById('liste-attente').innerHTML = attente.length
+    ? attente.map(function(p, i){
+        return '<li>' + echapper(p.nom) + '<span class="rang">#' + (i + 1) + '</span></li>';
+      }).join('')
+    : '<li class="vide">Personne sur la liste d’attente</li>';
+
+  document.getElementById('maj').textContent = 'Mis à jour à ' + new Date().toLocaleTimeString('fr-FR', {hour:'2-digit', minute:'2-digit'});
+}
+
+function charger(){
+  var nomCb = 'pmCb' + Date.now();
+  var delai = setTimeout(function(){
+    document.getElementById('inscrits').textContent = 'Impossible de charger la liste';
+    delete window[nomCb];
+  }, 15000);
+  window[nomCb] = function(data){
+    clearTimeout(delai);
+    delete window[nomCb];
+    afficher(Array.isArray(data) ? data : []);
+  };
+  var s = document.createElement('script');
+  s.src = URL_NOMS + '?callback=' + nomCb;
+  document.body.appendChild(s);
+}
+
+charger();
+</script>
+</body>
+</html>
