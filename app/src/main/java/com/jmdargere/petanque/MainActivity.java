@@ -1039,6 +1039,11 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void closeApp() {
+            runOnUiThread(() -> finish());
+        }
+
+        @JavascriptInterface
         public void stopSpeak() {
             runOnUiThread(() -> {
                 if (tts != null) {
