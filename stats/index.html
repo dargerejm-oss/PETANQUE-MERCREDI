@@ -54,7 +54,10 @@ function echapper(s){
 }
 
 function afficher(data){
-  var joueurs = (data && data.joueurs) || [];
+  var joueurs = ((data && data.joueurs) || []).slice().sort(function(a,b){
+    var ra = a.r ? +a.r : 1e9, rb = b.r ? +b.r : 1e9;
+    return ra - rb;
+  });
   document.getElementById('maj').textContent = data && data.maj ? 'Mis à jour le ' + data.maj + ' (heure de Thaïlande)' : '';
   var corps = document.getElementById('corps');
   if(!joueurs.length){
