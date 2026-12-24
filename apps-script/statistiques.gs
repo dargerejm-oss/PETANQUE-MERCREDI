@@ -10,6 +10,7 @@
 // 4. Lien d'envoi (dans l'appli, section « Statistiques en ligne ») : l'adresse /exec suivie de
 //    ?action=ecrire&k=VOTRE_MOT_DE_PASSE
 // 5. Lien de lecture (page publique) : l'adresse /exec seule.
+// Mise à jour : l'heure de mise à jour est écrite en texte, heure de Thaïlande.
 
 var NOM_FEUILLE = 'Statistiques Pétanque';
 
@@ -46,6 +47,7 @@ function doGet(e) {
     try { donnees = JSON.parse(p.d || '[]'); } catch (err) { return repondre({ ok: false, erreur: 'format' }, cb); }
     var sh = feuille();
     sh.clear();
+    sh.getRange('A:A').setNumberFormat('@'); // la date reste du texte : pas de conversion par Google Sheets
     sh.appendRow(['Mise à jour', 'Rang', 'Joueur', 'Victoires', 'Matchs', 'Pourcentage', 'Présences']);
     var maj = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm');
     donnees.forEach(function (j) {
@@ -59,5 +61,10 @@ function doGet(e) {
   var joueurs = v.slice(1).filter(function (r) { return r[2]; }).map(function (r) {
     return { r: r[1], n: r[2], v: r[3], m: r[4], p: r[5], s: r[6] };
   });
-  return repondre({ maj: v.length > 1 ? String(v[1][0]) : '', joueurs: joueurs }, cb);
+  var maj = '';
+  if (v.length > 1) {
+    var m0 = v[1][0];
+    maj = (m0 instanceof Date) ? Utilities.formatDate(m0, 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : String(m0);
+  }
+  return repondre({ maj: maj, joueurs: joueurs }, cb);
 }
