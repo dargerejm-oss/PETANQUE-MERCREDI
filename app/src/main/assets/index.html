@@ -455,10 +455,10 @@ function sc(p,m,s){var v=(S.scores[p+'-'+m]||[])[s];return (v===undefined||v===n
 function partyComplete(p){return schedule(T())[p].matches.every(function(mt,m){return mt&&sc(p,m,0)!==''&&sc(p,m,1)!==''})}
 function stats(){
   var t=T(),st={},i,total=0,done=0,sch=schedule(t);
-  for(i=1;i<=t;i++)st[i]={n:i,v:0,pf:0,pa:0,pts:[null,null,null]};
+  for(i=1;i<=t;i++)st[i]={n:i,v:0,pf:0,pa:0,pts:[null,null,null],gaP:[null,null,null]};
   sch.forEach(function(rd,p){rd.matches.forEach(function(mt,m){
     if(!mt)return;total++;var a=sc(p,m,0),b=sc(p,m,1);if(a===''||b==='')return;done++;
-    var A=st[mt[0]],B=st[mt[1]];A.pf+=a;A.pa+=b;B.pf+=b;B.pa+=a;A.pts[p]=a;B.pts[p]=b;if(a>b)A.v++;else if(b>a)B.v++;
+    var A=st[mt[0]],B=st[mt[1]];A.pf+=a;A.pa+=b;B.pf+=b;B.pa+=a;A.pts[p]=a;B.pts[p]=b;A.gaP[p]=a-b;B.gaP[p]=b-a;if(a>b)A.v++;else if(b>a)B.v++;
   })});
   var arr=[];for(i=1;i<=t;i++){st[i].ga=st[i].pf-st[i].pa;arr.push(st[i])}
   arr.sort(function(x,y){return y.v-x.v||y.ga-x.ga||y.pf-x.pf||x.n-y.n});
@@ -711,7 +711,7 @@ var HELP={
   pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB. La liste est classée par ordre alphabétique.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Pour marquer un paiement, cochez <b>Payé</b> à côté de <b>Inscr.</b>, dans l’étape Inscrits : inscription et paiement se font en même temps.<br>3. Cette étape sert à vérifier : le récapitulatif et l’envoi du tableau.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir : « Fermer » vous ramène au récap.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13.<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement.<br>4. Une erreur ? Touchez « Annuler le dernier score ».<br>5. Si les deux scores sont égaux, l’appli vous le signale.<br>6. Remplaçant : touchez « 🔄 Remplaçant » sous une équipe, pour une seule partie.<br>7. « 📤 Envoyer la partie N : PDF » envoie le PDF des terrains avec les photos. Choisissez WhatsApp, LINE ou mail. Le bouton « 📑 PDF liste des noms (les 3 parties) » fait un PDF des noms des trois parties, sans annonce.</p>',
-  cla:'<p><b>Cette étape</b> montre le classement des joueurs.</p><p>1. Le classement se fait au pourcentage de victoires, à partir de trois matchs joués.<br>2. Les joueurs qui ont moins de trois matchs sont en bas, sans rang.<br>3. Touchez le nom d’un joueur pour voir sa fiche : mercredis, victoires quand il tire ou quand il pointe, partenaires et progression.<br>3bis. Sous le tableau des joueurs, le bouton « PDF du classement des joueurs » crée un PDF pour WhatsApp, LINE ou mail.<br>4. Ajoutez la photo des équipes gagnantes.<br>5. Le bouton violet crée le PDF des résultats.<br>6. Le bouton vert envoie le classement dans LINE.<br>7. Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
+  cla:'<p><b>Cette étape</b> montre le classement des joueurs.</p><p>Les colonnes GA1, GA2 et GA3 donnent le goal average de chaque partie (points marqués moins points encaissés, avec le signe). La colonne Goal avg est le total des trois.</p><p>1. Le classement se fait au pourcentage de victoires, à partir de trois matchs joués.<br>2. Les joueurs qui ont moins de trois matchs sont en bas, sans rang.<br>3. Touchez le nom d’un joueur pour voir sa fiche : mercredis, victoires quand il tire ou quand il pointe, partenaires et progression.<br>3bis. Sous le tableau des joueurs, le bouton « PDF du classement des joueurs » crée un PDF pour WhatsApp, LINE ou mail.<br>4. Ajoutez la photo des équipes gagnantes.<br>5. Le bouton violet crée le PDF des résultats.<br>6. Le bouton vert envoie le classement dans LINE.<br>7. Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
   plus:'<p><b>Cette étape</b> regroupe les réglages et les sauvegardes.</p><p>1. <b>Annexe</b> : liste de tous les membres du groupe LINE, avec leurs photos. Touchez un nom pour l’ajouter comme joueur.<br>2. <b>Importer les membres (fichier)</b> : à faire une fois sur chaque téléphone.<br>3. <b>Sauvegarde par mail</b> : envoie le PDF et une sauvegarde complète.<br>4. <b>♻️ Restaurer une sauvegarde</b> : pour remettre vos données sur un nouveau téléphone. Cela remplace les données actuelles.<br>5. <b>Nouveau mercredi</b> : pour recommencer la semaine. Les noms sont gardés.<br>6. <b>Avant « Nouveau mercredi »</b> : envoyez d’abord la sauvegarde par mail.<br>7. <b>Mode simple</b> (Réglages) : une seule étape à l’écran. Le bouton « ☰ autres étapes » ouvre le menu ; « Mode simple : arrêter » revient à l’affichage complet.<br>8. <b>Dans l’annexe</b> : « Chercher les doublons » montre les noms en double ; « Garder celle-ci » efface les autres lignes du même nom.</p>'
 };
 /* ---------- Vues ---------- */
@@ -993,11 +993,11 @@ function viewParty(){
   return h;
 }
 function rankTable(){
-  var s=stats(),h='<div style="overflow-x:auto"><table><tr><th>Rang</th><th style="text-align:left">Équipe</th><th>V</th><th>P1</th><th>P2</th><th>P3</th><th>Marqués</th><th>Encaiss.</th><th>Goal avg</th></tr>';
+  var s=stats(),h='<div style="overflow-x:auto"><table><tr><th>Rang</th><th style="text-align:left">Équipe</th><th>V</th><th>GA1</th><th>GA2</th><th>GA3</th><th>Marqués</th><th>Encaiss.</th><th>Goal avg</th></tr>';
   s.arr.forEach(function(t){
     var cls=s.done>0&&t.rank<=3?' class="p'+t.rank+'"':'';var med=t.rank===1?'🥇':t.rank===2?'🥈':t.rank===3?'🥉':t.rank;
     h+='<tr'+cls+'><td class="rk">'+med+'</td><td class="nm">'+esc(tname(t.n))+'<small>'+tNamesDisp(t.n).map(function(x){return femH(x)}).join(', ')+'</small></td><td><b>'+t.v+'</b></td>'+
-      t.pts.map(function(x){return '<td>'+(x===null?'–':x)+'</td>'}).join('')+'<td>'+t.pf+'</td><td>'+t.pa+'</td><td class="'+(t.ga>0?'pos':t.ga<0?'neg':'')+'">'+(t.ga>0?'+':'')+t.ga+'</td></tr>';
+      t.gaP.map(function(x){return '<td class="'+(x>0?'pos':x<0?'neg':'')+'">'+(x===null?'–':(x>0?'+':'')+x)+'</td>'}).join('')+'<td>'+t.pf+'</td><td>'+t.pa+'</td><td class="'+(t.ga>0?'pos':t.ga<0?'neg':'')+'">'+(t.ga>0?'+':'')+t.ga+'</td></tr>';
   });
   return h+'</table></div>';
 }
@@ -1697,11 +1697,11 @@ async function makePages(){
   }
   var P2=newPage('Classement complet',sub);c=P2.c;var y0=190;
   c.fillStyle='#14532d';c.fillRect(40,y0,PW-80,60);c.fillStyle='#fff';c.font='bold 26px sans-serif';
-  [['Rang',50],['Équipe',150],['V',820],['P1',880],['P2',945],['P3',1010],['Goal avg',1075]].forEach(function(h){c.fillText(h[0],h[1],y0+40)});
+  [['Rang',50],['Équipe',150],['V',820],['GA1',880],['GA2',945],['GA3',1010],['Goal avg',1075]].forEach(function(h){c.fillText(h[0],h[1],y0+40)});
   st.arr.forEach(function(t,i){var y=y0+60+i*84;c.fillStyle=i<3?['#fff8d6','#eceff1','#fbe9dc'][i]:'#fff';c.fillRect(40,y,PW-80,84);
     c.strokeStyle='#ddd';c.lineWidth=1;c.strokeRect(40,y,PW-80,84);c.fillStyle='#000';c.font='bold 32px sans-serif';c.fillText(t.rank,60,y+58);
     c.fillText('Équipe '+t.n,150,y+36);c.fillStyle='#345';var nmz=tNamesDisp(t.n).join(', '),fsz=22;c.font=fsz+'px sans-serif';while(c.measureText(nmz).width>930&&fsz>14){fsz--;c.font=fsz+'px sans-serif'}c.fillText(nmz,150,y+72);
-    c.fillStyle='#000';c.font='bold 30px sans-serif';c.fillText(t.v,825,y+58);c.font='28px sans-serif';t.pts.forEach(function(x,k){c.fillText(x===null?'–':x,885+k*65,y+58)});
+    c.fillStyle='#000';c.font='bold 30px sans-serif';c.fillText(t.v,825,y+58);c.font='28px sans-serif';t.gaP.forEach(function(x,k){c.fillStyle=x>0?'#2e7d32':x<0?'#c62828':'#000';c.fillText(x===null?'–':(x>0?'+':'')+x,885+k*65,y+58)});
     c.fillStyle=t.ga>0?'#2e7d32':t.ga<0?'#c62828':'#000';c.font='bold 30px sans-serif';c.fillText((t.ga>0?'+':'')+t.ga,1090,y+58)});
   var P3=newPage('Tous les scores',sub);c=P3.c;var y3=200,P3first=P3,extraS=[];
   function chkS(h){if(y3+h>PH-100){P3=newPage('Tous les scores (suite)',sub);extraS.push(P3);c=P3.c;y3=200}}
