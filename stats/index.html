@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pétanque Mercredi – Statistiques</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:17px;line-height:1.4}
+  header{background:#1f6f43;color:#fff;padding:1rem 1.2rem}
+  header h1{margin:0;font-size:1.5rem}
+  main{padding:1rem 1.2rem;max-width:720px;margin:0 auto}
+  .bloc{background:#fff;border-radius:12px;padding:1rem;margin:0 0 1rem;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow-x:auto}
+  .note{font-size:.95rem;color:#55606e;margin:.3rem 0 0}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:.4rem .3rem;border-bottom:1px solid #eef1f4;text-align:left}
+  th{font-size:.9rem;color:#55606e}
+  td.num,th.num{text-align:right;white-space:nowrap}
+  tr.sans{color:#8a94a0}
+  footer{color:#55606e;font-size:.9rem;padding:0 1.2rem 2rem;max-width:720px;margin:0 auto}
+</style>
+</head>
+<body>
+<header><h1>🏆 Pétanque Mercredi – Statistiques</h1></header>
+<main>
+  <section class="bloc">
+    <p class="note" id="maj"></p>
+    <table>
+      <thead><tr><th>Rang</th><th>Joueur</th><th class="num">Victoires</th><th class="num">Matchs</th><th class="num">%</th><th class="num">Présences</th></tr></thead>
+      <tbody id="corps"><tr><td colspan="6">Chargement…</td></tr></tbody>
+    </table>
+  </section>
+</main>
+<footer>
+  Classement de la saison au pourcentage de victoires, à partir de 3 matchs. Les joueurs qui ont moins de 3 matchs sont en bas, sans rang. Présences = nombre de mercredis joués. Seuls les noms et ces chiffres sont affichés.
+</footer>
+
+<script>
+// Lien de lecture du script « Statistiques » (adresse /exec, sans mot de passe)
+var URL_STATS = '';
+
+function echapper(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+
+function afficher(data){
+  var joueurs = (data && data.joueurs) || [];
+  document.getElementById('maj').textContent = data && data.maj ? 'Mis à jour le ' + data.maj + ' (heure de Thaïlande)' : '';
+  var corps = document.getElementById('corps');
+  if(!joueurs.length){
+    corps.innerHTML = '<tr><td colspan="6">Pas encore de statistiques.</td></tr>';
+    return;
+  }
+  corps.innerHTML = joueurs.map(function(j){
+    var sans = !j.r;
+    return '<tr' + (sans ? ' class="sans"' : '') + '>' +
+      '<td>' + (sans ? '–' : j.r) + '</td>' +
+      '<td>' + echapper(j.n) + '</td>' +
+      '<td class="num">' + j.v + '</td>' +
+      '<td class="num">' + j.m + '</td>' +
+      '<td class="num">' + j.p + ' %</td>' +
+      '<td class="num">' + j.s + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+function charger(){
+  if(!URL_STATS){
+    document.getElementById('corps').innerHTML = '<tr><td colspan="6">Lien non configuré.</td></tr>';
+    return;
+  }
+  var nomCb = 'pmSt' + Date.now();
+  var s = document.createElement('script');
+  var delai = setTimeout(function(){
+    document.getElementById('corps').innerHTML = '<tr><td colspan="6">Impossible de charger les statistiques.</td></tr>';
+    delete window[nomCb];
+  }, 15000);
+  window[nomCb] = function(data){
+    clearTimeout(delai);
+    delete window[nomCb];
+    afficher(data);
+  };
+  s.src = URL_STATS + (URL_STATS.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + nomCb;
+  document.body.appendChild(s);
+}
+
+charger();
+</script>
+</body>
+</html>
