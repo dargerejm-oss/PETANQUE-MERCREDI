@@ -25,6 +25,12 @@ function feuille() {
   return SpreadsheetApp.openById(id).getSheets()[0];
 }
 
+// Heure écrite en texte (heure de Thaïlande) : Google Sheets ne la convertit pas en date
+function dateTexte(d) {
+  return Utilities.formatDate(d, 'Asia/Bangkok', 'dd/MM/yyyy') + " à " +
+    Utilities.formatDate(d, 'Asia/Bangkok', "HH'h'mm") + ' (Thaïlande)';
+}
+
 function repondre(obj, callback) {
   var txt = JSON.stringify(obj);
   if (callback) {
@@ -49,7 +55,7 @@ function doGet(e) {
     sh.clear();
     sh.getRange('A:A').setNumberFormat('@'); // la date reste du texte : pas de conversion par Google Sheets
     sh.appendRow(['Mise à jour', 'Rang', 'Joueur', 'Victoires', 'Matchs', 'Pourcentage', 'Présences']);
-    var maj = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm');
+    var maj = dateTexte(new Date());
     donnees.forEach(function (j) {
       sh.appendRow([maj, j.r || '', j.n, j.v, j.m, j.p, j.s]);
     });
@@ -64,7 +70,7 @@ function doGet(e) {
   var maj = '';
   if (v.length > 1) {
     var m0 = v[1][0];
-    maj = (m0 instanceof Date) ? Utilities.formatDate(m0, 'Asia/Bangkok', 'dd/MM/yyyy HH:mm') : String(m0);
+    maj = (m0 instanceof Date) ? dateTexte(m0) : String(m0);
   }
   return repondre({ maj: maj, joueurs: joueurs }, cb);
 }

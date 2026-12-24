@@ -58,7 +58,7 @@ function afficher(data){
     var ra = a.r ? +a.r : 1e9, rb = b.r ? +b.r : 1e9;
     return ra - rb;
   });
-  document.getElementById('maj').textContent = data && data.maj ? 'Mis à jour le ' + data.maj + ' (heure de Thaïlande)' : '';
+  document.getElementById('maj').textContent = data && data.maj ? 'Mis à jour : ' + data.maj : '';
   var corps = document.getElementById('corps');
   if(!joueurs.length){
     corps.innerHTML = '<tr><td colspan="6">Pas encore de statistiques.</td></tr>';
