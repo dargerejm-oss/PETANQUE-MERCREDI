@@ -51,6 +51,8 @@ public class MainActivity extends Activity {
     private android.speech.tts.TextToSpeech tts;
     private boolean ttsReady;
     private String ttsPending;
+    /* annonce d'un score : prévenir la page quand la voix a fini de parler */
+    private boolean annonceRetour = false;
     /* Voix plus forte : chaque phrase est synthétisée dans un fichier puis jouée avec un gain */
     private static final int GAIN_VOIX_MB = 900; /* +9 dB, sans déformer */
     private final java.util.ArrayDeque<String> aDire = new java.util.ArrayDeque<>();
@@ -517,6 +519,7 @@ public class MainActivity extends Activity {
     private void suivantVoix() {
         String q = aDire.poll();
         if (q == null) {
+            if (annonceRetour) { annonceRetour = false; jsVsc("said", ""); }
             return;
         }
         fichierVoix = new java.io.File(getCacheDir(), "voix" + (numVoix++ % 4) + ".wav");
@@ -1116,6 +1119,13 @@ public class MainActivity extends Activity {
                     say(text);
                 }
             });
+        }
+
+        /* annonce d'un score, puis signal "said" à la page quand c'est dit */
+        @JavascriptInterface
+        public void speakThen(final String text) {
+            annonceRetour = true;
+            speak(text);
         }
 
         @JavascriptInterface
