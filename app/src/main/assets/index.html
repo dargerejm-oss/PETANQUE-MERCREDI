@@ -2600,15 +2600,16 @@ function vscParse(txt,p){
   // noms des joueurs de chaque équipe de cette partie (tireur en priorité)
   var hits=[];
   sch.matches.forEach(function(mt,m){if(!mt)return;[0,1].forEach(function(s){
-    pMem(p,mt[s]).forEach(function(id){var q=byId(id);if(!q)return;var nm=vscNorm(q.n);if(!nm)return;
+    var mem=pMem(p,mt[s]);mem.filter(function(id,k){var q=byId(id);return k===0||(q&&q.r==='T')}).forEach(function(id){var q=byId(id);if(!q)return;var nm=vscNorm(q.n);if(!nm)return;
       var re=new RegExp('(^| )'+nm.replace(/ /g,' ')+'( |$)');var mm=re.exec(t);
       if(mm){var pos=t.slice(0,mm.index+mm[1].length).split(' ').filter(Boolean).length;hits.push({m:m,s:s,team:mt[s],nom:q.n,tir:q.r==='T',i:pos,len:nm.split(' ').length})}})})});
-  if(!hits.length)return {err:'Aucun joueur de la partie '+(p+1)+' reconnu.'};
+  if(!hits.length)return {err:'Aucun tireur ni tête de liste de la partie '+(p+1)+' reconnu.'};
   // match le plus cité
   var cnt={};hits.forEach(function(h){cnt[h.m]=(cnt[h.m]||0)+1+(h.tir?1:0)});
   var m=+Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]})[0],mt=sch.matches[m];
   var H=[0,1].map(function(s){var l=hits.filter(function(h){return h.m===m&&h.s===s});l.sort(function(a,b){return (b.tir-a.tir)||(a.i-b.i)});return l[0]||null});
-  if(!H[0]||!H[1])return {err:'Il faut le nom d’un joueur de chaque équipe du même terrain (de préférence les tireurs).',m:m};
+  if(!H[0]||!H[1]){var eqs=[];hits.forEach(function(h){if(eqs.indexOf(h.team)<0)eqs.push(h.team)});
+    return {err:eqs.length>=2?'Ces deux équipes ('+eqs.slice(0,2).map(tname).join(' et ')+') ne jouent pas l’une contre l’autre dans la partie '+(p+1)+'.':'Il faut le nom du tireur (ou de la tête de liste) de chacune des deux équipes.',m:m}}
   // nombre qui suit chaque nom (avant le nom suivant)
   var after=function(h,o){var fin=o&&o.i>h.i?o.i:1e9;var x=nums.filter(function(n){return n.i>=h.i+h.len&&n.i<fin})[0];return x?x.n:null};
   var a=after(H[0],H[1]),b=after(H[1],H[0]);
@@ -2621,14 +2622,14 @@ function vscParse(txt,p){
   if(a===b)return {err:'Les deux scores sont égaux ('+a+'), ce n’est pas possible.',m:m};
   return {m:m,a:a,b:b,na:H[0].nom,nb:H[1].nom,ta:mt[0],tb:mt[1]};
 }
-function vscStart(){S.vt='score';save();if(window.JMNative&&JMNative.voiceStart){toast('Dites par exemple : « Paul 13, Marc 8 »');JMNative.voiceStart()}else toast('Disponible dans l’appli Android')}
+function vscStart(){S.vt='score';save();if(window.JMNative&&JMNative.voiceStart){toast('Dites le tireur de chaque équipe et les scores, par exemple : « Paul 13, Marc 8 »');JMNative.voiceStart()}else toast('Disponible dans l’appli Android')}
 function vscShow(txt){
   var p=S.party,r=vscParse(txt,p);VSC=r.err?null:{p:p,r:r};
   var h='<h3>🎤 Score à la voix (essai)</h3><p class="note">Entendu : « '+esc(txt)+' »</p>';
   if(r.err)h+='<div class="warn">'+esc(r.err)+'</div>';
   else{var deja=sc(p,r.m,0)!==''||sc(p,r.m,1)!=='';
-    h+='<div class="good" style="font-size:1.2rem"><b>Partie '+(p+1)+' · Terrain '+(r.m+1)+'</b><br>'+esc(tname(r.ta))+' ('+esc(r.na)+') : <b>'+r.a+'</b><br>'+esc(tname(r.tb))+' ('+esc(r.nb)+') : <b>'+r.b+'</b></div>'+
-      (deja?'<div class="warn">Ce terrain a déjà un score ('+sc(p,r.m,0)+' – '+sc(p,r.m,1)+') : il sera remplacé.</div>':'')+
+    h+='<div class="good" style="font-size:1.2rem"><b>Partie '+(p+1)+'</b><br>'+esc(tname(r.ta))+' ('+esc(r.na)+') : <b>'+r.a+'</b><br>'+esc(tname(r.tb))+' ('+esc(r.nb)+') : <b>'+r.b+'</b></div>'+
+      (deja?'<div class="warn">Ce match a déjà un score ('+sc(p,r.m,0)+' – '+sc(p,r.m,1)+') : il sera remplacé.</div>':'')+
       '<button class="btn g" data-a="vscok">✔ Enregistrer ce score</button>'}
   h+='<button class="btn b" data-a="vsc">🎤 Recommencer</button><button class="btn" data-a="close" style="background:#667">Annuler</button>';
   openModal(h);
