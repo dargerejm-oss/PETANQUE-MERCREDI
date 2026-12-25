@@ -114,6 +114,7 @@ textarea{height:6rem}
 .pt{border:0;border-radius:.8rem;padding:.8rem .2rem;font-weight:800;font-size:1rem;color:#fff;opacity:.55}
 .pt.on{opacity:1;box-shadow:0 0 0 4px #facc15,0 3px 8px rgba(0,0,0,.3)}
 .pt0{background:#1565c0}.pt1{background:#ef6c00}.pt2{background:#ad1457}
+.mc.vscon{outline:5px solid #f5a623;outline-offset:2px}
 .mc{background:#fff;border-radius:1rem;padding:.7rem;margin-bottom:.7rem;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 body.sun .mc{border:2px solid #000;box-shadow:none}
 .ct{background:#14532d;color:#fff;font-weight:800;border-radius:.6rem;padding:.35rem;text-align:center;margin-bottom:.5rem;letter-spacing:.06em}
@@ -1007,7 +1008,7 @@ function matchCard(p,m,mt){
       '<div class="bt"><button class="mi" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="-1">−</button><button class="pl2" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="1">+</button></div>'+
       '<button class="t13" data-a="sc" data-p="'+p+'" data-m="'+m+'" data-s="'+s+'" data-d="13">13</button></div>';
   }
-  return '<div class="mc"><div class="ct">TERRAIN '+(m+1)+'</div>'+'<div class="sides">'+side(mt[0],0,a,wa)+side(mt[1],1,b,wb)+'</div>'+(eq?'<div class="warn" style="margin:.5rem 0 0">Égalité : impossible à la pétanque, vérifiez les scores.</div>':'')+'</div>';
+  return '<div class="mc" id="mc-'+p+'-'+m+'"><div class="ct">TERRAIN '+(m+1)+'</div>'+'<div class="sides">'+side(mt[0],0,a,wa)+side(mt[1],1,b,wb)+'</div>'+(eq?'<div class="warn" style="margin:.5rem 0 0">Égalité : impossible à la pétanque, vérifiez les scores.</div>':'')+'</div>';
 }
 function progressCard(){
   var s=stats(),pct=s.total?Math.round(100*s.done/s.total):0;
@@ -2622,9 +2623,15 @@ function vscParse(txt,p){
   if(a===b)return {err:'Les deux scores sont égaux ('+a+'), ce n’est pas possible.',m:m};
   return {m:m,a:a,b:b,na:H[0].nom,nb:H[1].nom,ta:mt[0],tb:mt[1]};
 }
+function vscAsk(){
+  var p=S.party,h='<h3>🎤 Score à la voix</h3><p>Pour quelle partie ?</p>';
+  [0,1,2].forEach(function(i){h+='<button class="btn '+(i===p?'g':'b')+'" data-a="vscp" data-p="'+i+'" style="font-size:1.2rem">'+(i===p?'✔ ':'')+'Partie '+(i+1)+(partyComplete(i)?' (terminée)':'')+'</button>'});
+  h+='<button class="btn" data-a="close" style="background:#667">Annuler</button>';openModal(h);
+}
 function vscStart(){S.vt='score';save();if(window.JMNative&&JMNative.voiceStart){toast('Dites le tireur de chaque équipe et les scores, par exemple : « Paul 13, Marc 8 »');JMNative.voiceStart()}else toast('Disponible dans l’appli Android')}
 function vscShow(txt){
   var p=S.party,r=vscParse(txt,p);VSC=r.err?null:{p:p,r:r};
+  if(!r.err){S.step='par';render();setTimeout(function(){var el=document.getElementById('mc-'+p+'-'+r.m);if(el){document.querySelectorAll('.mc.vscon').forEach(function(x){x.classList.remove('vscon')});el.classList.add('vscon');el.scrollIntoView({block:'center'})}},50)}
   var h='<h3>🎤 Score à la voix (essai)</h3><p class="note">Entendu : « '+esc(txt)+' »</p>';
   if(r.err)h+='<div class="warn">'+esc(r.err)+'</div>';
   else{var deja=sc(p,r.m,0)!==''||sc(p,r.m,1)!=='';
@@ -2904,7 +2911,8 @@ document.addEventListener('click',function(e){
     case 'mailnow':closeModal();mailBackup();break;
     case 'mailsend':mailBackup();break;
     case 'voiceadd':startVoice('add');break;
-    case 'vsc':closeModal();vscStart();break;
+    case 'vsc':closeModal();vscAsk();break;
+    case 'vscp':S.party=+el.getAttribute('data-p');save();closeModal();render();vscStart();break;
     case 'vscok':if(VSC){var R=VSC.r,vp=VSC.p,vk=vp+'-'+R.m,vwas=partyComplete(vp);S.undo.push({k:vk,old:(S.scores[vk]||['','']).slice()});S.scores[vk]=[R.a,R.b];VSC=null;save();closeModal();render();toast('Score enregistré : '+R.a+' – '+R.b);
       if(!vwas&&partyComplete(vp)){vib(300);toast('Partie '+(vp+1)+' terminée ✔');setTimeout(function(){if(S.step==='par'&&S.party===vp&&partyComplete(vp)){if(vp<2){S.party=vp+1}else{S.step='cla'}save();render();window.scrollTo(0,0)}},1700)}}break;
     case 'close':VSC=null;closeModal();break;
