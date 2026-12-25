@@ -10,7 +10,7 @@
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
-        android:label="PÉTANQUE MERCREDI"
+        android:label="PÉTANQUE ESSAI"
         android:theme="@style/AppTheme">
 
         <receiver
@@ -24,7 +24,7 @@
         <service
             android:name=".LineListener"
             android:exported="true"
-            android:label="PÉTANQUE MERCREDI"
+            android:label="PÉTANQUE ESSAI"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

@@ -7,11 +7,11 @@ android {
     compileSdk 36
 
     defaultConfig {
-        applicationId "com.jmdargere.petanque"
+        applicationId "com.jmdargere.petanque.essai"
         minSdk 26
         targetSdk 36
-        versionCode 247
-        versionName "4.125"
+        versionCode 9999
+        versionName "ESSAI score vocal"
     }
 
     // Cle de signature PRIVEE : fournie par GitHub (secrets), jamais dans le depot.

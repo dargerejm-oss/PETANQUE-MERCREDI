@@ -1042,6 +1042,7 @@ function viewParty(){
   if(!S.teams)return where('par')+'<div class="card"><button class="btn" data-a="go" data-s="eq">← Faire d’abord les équipes</button></div>';
   var p=S.party,sch=schedule(T())[p];
   var h=where('par')+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard();
+  if(window.JMNative)h+='<button class="btn p" data-a="vsc" style="font-size:1.25rem;margin:.4rem 0">🎤 Score à la voix (essai) — partie '+(p+1)+'</button>';
   sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
   h+='<button class="btn b" data-a="partymodal" data-p="'+p+'">📤 Envoyer la partie '+(p+1)+' : PDF</button><button class="btn b" data-a="namespdf">📑 PDF liste des noms (les 3 parties)</button><button class="btn p" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button>';
@@ -2587,10 +2588,56 @@ function lineCard(){
   return h+'</details></div>';
 }
 /* ---------- Dictée vocale ---------- */
+
+/* ---------- ESSAI : score à la voix ---------- */
+var VSC=null;
+function vscNorm(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
+var VSC_NUM={zero:0,un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6,sept:7,huit:8,neuf:9,dix:10,onze:11,douze:12,treize:13};
+function vscParse(txt,p){
+  var sch=schedule(T())[p],t=vscNorm(txt),words=t.split(' ');
+  // chiffres et nombres écrits en lettres, avec leur position (en mots)
+  var nums=[];words.forEach(function(w,i){var n=/^\d+$/.test(w)?+w:(VSC_NUM.hasOwnProperty(w)?VSC_NUM[w]:null);if(n!==null&&n<=13)nums.push({n:n,i:i})});
+  // noms des joueurs de chaque équipe de cette partie (tireur en priorité)
+  var hits=[];
+  sch.matches.forEach(function(mt,m){if(!mt)return;[0,1].forEach(function(s){
+    pMem(p,mt[s]).forEach(function(id){var q=byId(id);if(!q)return;var nm=vscNorm(q.n);if(!nm)return;
+      var re=new RegExp('(^| )'+nm.replace(/ /g,' ')+'( |$)');var mm=re.exec(t);
+      if(mm){var pos=t.slice(0,mm.index+mm[1].length).split(' ').filter(Boolean).length;hits.push({m:m,s:s,team:mt[s],nom:q.n,tir:q.r==='T',i:pos,len:nm.split(' ').length})}})})});
+  if(!hits.length)return {err:'Aucun joueur de la partie '+(p+1)+' reconnu.'};
+  // match le plus cité
+  var cnt={};hits.forEach(function(h){cnt[h.m]=(cnt[h.m]||0)+1+(h.tir?1:0)});
+  var m=+Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]})[0],mt=sch.matches[m];
+  var H=[0,1].map(function(s){var l=hits.filter(function(h){return h.m===m&&h.s===s});l.sort(function(a,b){return (b.tir-a.tir)||(a.i-b.i)});return l[0]||null});
+  if(!H[0]||!H[1])return {err:'Il faut le nom d’un joueur de chaque équipe du même terrain (de préférence les tireurs).',m:m};
+  // nombre qui suit chaque nom (avant le nom suivant)
+  var after=function(h,o){var fin=o&&o.i>h.i?o.i:1e9;var x=nums.filter(function(n){return n.i>=h.i+h.len&&n.i<fin})[0];return x?x.n:null};
+  var a=after(H[0],H[1]),b=after(H[1],H[0]);
+  if(a===null||b===null||(a!==13&&b!==13)){
+    var tr=nums.filter(function(n){return n.n===13})[0],ot=nums.filter(function(n){return n.n!==13})[0];
+    if(!tr||!ot)return {err:'Il faut entendre « treize » et le score de l’équipe perdante.',m:m};
+    var d0=Math.abs(H[0].i-tr.i),d1=Math.abs(H[1].i-tr.i);
+    if(d0<=d1){a=13;b=ot.n}else{b=13;a=ot.n}
+  }
+  if(a===b)return {err:'Les deux scores sont égaux ('+a+'), ce n’est pas possible.',m:m};
+  return {m:m,a:a,b:b,na:H[0].nom,nb:H[1].nom,ta:mt[0],tb:mt[1]};
+}
+function vscStart(){S.vt='score';save();if(window.JMNative&&JMNative.voiceStart){toast('Dites par exemple : « Paul 13, Marc 8 »');JMNative.voiceStart()}else toast('Disponible dans l’appli Android')}
+function vscShow(txt){
+  var p=S.party,r=vscParse(txt,p);VSC=r.err?null:{p:p,r:r};
+  var h='<h3>🎤 Score à la voix (essai)</h3><p class="note">Entendu : « '+esc(txt)+' »</p>';
+  if(r.err)h+='<div class="warn">'+esc(r.err)+'</div>';
+  else{var deja=sc(p,r.m,0)!==''||sc(p,r.m,1)!=='';
+    h+='<div class="good" style="font-size:1.2rem"><b>Partie '+(p+1)+' · Terrain '+(r.m+1)+'</b><br>'+esc(tname(r.ta))+' ('+esc(r.na)+') : <b>'+r.a+'</b><br>'+esc(tname(r.tb))+' ('+esc(r.nb)+') : <b>'+r.b+'</b></div>'+
+      (deja?'<div class="warn">Ce terrain a déjà un score ('+sc(p,r.m,0)+' – '+sc(p,r.m,1)+') : il sera remplacé.</div>':'')+
+      '<button class="btn g" data-a="vscok">✔ Enregistrer ce score</button>'}
+  h+='<button class="btn b" data-a="vsc">🎤 Recommencer</button><button class="btn" data-a="close" style="background:#667">Annuler</button>';
+  openModal(h);
+}
 function startVoice(t){S.vt=t;save();if(window.JMNative&&JMNative.voiceStart){toast('Parlez après le bip…');JMNative.voiceStart()}else toast('Disponible dans l’appli Android')}
 window.__jmVoice=function(txt){
   txt=(txt||'').trim();if(!txt){toast('Rien compris, réessayez');return}
   if(S.vt==='search'){S.search=txt;save();render();return}
+  if(S.vt==='score'){vscShow(txt);return}
   S.lineProp=buildProposals([{sender:'',text:txt}]);S.lineN=1;S.step='ins';save();render();
   toast('Entendu : '+txt);
 };
@@ -2856,6 +2903,10 @@ document.addEventListener('click',function(e){
     case 'mailnow':closeModal();mailBackup();break;
     case 'mailsend':mailBackup();break;
     case 'voiceadd':startVoice('add');break;
+    case 'vsc':closeModal();vscStart();break;
+    case 'vscok':if(VSC){var R=VSC.r,vp=VSC.p,vk=vp+'-'+R.m,vwas=partyComplete(vp);S.undo.push({k:vk,old:(S.scores[vk]||['','']).slice()});S.scores[vk]=[R.a,R.b];VSC=null;save();closeModal();render();toast('Score enregistré : '+R.a+' – '+R.b);
+      if(!vwas&&partyComplete(vp)){vib(300);toast('Partie '+(vp+1)+' terminée ✔');setTimeout(function(){if(S.step==='par'&&S.party===vp&&partyComplete(vp)){if(vp<2){S.party=vp+1}else{S.step='cla'}save();render();window.scrollTo(0,0)}},1700)}}break;
+    case 'close':VSC=null;closeModal();break;
     case 'voicesearch':startVoice('search');break;
     case 'lineperm':JMNative.lineOpenSettings();break;
     case 'linefetch':lineFetch();break;
