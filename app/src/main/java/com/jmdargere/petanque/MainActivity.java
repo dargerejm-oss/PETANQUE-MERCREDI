@@ -62,6 +62,63 @@ public class MainActivity extends Activity {
     static final int REQ_FILE = 7;
     static final int REQ_SCAN = 9;
     static final int REQ_VOICE = 8;
+    static final int REQ_MIC = 31;
+    /* score a la voix : ecoute directe, sans la fenetre Google, plusieurs propositions */
+    private android.speech.SpeechRecognizer vsr;
+
+    private void jsVsc(String ev, String data) {
+        final String code = "window.__jmVsc&&window.__jmVsc(" + org.json.JSONObject.quote(ev) + ","
+                + org.json.JSONObject.quote(data == null ? "" : data) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(code, null));
+    }
+
+    private void vscEcoute() {
+        try {
+            if (!android.speech.SpeechRecognizer.isRecognitionAvailable(this)) { jsVsc("error", "indispo"); return; }
+            if (vsr != null) { try { vsr.destroy(); } catch (Exception e) { } }
+            vsr = android.speech.SpeechRecognizer.createSpeechRecognizer(this);
+            vsr.setRecognitionListener(new android.speech.RecognitionListener() {
+                public void onReadyForSpeech(Bundle b) { jsVsc("ready", ""); }
+                public void onBeginningOfSpeech() { jsVsc("begin", ""); }
+                public void onRmsChanged(float v) { }
+                public void onBufferReceived(byte[] b) { }
+                public void onEndOfSpeech() { jsVsc("end", ""); }
+                public void onError(int err) { jsVsc("error", String.valueOf(err)); }
+                public void onPartialResults(Bundle b) {
+                    java.util.ArrayList<String> r = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    if (r != null && !r.isEmpty()) jsVsc("partial", r.get(0));
+                }
+                public void onResults(Bundle b) {
+                    java.util.ArrayList<String> r = b.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION);
+                    org.json.JSONArray a = new org.json.JSONArray();
+                    if (r != null) for (String s : r) a.put(s);
+                    jsVsc("results", a.toString());
+                }
+                public void onEvent(int t, Bundle b) { }
+            });
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 3500L);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 5000L);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+            vsr.startListening(i);
+        } catch (Exception e) {
+            jsVsc("error", "indispo");
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == REQ_MIC) {
+            if (res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) vscEcoute();
+            else jsVsc("error", "perm");
+        }
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -193,6 +250,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        try { if (vsr != null) { vsr.destroy(); vsr = null; } } catch (Exception e) { }
         libererVoix();
         if (tts != null) {
             tts.shutdown();
@@ -974,6 +1032,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void lineSetGroup(String g) {
             getSharedPreferences(LineListener.PREFS, MODE_PRIVATE).edit().putString("grp", g).apply();
+        }
+
+        /* score a la voix : ecoute sans fenetre Google, jusqu'a 5 propositions */
+        @JavascriptInterface
+        public void voiceScoreStart() {
+            runOnUiThread(() -> {
+                if (checkSelfPermission("android.permission.RECORD_AUDIO") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.RECORD_AUDIO"}, REQ_MIC);
+                } else {
+                    vscEcoute();
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void voiceScoreStop() {
+            runOnUiThread(() -> { try { if (vsr != null) vsr.stopListening(); } catch (Exception e) { } });
+        }
+
+        @JavascriptInterface
+        public void voiceScoreCancel() {
+            runOnUiThread(() -> { try { if (vsr != null) { vsr.cancel(); vsr.destroy(); vsr = null; } } catch (Exception e) { } });
         }
 
         /* dictee vocale : la reconnaissance vocale d'Android renvoie le texte dit */
