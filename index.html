@@ -1140,7 +1140,7 @@ function viewRank(){
   var s=stats(),h=where('cla')+seasonCard()+statsCard();
   if(s.done===s.total&&s.total){var w=s.arr[0];h+='<div class="fin">TERMINÉ ✔<small>Bravo à l’équipe '+w.n+' : '+tNamesDisp(w.n).join(', ')+'</small></div>'+finTable()+''}
   h+=progressCard()+'<div class="card"><h2>Classement</h2>'+rankTable()+'<p class="note"><b>V</b> = victoires. <b>Goal average</b> = points marqués − points encaissés. Ordre : victoires, puis goal average, puis points marqués.</p></div>'+
-    photoCard()+'<button class="btn b" data-a="sharepdf">🏆 PDF des résultats (3 pages)</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Pour envoyer le PDF des résultats (3 pages : les 3 équipes gagnantes, le classement complet et tous les scores), touchez « 📤 Envoyer… ».</p>';
+    photoCard()+'<button class="btn b" data-a="sharepdf">🏆 PDF des résultats (3 pages)</button><div class="card"><h2>📧 Sauvegarde par mail</h2><p class="note" style="margin-top:0">Le PDF et toutes les données sont joints à un mail. Vous touchez « Envoyer ».</p><input type="text" id="mailto" placeholder="Votre adresse mail" value="'+esc(S.mailTo||'')+'"><label class="hide-intro"><input type="checkbox" id="mailauto"'+(S.mailAuto!==false?' checked':'')+'><span>Me le proposer automatiquement à la fin</span></label><button class="btn b sm" data-a="mailsend">📧 Envoyer la sauvegarde par mail</button></div><p class="note">Pour envoyer le PDF des résultats (3 pages : les 3 équipes gagnantes, le classement complet et tous les scores ; 🎯 devant un nom = son tireur), touchez « 📤 Envoyer… ».</p>';
   return h;
 }
 /* Sections repliables de l'écran Plus : on garde en mémoire celles que l'utilisateur a ouvertes */
@@ -1740,7 +1740,7 @@ async function makePages(){
     var im=S.photos[r]?await loadImg(S.photos[r]):null;
     c.save();rrect(c,65,y+25,380,420,18);c.clip();
     if(im){var k=Math.max(380/im.width,420/im.height),w=im.width*k,h=im.height*k;c.drawImage(im,65+(380-w)/2,y+25+(420-h)/2,w,h)}
-    else{c.fillStyle='#eef3ef';c.fillRect(65,y+25,380,420);var mem=podMembersOf(t.n),cw=380/Math.max(1,mem.length);mem.forEach(function(id,j){var q=byId(id),nm=q?q.n:'',cx=65+cw*j+cw/2,d=Math.min(150,cw-20);rcCircle(c,IMP[id],cx-d/2,y+110,d,nm);c.fillStyle='#111';var fs=fitName(c,nm,cw-10,24);var nl=rcWrap(c,nm,cx,y+300+d/4,cw-10,fs);var lb=partLabel(id,t.n);if(lb){c.fillStyle='#b45309';rcText(c,lb,cx,y+300+d/4+nl*28+6,cw-10,22,1);c.fillStyle='#111'}})}
+    else{c.fillStyle='#eef3ef';c.fillRect(65,y+25,380,420);var mem=podMembersOf(t.n),cw=380/Math.max(1,mem.length);mem.forEach(function(id,j){var q=byId(id),nm=q?((q.r==='T'?'🎯 ':'')+q.n):'',cx=65+cw*j+cw/2,d=Math.min(150,cw-20);rcCircle(c,IMP[id],cx-d/2,y+110,d,nm);c.fillStyle='#111';var fs=fitName(c,nm,cw-10,24);var nl=rcWrap(c,nm,cx,y+300+d/4,cw-10,fs);var lb=partLabel(id,t.n);if(lb){c.fillStyle='#b45309';rcText(c,lb,cx,y+300+d/4+nl*28+6,cw-10,22,1);c.fillStyle='#111'}})}
     c.restore();
     c.fillStyle=cols[r-1];c.beginPath();c.arc(520,y+70,38,0,7);c.fill();c.fillStyle='#fff';c.font='bold 44px sans-serif';c.textAlign='center';c.fillText(r,520,y+86);c.textAlign='left';
     c.fillStyle='#14532d';c.font='bold 46px sans-serif';c.fillText(lab[r-1]+' – Équipe '+t.n,580,y+85);
@@ -1761,7 +1761,7 @@ async function makePages(){
     c.fillStyle=t.ga>0?'#2e7d32':t.ga<0?'#c62828':'#000';c.font='bold 30px sans-serif';c.fillText((t.ga>0?'+':'')+t.ga,1090,y+58)});
   var P3=newPage('Tous les scores',sub);c=P3.c;var y3=200,P3first=P3,extraS=[];
   function chkS(h){if(y3+h>PH-100){P3=newPage('Tous les scores (suite)',sub);extraS.push(P3);c=P3.c;y3=200}}
-  var nmP=function(p,n){return pMem(p,n).map(function(id){var q=byId(id);return q?q.n+(q.f?' ♀':''):'?'}).join(', ')};
+  var nmP=function(p,n){return pMem(p,n).map(function(id){var q=byId(id);return q?(q.r==='T'?'🎯 ':'')+q.n+(q.f?' ♀':''):'?'}).join(', ')};
   schedule(T()).forEach(function(rd,p){chkS(120);c.fillStyle='#14532d';c.font='bold 40px sans-serif';c.fillText('Partie '+(p+1),50,y3);y3+=40;
     for(var m=0;m<rd.matches.length;m+=2){chkS(150);var rowEnd=y3;
       for(var k=0;k<2&&m+k<rd.matches.length;k++){var mm=m+k,mt=rd.matches[mm],x=70+k*570,a=sc(p,mm,0),b=sc(p,mm,1);
