@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pétanque Mercredi – Statistiques</title>
+<meta name="claude:search" content="Statistiques par joueur du mercredi de pétanque : victoires, matchs, pourcentage et présences, à partir de la feuille de résultats n°3 collée. Permet aussi de voir les joueurs absents et l'évolution d'un joueur.">
+<style>
+  html,body{max-width:100%;overflow-x:hidden}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:16px;line-height:1.35}
+  header{background:#1f6f43;color:#fff;padding:.8rem}
+  header h1{margin:0;font-size:1.25rem;line-height:1.25}
+  main{padding:.7rem .6rem;max-width:720px;margin:0 auto;box-sizing:border-box}
+  .bloc{background:#fff;border-radius:12px;padding:.7rem .6rem;margin:0 0 .7rem;box-shadow:0 1px 3px rgba(0,0,0,.08);box-sizing:border-box;width:100%}
+  .bloc h2{font-size:1.05rem;margin:.2rem 0 .5rem;color:#1f6f43}
+  .note{font-size:.95rem;color:#55606e;margin:.3rem 0 0}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  th,td{padding:.4rem .2rem;border-bottom:1px solid #eef1f4;text-align:left;vertical-align:middle}
+  th{font-size:.8rem;color:#55606e;line-height:1.15}
+  th:nth-child(1),td:nth-child(1){width:12%}
+  th:nth-child(2),td:nth-child(2){width:auto;overflow-wrap:anywhere}
+  th:nth-child(3),td:nth-child(3){width:14%}
+  th:nth-child(4),td:nth-child(4){width:13%}
+  th:nth-child(5),td:nth-child(5){width:14%}
+  th:nth-child(6),td:nth-child(6){width:15%}
+  td.num,th.num{text-align:right}
+  @media (max-width:380px){body{font-size:15px}th{font-size:.72rem}td{font-size:.95rem}}
+  tr.sans{color:#8a94a0}
+  footer{color:#55606e;font-size:.85rem;padding:0 .8rem 1.5rem;max-width:720px;margin:0 auto;box-sizing:border-box}
+  label{display:block;font-size:.95rem;color:#55606e;margin:.5rem 0 .2rem}
+  textarea,select,input[type=text]{width:100%;box-sizing:border-box;font-size:15px;padding:.5rem;border:1px solid #bbb;border-radius:8px;background:#fff}
+  textarea{font-family:monospace;min-height:120px}
+  .btn{display:block;width:100%;padding:.9rem;font-size:1.05rem;font-weight:bold;border:0;border-radius:10px;background:#1f6f43;color:#fff;margin:.6rem 0 .2rem}
+  .btn.gris{background:#667}
+  .btn.petit{display:inline-block;width:auto;padding:.3rem .6rem;font-size:.9rem;background:#a33;margin:0}
+  .liste{list-style:none;padding:0;margin:0}
+  .liste li{display:flex;justify-content:space-between;align-items:center;padding:.4rem 0;border-bottom:1px solid #eef1f4;font-size:.95rem}
+  .fait{background:#e3f1e8;color:#1f6f43;font-weight:bold;text-align:center;padding:.5rem;border-radius:8px;margin-top:.5rem;display:none}
+  input[type=password]{width:100%;box-sizing:border-box;font-size:15px;padding:.5rem;border:1px solid #bbb;border-radius:8px;background:#fff}
+  .carte{background:#fff;border-radius:12px;padding:.7rem .75rem;margin:0 0 .6rem;box-shadow:0 1px 3px rgba(0,0,0,.12);border-left:6px solid #1f6f43}
+  .carte.sans{border-left-color:#b8c0c8;color:#55606e}
+  .entete{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+  .rang{font-weight:800;font-size:1.25rem;min-width:2.2rem;color:#1f6f43}
+  .carte.sans .rang{color:#8a94a0}
+  .nom{font-weight:800;font-size:1.2rem;overflow-wrap:anywhere;flex:1}
+  .chiffres{font-weight:700;color:#1f6f43;white-space:nowrap}
+  .lignes{margin:.4rem 0 0 0;padding:0;list-style:none;font-size:.97rem}
+  .lignes li{padding:.25rem 0;border-top:1px solid #eef1f4}
+  .lignes b{color:#1d2530}
+  .erreur{color:#b00020;font-size:.95rem;margin-top:.4rem;white-space:pre-line}
+  details.bloc summary{font-weight:bold;color:#1f6f43;cursor:pointer;padding:.3rem 0}
+</style>
+</head>
+<body>
+<header><h1>🏆 Pétanque Mercredi – Statistiques</h1></header>
+<main>
+  <section class="bloc">
+    <h2>1. Ajouter le mercredi (feuille n°3)</h2>
+    <p class="note">Ouvrez le PDF, sélectionnez le texte de la page « Tous les scores », copiez-le et collez-le ici. La date, les équipes et les scores sont lus automatiquement.</p>
+    <textarea id="f3" style="min-height:150px"></textarea>
+    <button class="btn" id="ajouter3">Ajouter ce mercredi</button>
+    <div class="fait" id="ajoute3">Mercredi ajouté : les statistiques sont à jour.</div>
+    <div id="err3" class="erreur"></div>
+  </section>
+
+  <section class="bloc">
+    <h2>2. Mercredis enregistrés</h2>
+    <ul class="liste" id="liste"></ul>
+    <button class="btn" id="sauver">Préparer la sauvegarde</button>
+    <div id="sauvBloc" style="display:none">
+      <textarea id="sauvTexte" style="min-height:80px" readonly></textarea>
+      <button class="btn gris" id="copierSauv">Copier la sauvegarde</button>
+    </div>
+    <button class="btn gris" id="restaurer">Restaurer depuis un fichier</button>
+    <input type="file" id="fichier" accept=".json,application/json" style="display:none">
+    <div id="etat" class="note"></div>
+  </section>
+
+  <section class="bloc">
+    <h2>3. Noms équivalents</h2>
+    <p class="note">Une ligne par personne : le nom à garder, puis les autres façons de l'écrire, séparés par « ; ». Exemple : Germain ; GERMAIN ; Germ.</p>
+    <textarea id="noms"></textarea>
+    <button class="btn gris" id="enregNoms">Enregistrer les noms</button>
+    <div id="etatNoms" class="note"></div>
+  </section>
+
+  <section class="bloc">
+    <h2>4. Statistiques</h2>
+    <label for="choix">Afficher</label>
+    <select id="choix"></select>
+    <p class="note" id="maj"></p>
+    <p class="note">Une fiche par joueur, comme sur la page publique. Les joueurs ayant moins de 3 matchs sont en bas, sans rang.</p>
+    <div id="corps" style="margin-top:.6rem"></div>
+    <button class="btn gris" id="copie">Copier le classement</button>
+  </section>
+
+  <section class="bloc">
+    <h2>5. Joueurs absents</h2>
+    <p class="note">Joueurs qui n'ont pas joué depuis au moins deux mercredis.</p>
+    <ul class="liste" id="absents"></ul>
+  </section>
+
+  <section class="bloc">
+    <h2>6. Évolution d'un joueur</h2>
+    <label for="joueur">Joueur</label>
+    <select id="joueur"></select>
+    <svg id="graph" viewBox="0 0 320 180" width="100%" style="margin-top:.5rem"></svg>
+    <div id="detail" class="note"></div>
+    <div id="fiche" style="margin-top:.8rem"></div>
+  </section>
+
+  <section class="bloc">
+    <h2>7. Envoyer à la page publique</h2>
+    <p class="note">Envoie le classement de la saison et la fiche de chaque joueur à la page publique des statistiques (tout ce que contient la feuille « Statistiques Pétanque »). Un seul appareil doit envoyer : décochez « appareil principal » sur le téléphone de l'appli si c'est cette page qui envoie.</p>
+    <label for="lien-secret">Lien d'envoi (adresse /exec?action=ecrire&amp;k=…)</label>
+    <input type="password" id="lien-secret" autocomplete="off" placeholder="https://script.google.com/…/exec?action=ecrire&amp;k=…">
+    <p class="note">Ce lien contient le mot de passe : il reste seulement dans ce navigateur, il n'est pas mis dans la sauvegarde.</p>
+    <button class="btn gris" id="enregLien">Enregistrer le lien</button>
+    <button class="btn" id="envoyerPub">Envoyer à la page publique</button>
+    <div class="fait" id="envoiOk"></div>
+    <div id="envoiErr" class="erreur"></div>
+  </section>
+
+  <details class="bloc">
+    <summary>Saisie manuelle (si la feuille n°3 n'a pas les noms)</summary>
+    <label for="m_date">Date (jj/mm/aaaa)</label>
+    <input type="text" id="m_date">
+    <label for="m_eq">Équipes : numéro ; joueur ; joueur ; joueur</label>
+    <textarea id="m_eq"></textarea>
+    <label for="m_remp">Remplacements : partie ; équipe ; absent ; remplaçant</label>
+    <textarea id="m_remp"></textarea>
+    <label for="m_res">Résultats : partie ; équipe A ; score A ; score B ; équipe B</label>
+    <textarea id="m_res"></textarea>
+    <button class="btn gris" id="ajouterM">Ajouter ce mercredi (manuel)</button>
+    <div id="errM" class="erreur"></div>
+  </details>
+</main>
+<footer>
+  Classement de la saison au pourcentage de victoires, à partir de 3 matchs. Les joueurs qui ont moins de 3 matchs sont en bas, sans rang. Présences = nombre de mercredis joués. Seuls les noms et ces chiffres sont affichés.
+</footer>
+<script>
+var SEEDS=[{"date":"09/12/2026","eq":"1;Richard;Taina;Dom Dominique\n2;JACQUES;Dany;ERIC mali\n3;Sian;Blancko;Alain Martin\n4;Stephane;Michel sandra;DOM\n5;Freddy;Francois;Nuch\n6;shadok;Eric judo;koy\n7;Pim;Hubert;Pierre\n8;ERIC LEMOY;Jean-Pierre;Alain Chancerel\n9;Isidoro;ALAIN ROBERT;LINE\n10;GEORGES;Suki;Gilbert\n11;Philippe;Andre;NICOLAS\n12;Michel;Dao;Christian\n13;Bruno;Malika;Daniel\n14;Jimmy;FELIX;Sweet\n15;Denis;Reynald;Lily\n16;ERIC MICHEL;Manou;pascal","remp":"1;7;Pim;Germain\n2;7;Pim;JEAN MICHEL\n3;7;Pim;JEAN MICHEL","res":"1;1;13;2;16\n1;2;13;2;15\n1;3;13;9;14\n1;4;13;12;13\n1;5;9;13;12\n1;6;4;13;11\n1;7;13;10;10\n1;8;9;13;9\n2;7;13;12;12\n2;8;1;13;11\n2;9;13;10;10\n2;1;6;13;3\n2;2;13;0;16\n2;4;13;10;15\n2;5;13;7;14\n2;6;13;11;13\n3;6;13;8;15\n3;7;13;5;14\n3;8;13;12;13\n3;9;13;12;12\n3;10;2;13;11\n3;1;2;13;5\n3;2;13;7;4\n3;3;7;13;16","tir":"1;Richard\n2;JACQUES\n3;Sian\n4;Stephane\n5;Freddy\n6;shadok\n7;Pim\n9;Isidoro\n10;GEORGES\n11;Philippe\n12;Michel\n13;Bruno\n14;Jimmy\n15;Denis\n16;ERIC MICHEL"},{"date":"23/12/2026","eq":"1;Germain;Michel sandra;Nathalie\n2;Stephane;Suki;Alain P\n3;vincent Bernard;Eric judo;Malika\n4;Pim;Patrick;Patrick Malle\n5;Sian;JEAN MICHEL;Jean Paul\n6;ERIC MICHEL;ALAIN ROBERT;Taina\n7;GEORGES;Andre;Blancko\n8;Denis;Hubert;Alain Martin\n9;Richard;ERIC mali;Dao\n10;JACQUES;LINE;FELIX\n11;Michel;Daniel;Gilbert\n12;JP;koy;Jean-Pierre\n13;Jimmy;Dany;Nuch\n14;Herve;Lily;pascal\n15;shadok;ERIC LEMOY;Reynald\n16;Patrick MP;Manou;Alain Dauly","remp":"","res":"1;1;7;13;16\n1;2;13;1;15\n1;3;9;13;14\n1;4;3;13;13\n1;5;8;13;12\n1;6;13;2;11\n1;7;13;0;10\n1;8;13;12;9\n2;7;13;10;12\n2;8;10;13;11\n2;9;13;10;10\n2;1;4;13;3\n2;2;13;9;16\n2;4;13;6;15\n2;5;13;8;14\n2;6;13;8;13\n3;6;8;13;15\n3;7;13;5;14\n3;8;6;13;13\n3;9;13;5;12\n3;10;6;13;11\n3;1;13;6;5\n3;2;13;9;4\n3;3;13;9;16","tir":"1;Germain\n2;Stephane\n3;vincent Bernard\n4;Pim\n5;Sian\n6;ERIC MICHEL\n7;GEORGES\n8;Denis\n9;Richard\n10;JACQUES\n11;Michel\n12;JP\n13;Jimmy\n14;Herve\n15;shadok\n16;Patrick MP"}];
+/*ENGINE*/
+var MOIS_FR={'janvier':'01','février':'02','fevrier':'02','mars':'03','avril':'04','mai':'05','juin':'06','juillet':'07','août':'08','aout':'08','septembre':'09','octobre':'10','novembre':'11','décembre':'12','decembre':'12'};
+function lignes(txt){
+  return String(txt||'').split(/\r?\n/).map(function(l){return l.trim()}).filter(function(l){return l && l.charAt(0)!=='#'})
+    .map(function(l){return l.split(/[;\t]/).map(function(c){return c.trim()})});
+}
+function cle(n){return String(n).replace(/\s+/g,' ').trim().toLowerCase()}
+function num(s){var m=String(s).match(/\d+/);return m?parseInt(m[0],10):NaN}
+function cleDate(d){var m=String(d).match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?m[3]+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2):''}
+// Noms équivalents : « Nom voulu ; variante ; variante »
+function carteNoms(txt){
+  var c={};
+  lignes(txt).forEach(function(l){
+    var voulu=l[0]; if(!voulu)return;
+    c[cle(voulu)]=voulu;
+    l.slice(1).forEach(function(v){ if(v) c[cle(v)]=voulu; });
+  });
+  return c;
+}
+function nomCanon(carte,n){return carte[cle(n)]||n}
+// Tireurs d'un mercredi : « numéro;nom » par équipe (le 🎯 de la page 2 ou 3)
+function lireTir(txt){
+  var t={}; lignes(txt).forEach(function(c){var eq=num(c[0]); if(!isNaN(eq)&&c[1]) t[eq]=c[1]}); return t;
+}
+function composition(equipes, remp, eq, p, carte){
+  var r=(remp[p+'|'+eq]||[]);
+  return (equipes[eq]||[]).map(function(n){
+    var x=r.filter(function(y){return y.sort && cle(y.sort)===cle(n)})[0];
+    return nomCanon(carte, x ? x.entre : n);
+  }).filter(Boolean);
+}
+function lireEquipes(txt){
+  var eq={}; lignes(txt).forEach(function(c){var id=num(c[0]); if(!isNaN(id)) eq[id]=c.slice(1).filter(Boolean)}); return eq;
+}
+function lireRemp(txt){
+  var r={}; lignes(txt).forEach(function(c){var p=num(c[0]), e=num(c[1]); if(isNaN(p)||isNaN(e))return; var k=p+'|'+e; (r[k]=r[k]||[]).push({sort:c[2]||'',entre:(c[3]||'').trim()})}); return r;
+}
+// Totaux d'un mercredi
+function totaux(semaine, carte){
+  var equipes=lireEquipes(semaine.eq), remp=lireRemp(semaine.remp), J={}, erreurs=[];
+  lignes(semaine.res).forEach(function(c){
+    var p=num(c[0]), a=num(c[1]), sa=num(c[2]), sb=num(c[3]), b=num(c[4]);
+    if([p,a,sa,sb,b].some(isNaN)){erreurs.push(c.join(' ; '));return}
+    [[a,sa,sb],[b,sb,sa]].forEach(function(t){
+      composition(equipes, remp, t[0], p, carte).forEach(function(n){
+        var k=cle(n); if(!J[k]) J[k]={n:n,v:0,m:0,ga:0};
+        J[k].m++; J[k].ga+=t[1]-t[2]; if(t[1]>t[2]) J[k].v++;
+      });
+    });
+  });
+  return {joueurs:J, erreurs:erreurs};
+}
+// Contrôles : scores, présence des équipes et des joueurs par partie
+function verifier(semaine, carte){
+  var alertes=[], equipes=lireEquipes(semaine.eq), remp=lireRemp(semaine.remp);
+  var parties={};
+  lignes(semaine.res).forEach(function(c){
+    var p=num(c[0]), a=num(c[1]), sa=num(c[2]), sb=num(c[3]), b=num(c[4]);
+    if([p,a,sa,sb,b].some(isNaN))return;
+    if(!(Math.max(sa,sb)===13 && Math.min(sa,sb)<13)) alertes.push('Partie '+p+' : score inhabituel '+sa+' — '+sb+' (un score doit être 13 pour le gagnant).');
+    (parties[p]=parties[p]||[]).push(a,b);
+  });
+  Object.keys(parties).forEach(function(p){
+    var vus={}; parties[p].forEach(function(e){ if(vus[e]) alertes.push('Partie '+p+' : l\'équipe '+e+' joue deux fois.'); vus[e]=1; });
+    var noms={};
+    Object.keys(vus).forEach(function(e){
+      composition(equipes, remp, +e, +p, carte).forEach(function(n){
+        var k=cle(n); if(noms[k]) alertes.push('Partie '+p+' : '+n+' est dans deux équipes.'); noms[k]=1;
+      });
+    });
+    if(Object.keys(equipes).length && Object.keys(vus).length!==Object.keys(equipes).length) alertes.push('Partie '+p+' : '+Object.keys(vus).length+' équipes jouent au lieu de '+Object.keys(equipes).length+'.');
+  });
+  return alertes;
+}
+// Cumul des mercredis, classement (3 matchs minimum)
+function cumuler(semaines, carte){
+  var T={}, erreurs=[];
+  semaines.forEach(function(s){
+    var t=totaux(s, carte); erreurs=erreurs.concat(t.erreurs);
+    Object.keys(t.joueurs).forEach(function(k){
+      var j=t.joueurs[k];
+      if(!T[k]) T[k]={n:j.n,v:0,m:0,ga:0,presence:0};
+      T[k].v+=j.v; T[k].m+=j.m; T[k].ga+=j.ga; T[k].presence+=1;
+    });
+  });
+  var liste=Object.keys(T).map(function(k){var j=T[k]; j.pct=j.m?Math.round(100*j.v/j.m):0; j.ok=j.m>=3; return j});
+  liste.sort(function(x,y){
+    if(x.ok!==y.ok) return x.ok?-1:1;
+    if(y.v!==x.v) return y.v-x.v;
+    if(y.pct!==x.pct) return y.pct-x.pct;
+    if(y.ga!==x.ga) return y.ga-x.ga;
+    return x.n.localeCompare(y.n,'fr');
+  });
+  var rang=0;
+  return {erreurs:erreurs, joueurs:liste.map(function(j){return {rang:j.ok?++rang:0,n:j.n,v:j.v,m:j.m,pct:j.pct,presence:j.presence,ga:j.ga}})};
+}
+// Joueurs absents depuis au moins deux mercredis
+function absents(semaines, carte){
+  var tri=semaines.slice().sort(function(a,b){return cleDate(a.date)<cleDate(b.date)?-1:1});
+  var dernier={}, nomDe={};
+  tri.forEach(function(s,i){
+    var t=totaux(s, carte);
+    Object.keys(t.joueurs).forEach(function(k){dernier[k]=i; nomDe[k]=t.joueurs[k].n});
+  });
+  var res=[], fin=tri.length-1;
+  Object.keys(dernier).forEach(function(k){ if(fin-dernier[k]>=2) res.push({n:nomDe[k], depuis:fin-dernier[k]}); });
+  res.sort(function(a,b){return b.depuis-a.depuis});
+  return res;
+}
+// Évolution d'un joueur : pourcentage cumulé après chaque mercredi où il a joué
+function evolution(semaines, carte, nom){
+  var tri=semaines.slice().sort(function(a,b){return cleDate(a.date)<cleDate(b.date)?-1:1});
+  var k=cle(nomCanon(carte,nom)), cv=0, cm=0, pts=[];
+  tri.forEach(function(s){
+    var j=totaux(s, carte).joueurs[k];
+    if(!j)return;
+    cv+=j.v; cm+=j.m; pts.push({date:s.date, v:j.v, m:j.m, pct:Math.round(100*cv/cm), cumV:cv, cumM:cm});
+  });
+  return pts;
+}
+// Feuille n°3 copiée : date, équipes (avec noms), remplacements, scores
+function lireFeuille3(txt){
+  var t=String(txt||'').replace(/\u00a0/g,' ');
+  var lignesT=t.split(/\r?\n/).map(function(l){return l.trim()}).filter(Boolean);
+  var m=t.match(/mercredi\s+(\d{1,2})\s+([A-Za-zéûÉ]+)\s+(\d{4})/i);
+  var date=(m && MOIS_FR[m[2].toLowerCase()]) ? (('0'+m[1]).slice(-2)+'/'+MOIS_FR[m[2].toLowerCase()]+'/'+m[3]) : '';
+  var partie=0, equipes={}, scores=[], tirs={};
+  lignesT.forEach(function(l){
+    var p=l.match(/^Partie\s+(\d+)/i); if(p){partie=+p[1];return}
+    var sc=l.match(/Terrain\s*\d+\s*:\s*Éq\.\s*(\d+)\s+(\d+)\s*[—–-]\s*(\d+)\s+Éq\.\s*(\d+)/i);
+    if(sc){scores.push([partie,+sc[1],+sc[2],+sc[3],+sc[4]]);return}
+    var e=l.match(/^Éq\.\s*(\d+)\s*:\s*(.+)$/i);
+    if(e){
+      equipes[partie+'|'+(+e[1])]=e[2].split(',').map(function(n){return n.replace(/🎯/g,'').replace(/♀/g,'').replace(/\s+/g,' ').trim()}).filter(Boolean);
+      e[2].split(',').forEach(function(n){ if(n.indexOf('🎯')>=0 && !tirs[+e[1]]) tirs[+e[1]]=n.replace(/🎯/g,'').replace(/♀/g,'').replace(/\s+/g,' ').trim(); });
+    }
+  });
+  var base={}, remp=[];
+  Object.keys(equipes).forEach(function(k){ var pa=+k.split('|')[0], eq=+k.split('|')[1]; if(pa===1) base[eq]=equipes[k]; });
+  Object.keys(equipes).forEach(function(k){
+    var pa=+k.split('|')[0], eq=+k.split('|')[1];
+    if(pa===1) return;
+    var b=base[eq]||[], cur=equipes[k];
+    var sortis=b.filter(function(n){return cur.indexOf(n)<0}), entres=cur.filter(function(n){return b.indexOf(n)<0});
+    sortis.forEach(function(n,i){ remp.push([pa,eq,n,entres[i]||''].join(';')) });
+  });
+  var eqL=Object.keys(base).sort(function(a,b){return a-b}).map(function(eq){return [eq].concat(base[eq]).join(';')});
+  var tirL=Object.keys(tirs).sort(function(a,b){return a-b}).map(function(eq){return eq+';'+tirs[eq]});
+  return {date:date, eq:eqL.join('\n'), remp:remp.join('\n'), res:scores.map(function(s){return s.join(';')}).join('\n'), tir:tirL.join('\n'), nbEquipes:eqL.length, nbScores:scores.length, nbTireurs:tirL.length};
+}
+// Fiche d'un joueur, même contenu que la fiche PDF : victoires, goal average, mercredis, partenaires (2 matchs minimum)
+function fiche(semaines, carte, nom){
+  var tri=semaines.slice().sort(function(a,b){return cleDate(a.date)<cleDate(b.date)?-1:1});
+  var nomC=nomCanon(carte,nom), k=cle(nomC);
+  var F={n:nomC, v:0, m:0, ga:0, tireV:0, tireM:0, pointeV:0, pointeM:0, mercredis:[], partenaires:[]}, P={};
+  tri.forEach(function(s){
+    var equipes=lireEquipes(s.eq), remp=lireRemp(s.remp), tirs=lireTir(s.tir), jm=0, jv=0, jga=0;
+    lignes(s.res).forEach(function(c){
+      var p=num(c[0]), a=num(c[1]), sa=num(c[2]), sb=num(c[3]), b=num(c[4]);
+      if([p,a,sa,sb,b].some(isNaN))return;
+      [[a,sa,sb],[b,sb,sa]].forEach(function(t){
+        var noms=composition(equipes, remp, t[0], p, carte);
+        if(!noms.some(function(n){return cle(n)===k})) return;
+        var gagne=t[1]>t[2];
+        jm++; if(gagne) jv++; jga+=t[1]-t[2];
+        var estTireur=!!tirs[t[0]] && cle(nomCanon(carte,tirs[t[0]]))===k;
+        if(estTireur){ F.tireM++; if(gagne) F.tireV++; } else { F.pointeM++; if(gagne) F.pointeV++; }
+        noms.forEach(function(n){
+          if(cle(n)===k) return;
+          var pk=cle(n); P[pk]=P[pk]||{n:n,v:0,m:0};
+          P[pk].m++; if(gagne) P[pk].v++;
+        });
+      });
+    });
+    if(jm){ F.m+=jm; F.v+=jv; F.ga+=jga; F.mercredis.push({date:cleDate(s.date), v:jv, m:jm}); }
+  });
+  F.pct=F.m?Math.round(100*F.v/F.m):0;
+  F.partenaires=Object.keys(P).map(function(pk){return P[pk]}).filter(function(x){return x.m>=2})
+    .sort(function(x,y){ if(y.m!==x.m) return y.m-x.m; if(y.v!==x.v) return y.v-x.v; return x.n.localeCompare(y.n,'fr') });
+  return F;
+}
+/*FIN ENGINE*/
+
+var CLE='mercredisPetanque', CLE_NOMS='nomsPetanque', CLE_SEED='mercredisSeedes';
+function stock(){ try{return window.localStorage}catch(e){return null} }
+function lireMercredis(){
+  var l=[], vus=[];
+  try{ var v=stock().getItem(CLE); l=v?JSON.parse(v):[]; vus=JSON.parse(stock().getItem(CLE_SEED)||'[]'); }catch(e){}
+  SEEDS.forEach(function(d){
+    if(vus.indexOf(d.date)<0){ l.push(d); vus.push(d.date); }
+    else { l.forEach(function(x){ if(x.date===d.date && !x.tir && d.tir) x.tir=d.tir; }); }
+  });
+  enregistrer(l); try{stock().setItem(CLE_SEED,JSON.stringify(vus))}catch(e){}
+  return l;
+}
+function enregistrer(l){ try{stock().setItem(CLE,JSON.stringify(l))}catch(e){} }
+function lireNoms(){ try{return stock().getItem(CLE_NOMS)||''}catch(e){return ''} }
+function carte(){ return carteNoms(lireNoms()); }
+function echapper(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function horodatage(){
+  var p={}; new Intl.DateTimeFormat('fr-FR',{timeZone:'Asia/Bangkok',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){p[x.type]=x.value});
+  return p.day+'/'+p.month+'/'+p.year+' à '+p.hour+'h'+p.minute+' (Thaïlande)';
+}
+function triDates(l){ return l.slice().sort(function(a,b){return cleDate(a.date)<cleDate(b.date)?-1:1}); }
+var DERNIERS=null;
+function afficherListe(){
+  var l=triDates(lireMercredis());
+  document.getElementById('liste').innerHTML=l.length?l.map(function(s){
+    var i=lireMercredis().indexOf(s);
+    return '<li><span>'+echapper(s.date)+'</span><button class="btn petit" data-i="'+i+'">Supprimer</button></li>';
+  }).join(''):'<li>Aucun mercredi enregistré.</li>';
+}
+function afficherChoix(){
+  var sel=document.getElementById('choix'), vieux=sel.value;
+  var l=triDates(lireMercredis()).reverse();
+  sel.innerHTML='<option value="saison">Saison (tous les mercredis)</option>'+l.map(function(s){return '<option value="'+echapper(s.date)+'">Mercredi '+echapper(s.date)+'</option>'}).join('');
+  if(vieux) sel.value=vieux;
+}
+function afficherStats(){
+  var l=lireMercredis(), sel=document.getElementById('choix').value;
+  var sem=sel==='saison'?l:l.filter(function(s){return s.date===sel});
+  var c=carte(), r=cumuler(sem, c);
+  DERNIERS=r;
+  document.getElementById('maj').textContent='Mis à jour : '+horodatage();
+  var corps=document.getElementById('corps');
+  if(!r.joueurs.length){corps.innerHTML='<p class="note">Pas encore de statistiques.</p>';return}
+  var pc=function(v,m){return m?' ('+Math.round(100*v/m)+' %)':''};
+  var dc=function(d){var p=String(d).split('-');return p.length===3?p[2]+'/'+p[1]:d};
+  var li=function(a,b){return '<li><b>'+a+'</b> : '+b+'</li>'};
+  corps.innerHTML=r.joueurs.map(function(j){
+    var F=fiche(sem,c,j.n), sans=!j.rang;
+    var h='<div class="carte'+(sans?' sans':'')+'"><div class="entete"><span class="rang">'+(sans?'–':j.rang)+'</span><span class="nom">'+echapper(j.n)+'</span><span class="chiffres">'+j.v+' V sur '+j.m+' · '+j.pct+'\u00a0%</span></div><ul class="lignes">';
+    h+=li('Présences', j.presence+' mercredi'+(j.presence>1?'s':''));
+    h+=li('Goal average', (F.ga>0?'+':'')+F.ga);
+    h+=li('Quand il tire', F.tireV+' victoire(s) sur '+F.tireM+' match(s)'+pc(F.tireV,F.tireM));
+    h+=li('Quand il pointe', F.pointeV+' victoire(s) sur '+F.pointeM+' match(s)'+pc(F.pointeV,F.pointeM));
+    h+=li('Partenaires', F.partenaires.length?F.partenaires.map(function(x){return echapper(x.n)+' : '+x.v+' V sur '+x.m}).join(' · '):'pas encore 2 matchs ensemble');
+    h+=li('Par mercredi', F.mercredis.length?F.mercredis.map(function(x){return dc(x.date)+' : '+x.v+' V sur '+x.m}).join(' · '):'–');
+    return h+'</ul></div>';
+  }).join('');
+}
+function afficherAbsents(){
+  var a=absents(lireMercredis(), carte());
+  document.getElementById('absents').innerHTML=a.length?a.map(function(x){return '<li><span>'+echapper(x.n)+'</span><span>'+x.depuis+' mercredis</span></li>'}).join(''):'<li>Aucun joueur absent depuis deux mercredis ou plus.</li>';
+}
+function afficherJoueurs(){
+  var sel=document.getElementById('joueur'), vieux=sel.value, noms={};
+  lireMercredis().forEach(function(s){ Object.keys(totaux(s,carte()).joueurs).forEach(function(k){noms[k]=totaux(s,carte()).joueurs[k].n}) });
+  var liste=Object.keys(noms).map(function(k){return noms[k]}).sort(function(a,b){return a.localeCompare(b,'fr')});
+  sel.innerHTML=liste.map(function(n){return '<option value="'+echapper(n)+'">'+echapper(n)+'</option>'}).join('');
+  if(vieux && liste.indexOf(vieux)>=0) sel.value=vieux;
+  afficherEvolution();
+}
+function afficherFiche(nom){
+  var zone=document.getElementById('fiche');
+  if(!nom){zone.innerHTML='';return}
+  var F=fiche(lireMercredis(), carte(), nom);
+  if(!F.m){zone.innerHTML='<p class="note">Ce joueur n\'a pas encore de match enregistré.</p>';return}
+  var h='<div class="fiche"><h3>Fiche de '+echapper(F.n)+'</h3>';
+  h+='<p class="entete">'+F.mercredis.length+' mercredi(s) · '+F.m+' match(s) · '+F.pct+' % de victoires</p>';
+  h+='<ul class="liste"><li><span>Victoires</span><span>'+F.v+' sur '+F.m+' matchs ('+F.pct+' %)</span></li>';
+  h+='<li><span>Goal average</span><span>'+(F.ga>0?'+':'')+F.ga+'</span></li>';
+  h+='<li><span>Quand il tire</span><span>'+F.tireV+' victoire(s) sur '+F.tireM+' match(s)</span></li>';
+  h+='<li><span>Quand il pointe</span><span>'+F.pointeV+' victoire(s) sur '+F.pointeM+' match(s)</span></li></ul>';
+  h+='<h4>Partenaires (2 matchs minimum)</h4>';
+  h+=F.partenaires.length?'<ul class="liste">'+F.partenaires.map(function(x){return '<li><span>'+echapper(x.n)+'</span><span>'+x.v+' victoire(s) sur '+x.m+' match(s)</span></li>'}).join('')+'</ul>':'<p class="note">Aucun partenaire avec 2 matchs ou plus.</p>';
+  h+='<h4>Par mercredi</h4><ul class="liste">'+F.mercredis.map(function(x){return '<li><span>'+x.date+'</span><span>'+x.v+' victoire(s) sur '+x.m+' match(s)</span></li>'}).join('')+'</ul>';
+  h+='</div>';
+  zone.innerHTML=h;
+}
+function afficherEvolution(){
+  var svg=document.getElementById('graph'), nom=document.getElementById('joueur').value;
+  var pts=nom?evolution(lireMercredis(), carte(), nom):[];
+  var W=320,H=180,L=34,R=310,T=12,B=150;
+  var g='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  [0,50,100].forEach(function(p){var y=B-(B-T)*p/100; g+='<line x1="'+L+'" x2="'+R+'" y1="'+y+'" y2="'+y+'" stroke="#e3e8ee"/><text x="2" y="'+(y+4)+'" font-size="11" fill="#55606e">'+p+' %</text>'});
+  if(!pts.length){ g+='<text x="'+W/2+'" y="'+H/2+'" font-size="13" text-anchor="middle" fill="#55606e">Pas encore de mercredi pour ce joueur</text>'; }
+  else{
+    var xs=function(i){return pts.length===1?(L+R)/2:L+(R-L)*i/(pts.length-1)};
+    var ys=function(p){return B-(B-T)*p/100};
+    var line=pts.map(function(p,i){return xs(i)+','+ys(p.pct)}).join(' ');
+    g+='<polyline points="'+line+'" fill="none" stroke="#1f6f43" stroke-width="2.5"/>';
+    pts.forEach(function(p,i){
+      g+='<circle cx="'+xs(i)+'" cy="'+ys(p.pct)+'" r="4" fill="#1f6f43"/>';
+      g+='<text x="'+xs(i)+'" y="'+(ys(p.pct)-8)+'" font-size="11" text-anchor="middle" fill="#1d2530">'+p.pct+'%</text>';
+      g+='<text x="'+xs(i)+'" y="'+(B+16)+'" font-size="10" text-anchor="middle" fill="#55606e">'+p.date.slice(0,5)+'</text>';
+    });
+  }
+  svg.innerHTML=g;
+  afficherFiche(nom);
+  document.getElementById('detail').textContent=pts.length?pts.map(function(p){return p.date+' : '+p.v+' victoire(s) sur '+p.m+' match(s)'}).join(' · '):'';
+}
+function rafraichir(){ afficherListe(); afficherChoix(); afficherStats(); afficherAbsents(); afficherJoueurs(); }
+var EN_ATTENTE=null;
+function confirmerAjout(s, zone){
+  var alertes=verifier(s, carte());
+  if(!alertes.length){ EN_ATTENTE=null; return true; }
+  if(EN_ATTENTE && EN_ATTENTE.date===s.date){ EN_ATTENTE=null; return true; }
+  EN_ATTENTE=s;
+  zone.textContent='Contrôles à vérifier :\n- '+alertes.slice(0,6).join('\n- ')+'\n\nSi c\'est correct, appuyez encore une fois sur Ajouter.';
+  return false;
+}
+document.getElementById('ajouter3').onclick=function(){
+  var f=lireFeuille3(document.getElementById('f3').value), e3=document.getElementById('err3'), msg='';
+  if(f.nbEquipes<16||f.nbScores<24) msg='Texte incomplet : il faut les 16 équipes avec leurs noms et les 24 scores.';
+  if(!msg && !f.date) msg='Date introuvable dans le texte (« mercredi 23 décembre 2026 »).';
+  var l=lireMercredis();
+  if(!msg && l.some(function(x){return x.date===f.date})) msg='Ce mercredi ('+f.date+') est déjà enregistré.';
+  if(msg){e3.textContent=msg;return}
+  var s={date:f.date,eq:f.eq,remp:f.remp,res:f.res,tir:f.tir};
+  if(!confirmerAjout(s,e3)) return;
+  e3.textContent='';
+  l.push(s); enregistrer(l); document.getElementById('f3').value='';
+  var m=document.getElementById('ajoute3'); m.style.display='block'; setTimeout(function(){m.style.display='none'},4000);
+  rafraichir();
+};
+document.getElementById('ajouterM').onclick=function(){
+  var s={date:document.getElementById('m_date').value.trim(),eq:document.getElementById('m_eq').value,remp:document.getElementById('m_remp').value,res:document.getElementById('m_res').value};
+  var l=lireMercredis();
+  var eM=document.getElementById('errM'); eM.textContent='';
+  if(!s.date||!s.eq.trim()||!s.res.trim()){eM.textContent='Il faut la date, les équipes et les résultats.';return}
+  if(l.some(function(x){return x.date===s.date})){eM.textContent='Ce mercredi est déjà enregistré.';return}
+  if(!confirmerAjout(s,eM)) return;
+  eM.textContent='';
+  l.push(s); enregistrer(l); rafraichir();
+};
+document.getElementById('liste').onclick=function(e){
+  var b=e.target.getAttribute&&e.target.getAttribute('data-i'); if(b===null)return;
+  var l=lireMercredis(); l.splice(+b,1); enregistrer(l); rafraichir();
+};
+document.getElementById('choix').onchange=afficherStats;
+document.getElementById('joueur').onchange=afficherEvolution;
+document.getElementById('copie').onclick=function(){
+  if(!DERNIERS)return;
+  var t='Rang\tJoueur\tVictoires\tMatchs\t%\tPrésences\n'+DERNIERS.joueurs.map(function(j){return [j.rang||'–',j.n,j.v,j.m,j.pct,j.presence].join('\t')}).join('\n');
+  if(navigator.clipboard)navigator.clipboard.writeText(t);
+};
+document.getElementById('noms').value=lireNoms();
+document.getElementById('enregNoms').onclick=function(){
+  try{stock().setItem(CLE_NOMS,document.getElementById('noms').value)}catch(e){}
+  document.getElementById('etatNoms').textContent='Noms enregistrés. Les statistiques en tiennent compte.';
+  rafraichir();
+};
+document.getElementById('sauver').onclick=function(){
+  var donnees={appli:'STATISTIQUES-MERCREDI',v:2,date:new Date().toISOString(),mercredis:lireMercredis(),noms:lireNoms()};
+  document.getElementById('sauvTexte').value=JSON.stringify(donnees);
+  document.getElementById('sauvBloc').style.display='block';
+  document.getElementById('etat').textContent='Sauvegarde prête : '+donnees.mercredis.length+' mercredi(s). Copiez le texte ci-dessous et gardez-le (note, LINE, mail).';
+};
+document.getElementById('copierSauv').onclick=function(){var t=document.getElementById('sauvTexte'); t.select(); if(navigator.clipboard)navigator.clipboard.writeText(t.value);};
+document.getElementById('restaurer').onclick=function(){document.getElementById('fichier').click()};
+document.getElementById('fichier').onchange=function(e){
+  var f=e.target.files[0]; if(!f)return;
+  var lecteur=new FileReader();
+  lecteur.onload=function(){
+    try{
+      var d=JSON.parse(lecteur.result);
+      if(!d||d.appli!=='STATISTIQUES-MERCREDI'||!Array.isArray(d.mercredis)) throw new Error('ce fichier n\'est pas une sauvegarde de cette appli');
+      enregistrer(d.mercredis);
+      stock().setItem(CLE_SEED,JSON.stringify(d.mercredis.map(function(m){return m.date})));
+      if(typeof d.noms==='string'){ stock().setItem(CLE_NOMS,d.noms); document.getElementById('noms').value=d.noms; }
+      document.getElementById('etat').textContent='Restauré : '+d.mercredis.length+' mercredi(s).';
+      rafraichir();
+    }catch(err){document.getElementById('etat').textContent='Erreur : '+err.message;}
+    e.target.value='';
+  };
+  lecteur.readAsText(f);
+};
+
+// ---------- 7. Envoi à la page publique (même script que l'appli principale) ----------
+var CLE_LIEN='lienEnvoiStats';
+function lireLien(){ try{return stock().getItem(CLE_LIEN)||''}catch(e){return ''} }
+function jsonp(url, ok, ko){
+  var nom='stEnv'+Date.now()+Math.floor(Math.random()*1000), s=document.createElement('script'), fini=false;
+  var fin=function(){fini=true; try{delete window[nom]}catch(e){window[nom]=undefined} if(s.parentNode)s.parentNode.removeChild(s)};
+  var delai=setTimeout(function(){ if(!fini){fin(); ko('pas de réponse');} },20000);
+  window[nom]=function(r){clearTimeout(delai); fin(); ok(r)};
+  s.onerror=function(){clearTimeout(delai); fin(); ko('envoi impossible (connexion ou lien)')};
+  s.src=url+(url.indexOf('?')>=0?'&':'?')+'callback='+nom;
+  document.head.appendChild(s);
+}
+function donneesPubliques(){
+  var sem=lireMercredis(), c=carte(), r=cumuler(sem,c);
+  var classement=r.joueurs.map(function(j){return {r:j.rang,n:j.n,v:j.v,m:j.m,p:j.pct,s:j.presence}});
+  var fiches=r.joueurs.map(function(j){
+    var F=fiche(sem,c,j.n);
+    return {n:j.n,r:j.rang,ga:F.ga,v:F.v,m:F.m,p:F.pct,s:j.presence,tv:F.tireV,tm:F.tireM,pv:F.pointeV,pm:F.pointeM,
+      par:F.partenaires.map(function(x){return [x.n,x.v,x.m]}), mer:F.mercredis.map(function(x){return [x.date,x.v,x.m]})};
+  });
+  return {classement:classement, fiches:fiches};
+}
+document.getElementById('lien-secret').value=lireLien();
+document.getElementById('enregLien').onclick=function(){
+  var v=document.getElementById('lien-secret').value.trim(), err=document.getElementById('envoiErr');
+  if(v && !/\/exec\?.*action=ecrire.*[?&]k=/.test(v)){ err.textContent='Ce lien ne ressemble pas au lien d\'envoi (il doit finir par /exec?action=ecrire&k=…).'; return; }
+  try{stock().setItem(CLE_LIEN,v)}catch(e){}
+  err.textContent=''; var ok=document.getElementById('envoiOk'); ok.textContent='Lien enregistré dans ce navigateur.'; ok.style.display='block'; setTimeout(function(){ok.style.display='none'},4000);
+};
+document.getElementById('envoyerPub').onclick=function(){
+  var lien=lireLien()||document.getElementById('lien-secret').value.trim();
+  var err=document.getElementById('envoiErr'), ok=document.getElementById('envoiOk'), b=this;
+  err.textContent=''; ok.style.display='none';
+  var m=lien.match(/[?&]k=([^&]+)/);
+  if(!lien || !m){ err.textContent='Collez d\'abord le lien d\'envoi, puis touchez « Enregistrer le lien ».'; return; }
+  var base=lien.split('?')[0], k=m[1], D=donneesPubliques();
+  if(!D.classement.length){ err.textContent='Aucune statistique à envoyer.'; return; }
+  b.disabled=true; b.textContent='Envoi en cours…';
+  var finir=function(msg, bon){ b.disabled=false; b.textContent='Envoyer à la page publique'; if(bon){ok.textContent=msg; ok.style.display='block'} else err.textContent=msg; };
+  jsonp(base+'?action=ecrire&k='+encodeURIComponent(decodeURIComponent(k))+'&d='+encodeURIComponent(JSON.stringify(D.classement)), function(r){
+    if(!(r&&r.ok)) return finir('Envoi refusé : vérifiez le lien d\'envoi (mot de passe).', false);
+    var lots=[]; for(var i=0;i<D.fiches.length;i+=8) lots.push(D.fiches.slice(i,i+8));
+    (function suivant(i){
+      if(i>=lots.length) return finir('Envoyé : '+D.classement.length+' joueurs et leurs fiches. La page publique est à jour.', true);
+      jsonp(base+'?action=fiches&k='+encodeURIComponent(decodeURIComponent(k))+'&i='+i+'&d='+encodeURIComponent(JSON.stringify(lots[i])), function(r2){
+        if(r2&&r2.ok) suivant(i+1); else finir('Classement envoyé, mais les fiches ont été refusées.', false);
+      }, function(e){ finir('Classement envoyé, fiches : '+e+'.', false); });
+    })(0);
+  }, function(e){ finir('Erreur : '+e+'.', false); });
+};
+rafraichir();
+
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
