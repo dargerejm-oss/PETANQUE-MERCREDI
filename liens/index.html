@@ -84,14 +84,15 @@
 (function(){
   var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/i.test(ua), android=/Android/i.test(ua);
   var dejaInstalle=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
-  if(dejaInstalle){document.getElementById('raccourci').className+=' cache';return}
+  // L'encadré reste toujours visible (pour montrer la marche à suivre à un autre joueur) ; seul le bouton d'installation est inutile ici
+  if(dejaInstalle){var b0=document.getElementById('installer');if(b0)b0.style.display='none';return}
   if(/\bLine\//i.test(ua)) document.getElementById('aide-line').className='';
   if(ios) document.getElementById('aide-android').className='cache';
   if(android) document.getElementById('aide-iphone').className='cache';
   var invite=null, bouton=document.getElementById('installer');
   window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();invite=e;bouton.style.display='block'});
   bouton.onclick=function(){if(!invite)return;invite.prompt();invite.userChoice.then(function(){invite=null;bouton.style.display='none'})};
-  window.addEventListener('appinstalled',function(){document.getElementById('raccourci').className+=' cache'});
+  window.addEventListener('appinstalled',function(){bouton.style.display='none'});
 })();
 </script>
 </body>
