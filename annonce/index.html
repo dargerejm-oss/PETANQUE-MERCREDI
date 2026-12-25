@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pétanque Mercredi – Annonce LINE</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:18px;line-height:1.4}
+  header{background:#1f6f43;color:#fff;padding:1rem 1.2rem}
+  header h1{margin:0;font-size:1.5rem}
+  main{padding:1rem 1.2rem;max-width:640px;margin:0 auto}
+  button,a.bouton{display:block;width:100%;box-sizing:border-box;border:0;font-family:inherit;color:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:1.4rem;padding:1.3rem 1rem;border-radius:12px;margin:0 0 1rem;box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer}
+  #copier{background:#c2410c}
+  #copier.ok{background:#1f6f43}
+  #line{background:#04803f}
+  #texte{background:#fff;border:1px solid #d5dbe1;border-radius:12px;padding:1rem;margin:0 0 1rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:1rem}
+  ol{padding-left:1.4rem} li{margin-bottom:.5rem}
+</style>
+</head>
+<body>
+<header><h1>🎯 Annonce à mettre dans LINE</h1></header>
+<main>
+  <button id="copier" type="button">📋 Copier l’annonce</button>
+  <div id="texte"></div>
+  <a class="bouton" id="line" href="#">💬 Ouvrir LINE avec l’annonce</a>
+  <ol>
+    <li>Le lundi entre 7 h 30 et 8 h : toucher « Copier l’annonce », puis coller dans le groupe LINE et envoyer.</li>
+    <li>Si « @All » ne devient pas une mention, le retaper à la main.</li>
+    <li>Appuyer longtemps sur le titre du message, puis toucher le mégaphone (Annonce).</li>
+    <li>Retirer l’annonce de la semaine passée.</li>
+  </ol>
+</main>
+<script>
+var MOIS=['JANV','FÉVR','MARS','AVR','MAI','JUIN','JUIL','AOÛT','SEPT','OCT','NOV','DÉC'];
+// Prochain mercredi, heure de Thaïlande (le mercredi même jusqu'à 15 h)
+function mercredi(t){
+  var b=new Date(t+7*3600e3), e=(3-b.getUTCDay()+7)%7;
+  if(e===0&&b.getUTCHours()>=15)e=7;
+  return new Date(Date.UTC(b.getUTCFullYear(),b.getUTCMonth(),b.getUTCDate()+e));
+}
+function annonce(t){
+  var m=mercredi(t), j=m.getUTCDate();
+  return '🎯MER.'+(j===1?'1ER':j)+' '+MOIS[m.getUTCMonth()]+': INSCRIPTION PÉTANQUE\n━━━━━━━━━━━━━━\n'+
+    '@All Inscriptions de lundi 8 h - 9 h à mercredi 15 h (48 places)\n\n👇 S\'inscrire et voir la liste :\n'+
+    'https://dargerejm-oss.github.io/PETANQUE-MERCREDI/liens/';
+}
+if(typeof document!=='undefined')(function(){
+  var txt=annonce(Date.now()), b=document.getElementById('copier');
+  document.getElementById('texte').textContent=txt;
+  document.getElementById('line').href='https://line.me/R/share?text='+encodeURIComponent(txt);
+  function ok(){b.textContent='✅ Copié ! Collez dans LINE';b.className='ok';setTimeout(function(){b.textContent='📋 Copier l’annonce';b.className=''},4000)}
+  function secours(){
+    var a=document.createElement('textarea');a.value=txt;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.focus();a.select();
+    var r=false;try{r=document.execCommand('copy')}catch(e){}
+    document.body.removeChild(a);
+    if(r)ok();else b.textContent='Copie refusée : utilisez le bouton LINE';
+  }
+  b.addEventListener('click',function(){
+    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(ok,secours);else secours();
+  });
+})();
+</script>
+</body>
+</html>
