@@ -26,7 +26,6 @@
   <a class="bouton" id="line" href="#">💬 Ouvrir LINE avec l’annonce</a>
   <ol>
     <li>Le lundi entre 7 h 30 et 8 h : toucher « Copier l’annonce », puis coller dans le groupe LINE et envoyer.</li>
-    <li>Si « @All » ne devient pas une mention, le retaper à la main.</li>
     <li>Appuyer longtemps sur le titre du message, puis toucher le mégaphone (Annonce).</li>
     <li>Retirer l’annonce de la semaine passée.</li>
   </ol>
@@ -42,7 +41,7 @@ function mercredi(t){
 function annonce(t){
   var m=mercredi(t), j=m.getUTCDate();
   return '🎯MER.'+(j===1?'1ER':j)+' '+MOIS[m.getUTCMonth()]+': INSCRIPTION PÉTANQUE\n━━━━━━━━━━━━━━\n'+
-    '@All Inscriptions de lundi 8 h - 9 h à mercredi 15 h (48 places)\n\n👇 S\'inscrire et voir la liste :\n'+
+    'Inscriptions de lundi 8 h - 9 h à mercredi 15 h (48 places)\n\n👇 S\'inscrire et voir la liste :\n'+
     'https://dargerejm-oss.github.io/PETANQUE-MERCREDI/liens/';
 }
 if(typeof document!=='undefined')(function(){
