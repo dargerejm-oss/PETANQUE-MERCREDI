@@ -1042,7 +1042,7 @@ function viewParty(){
   if(!S.teams)return where('par')+'<div class="card"><button class="btn" data-a="go" data-s="eq">← Faire d’abord les équipes</button></div>';
   var p=S.party,sch=schedule(T())[p];
   var h=where('par')+'<div class="ptabs">'+[0,1,2].map(function(i){return '<button class="pt pt'+i+(p===i?' on':'')+'" data-a="party" data-p="'+i+'">Partie '+(i+1)+(partyComplete(i)?' ✔':'')+'</button>'}).join('')+'</div>'+progressCard();
-  if(window.JMNative)h+='<button class="btn p" data-a="vsc" style="font-size:1.25rem;margin:.4rem 0">🎤 Score à la voix (essai) — partie '+(p+1)+'</button>';
+  if(window.JMNative)h+=S.vscOff?'<button class="btn g sm" data-a="vsctoggle" style="margin:.3rem 0">🎤 Activer le score à la voix</button>':'<button class="btn p" data-a="vsc" style="font-size:1.25rem;margin:.4rem 0">🎤 Score à la voix (essai) — partie '+(p+1)+'</button><button class="btn g sm" data-a="vsctoggle" style="margin:0 0 .4rem">🔇 Désactiver le micro (saisie à la main seulement)</button><p class="note" style="margin:0 0 .5rem">Pour corriger un score : redites-le à la voix (l’ancien score est remplacé après confirmation), ou utilisez + et − sur le match.</p>';
   sch.matches.forEach(function(mt,m){h+=matchCard(p,m,mt)});
   if(sch.bye.length)h+='<div class="card"><b>Au repos cette partie :</b> '+sch.bye.map(tname).join(', ')+'</div>';
   h+='<button class="btn b" data-a="partymodal" data-p="'+p+'">📤 Envoyer la partie '+(p+1)+' : PDF</button><button class="btn b" data-a="namespdf">📑 PDF liste des noms (les 3 parties)</button><button class="btn p" data-a="partyrecap" data-p="'+p+'">📸 Récap photos de la partie</button>';
@@ -2908,6 +2908,7 @@ document.addEventListener('click',function(e){
     case 'vscok':if(VSC){var R=VSC.r,vp=VSC.p,vk=vp+'-'+R.m,vwas=partyComplete(vp);S.undo.push({k:vk,old:(S.scores[vk]||['','']).slice()});S.scores[vk]=[R.a,R.b];VSC=null;save();closeModal();render();toast('Score enregistré : '+R.a+' – '+R.b);
       if(!vwas&&partyComplete(vp)){vib(300);toast('Partie '+(vp+1)+' terminée ✔');setTimeout(function(){if(S.step==='par'&&S.party===vp&&partyComplete(vp)){if(vp<2){S.party=vp+1}else{S.step='cla'}save();render();window.scrollTo(0,0)}},1700)}}break;
     case 'close':VSC=null;closeModal();break;
+    case 'vsctoggle':S.vscOff=!S.vscOff;save();render();toast(S.vscOff?'Micro désactivé : saisie à la main':'Score à la voix activé');break;
     case 'voicesearch':startVoice('search');break;
     case 'lineperm':JMNative.lineOpenSettings();break;
     case 'linefetch':lineFetch();break;
