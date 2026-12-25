@@ -2619,7 +2619,7 @@ function vscParse(txt,p){
   var nums=[];words.forEach(function(w,i){if(pris[i])return;var n=/^\d+$/.test(w)?+w:(VSC_NUM.hasOwnProperty(w)?VSC_NUM[w]:null);if(n!==null&&n<=13)nums.push({n:n,i:i})});
   // noms des joueurs de chaque équipe de cette partie (tireur en priorité)
   var hits=[];
-  if(eqs.length>=2)sch.matches.forEach(function(mt,m){if(!mt)return;[0,1].forEach(function(s){eqs.forEach(function(e){if(e.n===mt[s])var tq=pMem(p,mt[s]).map(byId).filter(function(q){return q&&q.r==='T'})[0]||byId(pMem(p,mt[s])[0]);hits.push({m:m,s:s,team:mt[s],nom:tq?tq.n:tname(mt[s]),tir:true,i:e.i,len:e.len,sim:2})})})});
+  if(eqs.length>=2)sch.matches.forEach(function(mt,m){if(!mt)return;[0,1].forEach(function(s){eqs.forEach(function(e){if(e.n!==mt[s])return;var tq=pMem(p,mt[s]).map(byId).filter(function(q){return q&&q.r==='T'})[0]||byId(pMem(p,mt[s])[0]);hits.push({m:m,s:s,team:mt[s],nom:tq?tq.n:tname(mt[s]),tir:true,i:e.i,len:e.len,sim:2})})})});
   if(!hits.length)sch.matches.forEach(function(mt,m){if(!mt)return;[0,1].forEach(function(s){
     var mem=pMem(p,mt[s]);mem.filter(function(id,k){var q=byId(id);return k===0||(q&&q.r==='T')}).forEach(function(id){var q=byId(id);if(!q)return;var nm=vscNorm(q.n);if(!nm)return;
       var f=vscFind(words,nm);
