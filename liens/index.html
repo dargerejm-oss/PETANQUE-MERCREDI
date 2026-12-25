@@ -11,20 +11,28 @@
 <meta name="theme-color" content="#1f6f43">
 <meta name="apple-mobile-web-app-title" content="Liens pétanque">
 <style>
-  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:18px;line-height:1.4}
-  header{background:#1f6f43;color:#fff;padding:1rem 1.2rem}
-  header h1{margin:0;font-size:1.5rem}
-  main{padding:1rem 1.2rem;max-width:640px;margin:0 auto}
-  a.bouton{display:block;background:#1f6f43;color:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:1.3rem;padding:1.2rem;border-radius:12px;margin:0 0 1rem;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  *{box-sizing:border-box}
+  /* Taille du texte qui suit la largeur de l'écran : jamais trop petite sur téléphone, plafonnée sur PC */
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Noto Sans Thai",sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:clamp(18px,4.6vw,21px);line-height:1.45}
+  header{background:#1f6f43;color:#fff;padding:1rem 1.1rem}
+  header h1{margin:0 auto;font-size:clamp(1.35rem,6vw,2rem);max-width:760px;line-height:1.25}
+  main{padding:1rem 1rem 2rem;max-width:760px;margin:0 auto;width:100%}
+  a.bouton{display:block;background:#1f6f43;color:#fff;text-decoration:none;text-align:center;font-weight:700;font-size:clamp(1.25rem,5.5vw,1.6rem);padding:1.1em .8em;border-radius:14px;margin:0 0 1rem;box-shadow:0 1px 3px rgba(0,0,0,.12)}
   a.bouton.bleu{background:#2f5fb3}
-  a.bouton.orange{background:#c2410c;font-size:1.6rem;padding:1.6rem 1.2rem}
-  p.note{color:#55606e;font-size:.95rem}
-  .raccourci{background:#fff;border-radius:12px;padding:1rem;margin:1.2rem 0 0;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;gap:1rem;align-items:flex-start}
-  .raccourci img{width:72px;height:72px;border-radius:16px;flex:none}
-  .raccourci h2{margin:0 0 .3rem;font-size:1.15rem}
-  .raccourci p{margin:.2rem 0;font-size:.98rem}
-  #installer{display:none;background:#1f6f43;color:#fff;border:0;border-radius:10px;font-size:1.1rem;font-weight:700;padding:.8rem 1rem;margin-top:.5rem;width:100%}
+  a.bouton.orange{background:#c2410c;font-size:clamp(1.5rem,7vw,2rem);padding:1.1em .8em}
+  p.note{color:#55606e;font-size:.95em}
+  .raccourci{background:#fff;border-radius:14px;padding:1rem;margin:1.2rem 0 0;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;gap:1rem;align-items:flex-start}
+  .raccourci img{width:clamp(64px,18vw,96px);height:clamp(64px,18vw,96px);border-radius:18px;flex:none}
+  .raccourci h2{margin:0 0 .3rem;font-size:1.15em;line-height:1.3}
+  .raccourci p{margin:.3rem 0;font-size:1em}
+  .raccourci > div{flex:1;min-width:0;overflow-wrap:anywhere}
+  #installer{display:none;background:#1f6f43;color:#fff;border:0;border-radius:12px;font-size:1.1em;font-weight:700;padding:.9em 1em;margin-top:.5rem;width:100%}
   .cache{display:none}
+  /* Petits téléphones : l'icône passe au-dessus, le texte prend toute la largeur */
+  @media (max-width:480px){ .raccourci{flex-direction:column;align-items:center;text-align:left} .raccourci > div{width:100%} .raccourci h2{text-align:center} }
+  /* PC et tablettes : page centrée, plus aérée */
+  @media (min-width:900px){ main{padding-top:1.6rem} a.bouton{padding:.9em .8em} }
 </style>
 </head>
 <body>
