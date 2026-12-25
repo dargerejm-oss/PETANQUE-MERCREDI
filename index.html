@@ -2629,7 +2629,7 @@ function vscAsk(){
   h+='<button class="btn" data-a="close" style="background:#667">Annuler</button>';openModal(h);
 }
 // Reconnaissance vocale du navigateur (iPhone Safari, Chrome) quand on n'est pas dans l'appli Android
-function vscWeb(){return !window.JMNative&&!!(window.SpeechRecognition||window.webkitSpeechRecognition)}
+function vscWeb(){var cadre=false;try{cadre=window.self!==window.top}catch(e){cadre=true}return !window.JMNative&&!cadre&&!!(window.SpeechRecognition||window.webkitSpeechRecognition)}
 function vscWebStart(){
   try{var R=window.SpeechRecognition||window.webkitSpeechRecognition,r=new R();r.lang='fr-FR';r.interimResults=false;r.maxAlternatives=1;
     var fini=false;r.onresult=function(e){fini=true;var t=(e.results&&e.results[0]&&e.results[0][0]&&e.results[0][0].transcript)||'';window.__jmVoice(t)};
