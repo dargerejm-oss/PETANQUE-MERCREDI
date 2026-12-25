@@ -19,6 +19,12 @@
   a.bouton.bleu{background:#2f5fb3}
   a.bouton.orange{background:#c2410c;font-size:1.6rem;padding:1.6rem 1.2rem}
   p.note{color:#55606e;font-size:.95rem}
+  .raccourci{background:#fff;border-radius:12px;padding:1rem;margin:1.2rem 0 0;box-shadow:0 1px 3px rgba(0,0,0,.08);display:flex;gap:1rem;align-items:flex-start}
+  .raccourci img{width:72px;height:72px;border-radius:16px;flex:none}
+  .raccourci h2{margin:0 0 .3rem;font-size:1.15rem}
+  .raccourci p{margin:.2rem 0;font-size:.98rem}
+  #installer{display:none;background:#1f6f43;color:#fff;border:0;border-radius:10px;font-size:1.1rem;font-weight:700;padding:.8rem 1rem;margin-top:.5rem;width:100%}
+  .cache{display:none}
 </style>
 </head>
 <body>
@@ -29,6 +35,31 @@
   <a class="bouton" href="https://dargerejm-oss.github.io/PETANQUE-MERCREDI/noms/">📋 Où en est-on ?</a>
   <a class="bouton bleu" href="https://dargerejm-oss.github.io/PETANQUE-MERCREDI/stats/">🏆 Statistiques</a>
   <p class="note">La liste et les statistiques sont mises à jour automatiquement.</p>
+
+  <section class="raccourci" id="raccourci">
+    <img src="icone_180.png" alt="Icône Liens pétanque">
+    <div>
+      <h2>📲 Mettre cette page sur l’écran d’accueil</h2>
+      <p>Vous aurez l’icône « Liens pétanque » sur votre téléphone, comme une appli.</p>
+      <button id="installer">Ajouter à l’écran d’accueil</button>
+      <p id="aide-android"><b>Android (Chrome)</b> : menu <b>⋮</b> en haut à droite, puis <b>Ajouter à l’écran d’accueil</b>.</p>
+      <p id="aide-iphone"><b>iPhone (Safari)</b> : bouton <b>Partager</b> (carré avec une flèche), puis <b>Sur l’écran d’accueil</b>.</p>
+      <p class="note">Le lien de cette page : dargerejm-oss.github.io/PETANQUE-MERCREDI/liens/</p>
+    </div>
+  </section>
 </main>
+<script>
+(function(){
+  var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/i.test(ua), android=/Android/i.test(ua);
+  var dejaInstalle=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  if(dejaInstalle){document.getElementById('raccourci').className+=' cache';return}
+  if(ios) document.getElementById('aide-android').className='cache';
+  if(android) document.getElementById('aide-iphone').className='cache';
+  var invite=null, bouton=document.getElementById('installer');
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();invite=e;bouton.style.display='block'});
+  bouton.onclick=function(){if(!invite)return;invite.prompt();invite.userChoice.then(function(){invite=null;bouton.style.display='none'})};
+  window.addEventListener('appinstalled',function(){document.getElementById('raccourci').className+=' cache'});
+})();
+</script>
 </body>
 </html>
