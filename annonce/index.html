@@ -4,7 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Pétanque Mercredi – Annonce LINE</title>
+<title>Annonce pétanque</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="512x512" href="icone_512.png">
+<link rel="apple-touch-icon" href="icone_180.png">
+<meta name="theme-color" content="#1f6f43">
+<meta name="apple-mobile-web-app-title" content="Annonce pétanque">
 <style>
   body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:18px;line-height:1.4}
   header{background:#1f6f43;color:#fff;padding:1rem 1.2rem}
@@ -46,8 +51,8 @@ function annonce(t){
 }
 if(typeof document!=='undefined')(function(){
   var txt=annonce(Date.now()), b=document.getElementById('copier');
-  document.getElementById('texte').textContent=txt;
-  document.getElementById('line').href='https://line.me/R/share?text='+encodeURIComponent(txt);
+  function maj(){txt=annonce(Date.now());document.getElementById('texte').textContent=txt;document.getElementById('line').href='https://line.me/R/share?text='+encodeURIComponent(txt)}
+  maj();document.addEventListener('visibilitychange',function(){if(!document.hidden)maj()});
   function ok(){b.textContent='✅ Copié ! Collez dans LINE';b.className='ok';setTimeout(function(){b.textContent='📋 Copier l’annonce';b.className=''},4000)}
   function secours(){
     var a=document.createElement('textarea');a.value=txt;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.focus();a.select();
