@@ -40,6 +40,11 @@
     <img src="icone_180.png" alt="Icône Liens pétanque">
     <div>
       <h2>📲 Mettre cette page sur l’écran d’accueil</h2>
+      <div id="aide-line" class="cache" style="background:#fff4e5;border:2px solid #e8a33d;border-radius:10px;padding:.6rem .7rem;margin:.3rem 0 .5rem">
+        <p style="margin:0 0 .4rem"><b>Vous êtes dans LINE.</b> LINE ne permet pas d’ajouter la page à l’écran d’accueil. Ouvrez-la d’abord dans votre navigateur :</p>
+        <a id="ouvrirNav" href="?openExternalBrowser=1" style="display:block;background:#e8a33d;color:#fff;text-align:center;font-weight:700;text-decoration:none;padding:.7rem;border-radius:8px">🌐 Ouvrir dans le navigateur</a>
+        <p style="margin:.4rem 0 0;font-size:.92rem">Si rien ne se passe : touchez ⋮ (ou Partager) en haut, puis « Ouvrir dans le navigateur » (Chrome sur Android, Safari sur iPhone).</p>
+      </div>
       <p>Vous aurez l’icône « Liens pétanque » sur votre téléphone, comme une appli.</p>
       <button id="installer">Ajouter à l’écran d’accueil</button>
       <p id="aide-android"><b>Android (Chrome)</b> : menu <b>⋮</b> en haut à droite, puis <b>Ajouter à l’écran d’accueil</b>.</p>
@@ -53,6 +58,7 @@
   var ua=navigator.userAgent||'', ios=/iPhone|iPad|iPod/i.test(ua), android=/Android/i.test(ua);
   var dejaInstalle=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
   if(dejaInstalle){document.getElementById('raccourci').className+=' cache';return}
+  if(/\bLine\//i.test(ua)) document.getElementById('aide-line').className='';
   if(ios) document.getElementById('aide-android').className='cache';
   if(android) document.getElementById('aide-iphone').className='cache';
   var invite=null, bouton=document.getElementById('installer');
