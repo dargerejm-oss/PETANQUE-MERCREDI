@@ -825,7 +825,7 @@ function viewIns(){
     h+='</div>'}
   h+='</div>';
   h+=placeNewCard()+(window.JMNative?lineCard():'')+'<div class="card"><h2>➕ Ajouter un joueur</h2>'+(window.JMNative?'<button class="btn p" data-a="voiceadd">🎤 Dire les noms à voix haute</button><p class="note" style="margin-top:.3rem">Exemple : « Marcel tireur, Paul et Sylvie ». Vous vérifiez la liste avant de valider.</p>':'')+'<div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div>'+
-    '<button class="btn b" data-a="addone">Ajouter ce joueur</button><button class="btn g" data-a="addoff">📋 Ajouter sans inscrire (liste générale)</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button>'+'<div class="card" style="margin-top:.6rem"><h3>📋 Réponses d’un formulaire Google</h3><p class="note">Ouvrez la feuille des réponses dans Google Sheets. Sélectionnez les colonnes de <b>Nom</b> jusqu’à <b>Numéro d’adhérent</b> (et la colonne « Si Autre… » si elle existe), copiez-les, puis collez-les ici. Les joueurs déjà dans la liste sont mis à jour, les autres sont ajoutés.</p><textarea id="formtxt" placeholder="Nom	Tireur	Femme	Numéro&#10;Malika	non	oui	12"></textarea><details style="margin-top:.5rem"><summary>Lecture automatique de la feuille (lundi 8 h → mercredi 15 h)</summary><p class="note">Collez ici le lien du script Google (il finit par /exec). L’appli lit la feuille toute seule à l’ouverture pendant cette fenêtre. Sur Android, « Lire la feuille maintenant » lit la feuille directement, sans passer par le navigateur. Sur le web et l’iPhone, le même bouton lit la feuille via le script.</p><input type="text" id="formcsv" value="'+esc(kvGet('formCsvUrl'))+'" placeholder="https://script.google.com/…/exec"><button class="btn g sm" data-a="formcsvsave">Enregistrer le lien</button> <button class="btn b sm" data-a="formcsvnow">Lire la feuille maintenant</button></details><details style="margin-top:.5rem"><summary>📊 Statistiques en ligne (appareil principal)</summary><p class="note">Seul l’appareil principal envoie le classement de la saison à la page publique. Collez le lien d’envoi du script « Statistiques » (il contient le mot de passe : ne le partagez avec personne).</p><input type="text" id="statsurl" value="'+esc(kvGet('statsUrl'))+'" placeholder="https://script.google.com/…/exec?action=ecrire&amp;k=…"><label style="display:block;margin:.4rem 0"><input type="checkbox" id="statsmain"'+(kvGet('statsMain')==='1'?' checked':'')+'> Cet appareil est l’appareil principal</label><button class="btn g sm" data-a="statssave">Enregistrer</button> <button class="btn b sm" data-a="statsnow">Envoyer maintenant</button></details><button class="btn b sm" data-a="formpaste">Ajouter les réponses collées</button></div>'+'</div>';
+    '<button class="btn b" data-a="addone">Ajouter ce joueur</button><button class="btn g" data-a="addoff">📋 Ajouter sans inscrire (liste générale)</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button>'+'<div class="card" style="margin-top:.6rem"><h3>📋 Réponses d’un formulaire Google</h3><p class="note">Ouvrez la feuille des réponses dans Google Sheets. Sélectionnez les colonnes de <b>Nom</b> jusqu’à <b>Numéro d’adhérent</b> (et la colonne « Si Autre… » si elle existe), copiez-les, puis collez-les ici. Les joueurs déjà dans la liste sont mis à jour, les autres sont ajoutés.</p><textarea id="formtxt" placeholder="Nom	Tireur	Femme	Numéro&#10;Malika	non	oui	12"></textarea><details style="margin-top:.5rem"><summary>Lecture automatique de la feuille (lundi 8 h → mercredi 15 h)</summary><p class="note">Collez ici le lien du script Google (il finit par /exec). L’appli lit la feuille toute seule à l’ouverture pendant cette fenêtre. Sur Android, « Lire la feuille maintenant » lit la feuille directement, sans passer par le navigateur. Sur le web et l’iPhone, le même bouton lit la feuille via le script.</p><input type="text" id="formcsv" value="'+esc(kvGet('formCsvUrl'))+'" placeholder="https://script.google.com/…/exec"><button class="btn g sm" data-a="formcsvsave">Enregistrer le lien</button> <button class="btn b sm" data-a="formcsvnow">Lire la feuille maintenant</button></details><details style="margin-top:.5rem"><summary>📊 Statistiques en ligne (appareil principal)</summary><p class="note">Seul l’appareil principal envoie le classement de la saison et la fiche de chaque joueur à la page publique. Collez le lien d’envoi du script « Statistiques » (il contient le mot de passe : ne le partagez avec personne).</p><input type="text" id="statsurl" value="'+esc(kvGet('statsUrl'))+'" placeholder="https://script.google.com/…/exec?action=ecrire&amp;k=…"><label style="display:block;margin:.4rem 0"><input type="checkbox" id="statsmain"'+(kvGet('statsMain')==='1'?' checked':'')+'> Cet appareil est l’appareil principal</label><button class="btn g sm" data-a="statssave">Enregistrer</button> <button class="btn b sm" data-a="statsnow">Envoyer maintenant</button></details><button class="btn b sm" data-a="formpaste">Ajouter les réponses collées</button></div>'+'</div>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['pre','À préciser']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn b sm" data-a="hubdo" data-v="listes">📄 PDF joueurs, équipes et parties</button><h2>Liste des joueurs</h2><button class="btn b" data-a="listread" style="width:100%;margin:0 0 .6rem">🔄 Mettre à jour la liste avec les nouveaux inscrits</button>'+regBand()+'<div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
@@ -2346,7 +2346,38 @@ function csvJsonp(url){
   });
 }
 // Statistiques en ligne : seul l'appareil principal envoie le classement au script « Statistiques »
-var LASTSTATS=null;
+var LASTSTATS=null, LASTFICHES='';
+// Fiche de chaque joueur (mêmes chiffres que sa fiche dans l'appli) : envoyée à la page publique
+function fichesSnapshot(){
+  var H=S.hist||[], L=playerStats(H), ordre=H.slice().sort(function(a,b){return (a.date||'')<(b.date||'')?-1:1}), k=0;
+  return L.map(function(r){
+    var mer=[];
+    ordre.forEach(function(e){var m=0,v=0;(e.games||[]).forEach(function(g){var A=+g.a,B=+g.b;[[g.ra||[],A>B],[g.rb||[],B>A]].forEach(function(sd){if(sd[0].indexOf(r.n)>=0){m++;if(sd[1])v++}})});if(m)mer.push([e.date,v,m])});
+    var par=Object.keys(r.par).map(function(o){return [o,r.par[o].v,r.par[o].m]}).filter(function(x){return x[2]>=2}).sort(function(x,y){return (y[2]-x[2])||(y[1]-x[1])||x[0].localeCompare(y[0],'fr')});
+    return {n:r.n,r:r.ok?++k:0,ga:r.ga,v:r.v,m:r.m,p:r.pct,s:r.mer,tv:r.tv,tm:r.tm,pv:r.pv,pm:r.pm,par:par,mer:mer};
+  });
+}
+// Envoi par lots de 8 joueurs, l'un après l'autre (une seule adresse, même mot de passe que les statistiques)
+function envoyerFiches(manuel){
+  var url=kvGet('statsUrl');
+  if(!url||kvGet('statsMain')!=='1')return;
+  var m=url.match(/[?&]k=([^&]+)/); if(!m)return;
+  var base=url.split('?')[0], cle=m[1], F=fichesSnapshot(), data=JSON.stringify(F);
+  if(!manuel&&data===LASTFICHES)return;
+  var lots=[]; for(var i=0;i<F.length;i+=8) lots.push(F.slice(i,i+8));
+  if(!lots.length) lots=[[]];
+  LASTFICHES=data;
+  function envoyer(i){
+    if(i>=lots.length)return;
+    var nom='jmfi'+Date.now()+'_'+i, s=document.createElement('script');
+    var fin=function(){try{delete window[nom]}catch(e){window[nom]=undefined}if(s.parentNode)s.parentNode.removeChild(s)};
+    window[nom]=function(r){fin(); if(r&&r.ok){ if(i+1<lots.length) envoyer(i+1); else if(manuel) toast('Fiches des joueurs envoyées ('+F.length+')'); } else { LASTFICHES=''; if(manuel) toast('Fiches : envoi refusé'); } };
+    s.onerror=function(){fin(); LASTFICHES=''; if(manuel) toast('Fiches : envoi impossible');};
+    s.src=base+'?action=fiches&k='+encodeURIComponent(cle)+'&i='+i+'&d='+encodeURIComponent(JSON.stringify(lots[i]))+'&callback='+nom;
+    document.head.appendChild(s);
+  }
+  envoyer(0);
+}
 function snapshotStats(){
   var L=playerStats(S.hist||[]),k=0;
   return L.map(function(r){return {r:r.ok?++k:0,n:r.n,v:r.v,m:r.m,p:r.pct,s:r.mer}});
@@ -2355,8 +2386,9 @@ function envoyerStats(manuel){
   var url=kvGet('statsUrl');
   if(!url||kvGet('statsMain')!=='1'){if(manuel)toast(url?'Cet appareil n’est pas l’appareil principal':'Collez d’abord le lien d’envoi');return}
   var data=JSON.stringify(snapshotStats());
-  if(!manuel&&data===LASTSTATS)return;
+  if(!manuel&&data===LASTSTATS){envoyerFiches(manuel);return}
   LASTSTATS=data;
+  envoyerFiches(manuel);
   var nom='jmst'+Date.now(),s=document.createElement('script');
   var fin=function(){try{delete window[nom]}catch(e){window[nom]=undefined}if(s.parentNode)s.parentNode.removeChild(s)};
   window[nom]=function(r){fin();if(manuel)toast(r&&r.ok?'Statistiques envoyées ('+r.n+' joueurs)':'Envoi refusé : vérifiez le lien d’envoi')};

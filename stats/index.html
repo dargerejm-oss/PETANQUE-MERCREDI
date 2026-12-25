@@ -7,25 +7,24 @@
 <title>Pétanque Mercredi – Statistiques</title>
 <style>
   html,body{max-width:100%;overflow-x:hidden}
-  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:16px;line-height:1.35}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:17px;line-height:1.4}
   header{background:#1f6f43;color:#fff;padding:.8rem .8rem}
-  header h1{margin:0;font-size:1.25rem;line-height:1.25}
+  header h1{margin:0;font-size:1.3rem;line-height:1.25}
   main{padding:.7rem .6rem;max-width:720px;margin:0 auto;box-sizing:border-box}
-  .bloc{background:#fff;border-radius:12px;padding:.7rem .5rem;margin:0 0 .7rem;box-shadow:0 1px 3px rgba(0,0,0,.08);box-sizing:border-box;width:100%}
+  .bloc{background:#fff;border-radius:12px;padding:.7rem .7rem;margin:0 0 .7rem;box-shadow:0 1px 3px rgba(0,0,0,.08);box-sizing:border-box;width:100%}
   .note{font-size:.95rem;color:#55606e;margin:.3rem 0 0}
-  table{width:100%;border-collapse:collapse;table-layout:fixed}
-  th,td{padding:.4rem .2rem;border-bottom:1px solid #eef1f4;text-align:left;vertical-align:middle}
-  th{font-size:.8rem;color:#55606e;line-height:1.15}
-  th:nth-child(1),td:nth-child(1){width:12%}
-  th:nth-child(2),td:nth-child(2){width:auto;overflow-wrap:anywhere}
-  th:nth-child(3),td:nth-child(3){width:14%}
-  th:nth-child(4),td:nth-child(4){width:13%}
-  th:nth-child(5),td:nth-child(5){width:14%}
-  th:nth-child(6),td:nth-child(6){width:15%}
-  td.num,th.num{text-align:right}
-  @media (max-width:380px){body{font-size:15px}th{font-size:.72rem}td{font-size:.95rem}}
-  tr.sans{color:#8a94a0}
-  footer{color:#55606e;font-size:.85rem;padding:0 .8rem 1.5rem;max-width:720px;margin:0 auto;box-sizing:border-box}
+  .carte{background:#fff;border-radius:12px;padding:.7rem .75rem;margin:0 0 .6rem;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:6px solid #1f6f43}
+  .carte.sans{border-left-color:#b8c0c8;color:#55606e}
+  .entete{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
+  .rang{font-weight:800;font-size:1.25rem;min-width:2.2rem;color:#1f6f43}
+  .carte.sans .rang{color:#8a94a0}
+  .nom{font-weight:800;font-size:1.2rem;overflow-wrap:anywhere;flex:1}
+  .chiffres{font-weight:700;color:#1f6f43;white-space:nowrap}
+  .lignes{margin:.4rem 0 0 0;padding:0;list-style:none;font-size:.97rem}
+  .lignes li{padding:.25rem 0;border-top:1px solid #eef1f4}
+  .lignes b{color:#1d2530}
+  .sous{font-size:.9rem;color:#55606e;margin-top:.3rem}
+  footer{color:#55606e;font-size:.9rem;padding:0 .8rem 1.5rem;max-width:720px;margin:0 auto;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -33,14 +32,12 @@
 <main>
   <section class="bloc">
     <p class="note" id="maj"></p>
-    <table>
-      <thead><tr><th>Rang</th><th>Joueur</th><th class="num">Victoires</th><th class="num">Matchs</th><th class="num">%</th><th class="num">Présences</th></tr></thead>
-      <tbody id="corps"><tr><td colspan="6">Chargement…</td></tr></tbody>
-    </table>
+    <p class="note">Une fiche par joueur. Les joueurs ayant moins de 3 matchs sont en bas, sans rang.</p>
   </section>
+  <div id="corps"><div class="bloc">Chargement…</div></div>
 </main>
 <footer>
-  Classement de la saison au pourcentage de victoires, à partir de 3 matchs. Les joueurs qui ont moins de 3 matchs sont en bas, sans rang. Présences = nombre de mercredis joués. Seuls les noms et ces chiffres sont affichés.
+  Classement de la saison au pourcentage de victoires, à partir de 3 matchs. Présences = nombre de mercredis joués. Quand il tire / pointe : victoires et matchs comptés quand il est tireur de son équipe, ou pointeur. Partenaires : joueurs avec qui il a joué au moins 2 matchs. Seuls les noms et ces chiffres sont affichés.
 </footer>
 
 <script>
@@ -52,40 +49,57 @@ function echapper(s){
     return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
   });
 }
+function pct(v,m){ return m ? Math.round(100*v/m) + ' %' : '–'; }
+function dateCourte(d){ var p=String(d||'').split('-'); return p.length===3 ? p[2]+'/'+p[1] : String(d||''); }
+function ligne(libelle, texte){ return '<li><b>'+libelle+'</b> : '+texte+'</li>'; }
+
+function carte(j, f){
+  var sans = !j.r;
+  var h = '<div class="carte'+(sans?' sans':'')+'">';
+  h += '<div class="entete"><span class="rang">'+(sans?'–':j.r)+'</span><span class="nom">'+echapper(j.n)+'</span>';
+  h += '<span class="chiffres">'+j.v+' V sur '+j.m+' · '+j.p+'\u00a0%</span></div>';
+  var l = [];
+  l.push(ligne('Présences', j.s+' mercredi'+(j.s>1?'s':'')));
+  if (f) {
+    l.push(ligne('Goal average', (f.ga>0?'+':'')+f.ga));
+    l.push(ligne('Quand il tire', f.tv+' victoire(s) sur '+f.tm+' match(s)'+(f.tm?' ('+pct(f.tv,f.tm)+')':'')));
+    l.push(ligne('Quand il pointe', f.pv+' victoire(s) sur '+f.pm+' match(s)'+(f.pm?' ('+pct(f.pv,f.pm)+')':'')));
+    l.push(ligne('Partenaires', (f.par && f.par.length)
+      ? f.par.map(function(x){ return echapper(x[0])+' : '+x[1]+' V sur '+x[2]; }).join(' · ')
+      : 'pas encore 2 matchs ensemble'));
+    l.push(ligne('Par mercredi', (f.mer && f.mer.length)
+      ? f.mer.map(function(x){ return dateCourte(x[0])+' : '+x[1]+' V sur '+x[2]; }).join(' · ')
+      : '–'));
+  }
+  h += '<ul class="lignes">'+l.join('')+'</ul>';
+  h += '</div>';
+  return h;
+}
 
 function afficher(data){
   var joueurs = ((data && data.joueurs) || []).slice().sort(function(a,b){
     var ra = a.r ? +a.r : 1e9, rb = b.r ? +b.r : 1e9;
     return ra - rb;
   });
+  var fiches = (data && data.fiches) || {};
   document.getElementById('maj').textContent = data && data.maj ? 'Mis à jour : ' + data.maj : '';
   var corps = document.getElementById('corps');
   if(!joueurs.length){
-    corps.innerHTML = '<tr><td colspan="6">Pas encore de statistiques.</td></tr>';
+    corps.innerHTML = '<div class="bloc">Pas encore de statistiques.</div>';
     return;
   }
-  corps.innerHTML = joueurs.map(function(j){
-    var sans = !j.r;
-    return '<tr' + (sans ? ' class="sans"' : '') + '>' +
-      '<td>' + (sans ? '–' : j.r) + '</td>' +
-      '<td>' + echapper(j.n) + '</td>' +
-      '<td class="num">' + j.v + '</td>' +
-      '<td class="num">' + j.m + '</td>' +
-      '<td class="num">' + j.p + '\u00a0%</td>' +
-      '<td class="num">' + j.s + '</td>' +
-      '</tr>';
-  }).join('');
+  corps.innerHTML = joueurs.map(function(j){ return carte(j, fiches[j.n]); }).join('');
 }
 
 function charger(){
   if(!URL_STATS){
-    document.getElementById('corps').innerHTML = '<tr><td colspan="6">Lien non configuré.</td></tr>';
+    document.getElementById('corps').innerHTML = '<div class="bloc">Lien non configuré.</div>';
     return;
   }
   var nomCb = 'pmSt' + Date.now();
   var s = document.createElement('script');
   var delai = setTimeout(function(){
-    document.getElementById('corps').innerHTML = '<tr><td colspan="6">Impossible de charger les statistiques.</td></tr>';
+    document.getElementById('corps').innerHTML = '<div class="bloc">Impossible de charger les statistiques.</div>';
     delete window[nomCb];
   }, 15000);
   window[nomCb] = function(data){

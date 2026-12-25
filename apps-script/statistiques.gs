@@ -25,6 +25,14 @@ function feuille() {
   return SpreadsheetApp.openById(id).getSheets()[0];
 }
 
+// Onglet « Fiches » : une ligne par joueur (nom, fiche en JSON). Créé à la première écriture.
+function fichesFeuille(creer) {
+  var ss = SpreadsheetApp.openById(PropertiesService.getScriptProperties().getProperty('ID_FEUILLE'));
+  var sh = ss.getSheetByName('Fiches');
+  if (!sh && creer) sh = ss.insertSheet('Fiches');
+  return sh;
+}
+
 // Heure écrite en texte (heure de Thaïlande) : Google Sheets ne la convertit pas en date
 function dateTexte(d) {
   return Utilities.formatDate(d, 'Asia/Bangkok', 'dd/MM/yyyy') + " à " +
@@ -44,6 +52,24 @@ function doGet(e) {
   var p = (e && e.parameter) || {};
   var cb = p.callback ? String(p.callback).replace(/[^\w$.]/g, '') : '';
   var props = PropertiesService.getScriptProperties();
+
+  // Fiches des joueurs (appareil principal), par lots : le premier lot vide l'onglet
+  if (p.action === 'fiches') {
+    var secretF = props.getProperty('SECRET');
+    if (!secretF || p.k !== secretF) return repondre({ ok: false, erreur: 'refuse' }, cb);
+    var lot;
+    try { lot = JSON.parse(p.d || '[]'); } catch (err) { return repondre({ ok: false, erreur: 'format' }, cb); }
+    var fs = fichesFeuille(true);
+    if (String(p.i) === '0') {
+      fs.clear();
+      fs.getRange('B:B').setNumberFormat('@');
+      fs.appendRow(['Joueur', 'Fiche']);
+    }
+    lot.forEach(function (j) {
+      fs.appendRow([j.n, JSON.stringify(j)]);
+    });
+    return repondre({ ok: true, n: lot.length }, cb);
+  }
 
   // Écriture (appareil principal) : protégée par le mot de passe SECRET
   if (p.action === 'ecrire') {
@@ -72,5 +98,15 @@ function doGet(e) {
     var m0 = v[1][0];
     maj = (m0 instanceof Date) ? dateTexte(m0) : String(m0);
   }
-  return repondre({ maj: maj, joueurs: joueurs }, cb);
+  // Fiches (si envoyées) : pas de fiche = page affichée sans le détail
+  var fiches = {};
+  try {
+    var fsh = fichesFeuille(false);
+    if (fsh) {
+      fsh.getDataRange().getValues().slice(1).forEach(function (r) {
+        if (r[0] && r[1]) fiches[r[0]] = JSON.parse(r[1]);
+      });
+    }
+  } catch (err) { fiches = {}; }
+  return repondre({ maj: maj, joueurs: joueurs, fiches: fiches }, cb);
 }
