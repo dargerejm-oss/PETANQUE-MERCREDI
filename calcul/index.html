@@ -115,6 +115,7 @@
     <p class="note">Envoie le classement de la saison et la fiche de chaque joueur à la page publique des statistiques (tout ce que contient la feuille « Statistiques Pétanque »). Un seul appareil doit envoyer : décochez « appareil principal » sur le téléphone de l'appli si c'est cette page qui envoie.</p>
     <label for="lien-secret">Lien d'envoi (adresse /exec?action=ecrire&amp;k=…)</label>
     <input type="password" id="lien-secret" autocomplete="off" placeholder="https://script.google.com/…/exec?action=ecrire&amp;k=…">
+    <label style="display:inline-flex;gap:.4rem;align-items:center;margin-top:.3rem"><input type="checkbox" id="voirLien" onchange="document.getElementById('lien-secret').type=this.checked?'text':'password'"> Afficher le lien pour le vérifier</label>
     <p class="note">Ce lien contient le mot de passe : il reste seulement dans ce navigateur, il n'est pas mis dans la sauvegarde.</p>
     <button class="btn gris" id="enregLien">Enregistrer le lien</button>
     <button class="btn" id="envoyerPub">Envoyer à la page publique</button>
@@ -535,7 +536,9 @@ function donneesPubliques(){
 document.getElementById('lien-secret').value=lireLien();
 document.getElementById('enregLien').onclick=function(){
   var v=document.getElementById('lien-secret').value.trim(), err=document.getElementById('envoiErr');
-  if(v && !/\/exec\?.*action=ecrire.*[?&]k=/.test(v)){ err.textContent='Ce lien ne ressemble pas au lien d\'envoi (il doit finir par /exec?action=ecrire&k=…).'; return; }
+  if(v && !(/script\.google\.com\/macros\/s\/[^\/]+\/exec/.test(v) && /[?&]k=[^&\s]+/.test(v))){
+    var quoi=!/script\.google\.com/.test(v)?'il doit commencer par https://script.google.com/macros/s/':(!/\/exec/.test(v)?'il doit contenir /exec':'il manque le mot de passe après k=');
+    err.textContent='Ce lien ne ressemble pas au lien d\'envoi : '+quoi+'.'; return; }
   try{stock().setItem(CLE_LIEN,v)}catch(e){}
   err.textContent=''; var ok=document.getElementById('envoiOk'); ok.textContent='Lien enregistré dans ce navigateur.'; ok.style.display='block'; setTimeout(function(){ok.style.display='none'},4000);
 };
