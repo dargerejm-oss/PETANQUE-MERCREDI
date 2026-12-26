@@ -3185,7 +3185,7 @@ case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez u
     case 'closeboard':$('board').hidden=true;break;
     case 'newweek':if(!(S.lastBackup&&S.lastBackup>(S.wkStart||0))){toast('Faites d’abord la sauvegarde complète (étape 1)');break}askSave('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.',function(){
       archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
-      var d=new Date(S.weekDate+'T12:00:00');d.setDate(d.getDate()+7);S.weekDate=iso(d)<nextWed()?nextWed():iso(d);lineReset();
+      /* mercredi passé : on va au prochain mercredi (aujourd'hui si c'est mercredi) ; sinon le premier mercredi après aujourd'hui (jamais une semaine sautée) */var d=new Date();if(S.weekDate<iso(d))S.weekDate=nextWed();else{d.setDate(d.getDate()+(((3-d.getDay()+7)%7)||7));S.weekDate=iso(d)}lineReset();
       S.players.forEach(function(p){p.in=false;p.p=false;p.ab=false});S.teams=null;S.subs={};S.guests={};S.subSnap={};S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.wkStart=Date.now();S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
     case 'backupfile':{closeModal();S.lastBackup=Date.now();save();if(weekLocked())render();var fb=JSON.stringify(fullBackup());sendFile(btoa(unescape(encodeURIComponent(fb))),'Sauvegarde_petanque_'+S.weekDate+'.json','application/json');break}
     case 'backup':{var c2=JSON.parse(JSON.stringify(S));shareText('SAUVEGARDE-PETANQUE\n'+JSON.stringify(c2));break}
