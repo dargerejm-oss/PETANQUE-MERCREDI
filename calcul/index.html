@@ -480,6 +480,8 @@ function enregistrer(l){ sSet(CLE,JSON.stringify(l)); }
 function lireNoms(){ return sGet(CLE_NOMS)||''; }
 function carte(){ return carteNoms(lireNoms()); }
 function echapper(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+/* Confirmation dans la page (les fenêtres du navigateur ne s'affichent pas partout, par exemple dans Claude) */
+function deuxFois(b,txt){if(b._arme&&Date.now()-b._arme<6000){b._arme=0;return true}b._arme=Date.now();var t=b._txt||(b._txt=b.textContent);b.textContent=txt;setTimeout(function(){if(b._arme){b._arme=0;b.textContent=t}},6000);return false}
 function triDates(l){ return l.slice().sort(function(a,b){return cleDate(a.date)<cleDate(b.date)?-1:1}); }
 function sgn(n){return (n>0?'+':'')+n}
 
@@ -772,7 +774,7 @@ function afficherListe(){
 }
 $('liste').onclick=function(e){
   var d=e.target.getAttribute&&e.target.getAttribute('data-date'); if(!d)return;
-  if(!confirm('Supprimer le mercredi '+d+' de ce téléphone ?'))return;
+  if(!deuxFois(e.target,'Confirmer ?'))return;
   enregistrer(lireMercredis().filter(function(x){return x.date!==d})); afficherListe();
 };
 $('noms').value=lireNoms();
@@ -835,7 +837,7 @@ $('enregLien').onclick=function(){
   err.textContent=''; var ok=$('envoiOk'); ok.textContent='Lien enregistré dans ce navigateur.'; ok.style.display='block'; setTimeout(function(){ok.style.display='none'},4000);
 };
 $('envoyerPub').onclick=function(){
-  if(!confirm('L\'iPhone de l\'appli envoie déjà les statistiques. Envoyer quand même depuis cette page ? Cela remplacera la page publique.'))return;
+  if(!deuxFois(this,'⚠️ L\'iPhone envoie déjà : touchez encore pour remplacer la page publique'))return;
   var lien=lireLien()||$('lien-secret').value.trim();
   var err=$('envoiErr'), ok=$('envoiOk'), b=this;
   err.textContent=''; ok.style.display='none';
@@ -844,7 +846,7 @@ $('envoyerPub').onclick=function(){
   var base=lien.split('?')[0], k=m[1], D=donneesPubliques();
   if(!D.classement.length){ err.textContent='Aucune statistique à envoyer.'; return; }
   b.disabled=true; b.textContent='Envoi en cours…';
-  var finir=function(msg, bon){ b.disabled=false; b.textContent='Envoyer à la page publique'; if(bon){ok.textContent=msg; ok.style.display='block'} else err.textContent=msg; };
+  var finir=function(msg, bon){ b.disabled=false; b.textContent=b._txt||'Envoyer à la page publique'; if(bon){ok.textContent=msg; ok.style.display='block'} else err.textContent=msg; };
   jsonp(base+'?action=ecrire&k='+encodeURIComponent(decodeURIComponent(k))+'&d='+encodeURIComponent(JSON.stringify(D.classement)), function(r){
     if(!(r&&r.ok)) return finir('Envoi refusé : vérifiez le lien d\'envoi (mot de passe).', false);
     var lots=[]; for(var i=0;i<D.fiches.length;i+=8) lots.push(D.fiches.slice(i,i+8));
