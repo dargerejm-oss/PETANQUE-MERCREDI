@@ -24,6 +24,16 @@
   .lignes li{padding:.25rem 0;border-top:1px solid #eef1f4}
   .lignes b{color:#1d2530}
   .sous{font-size:.9rem;color:#55606e;margin-top:.3rem}
+  .onglets{display:flex;gap:.35rem;margin:.4rem 0 .5rem}
+  .onglet{flex:1;border:2px solid #1f6f43;background:#fff;color:#1f6f43;border-radius:10px;padding:.5rem .2rem;font-weight:800;font-size:.95rem}
+  .onglet.on{background:#1f6f43;color:#fff}
+  .br{display:flex;align-items:center;gap:.4rem;padding:.28rem 0;border-bottom:1px solid #f0f2f5;cursor:pointer}
+  .bl{width:36%;font-size:.93rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bt{flex:1;position:relative;height:1.4rem;background:#f1f3f6;border-radius:6px;overflow:hidden}
+  .bt .b{position:absolute;top:0;bottom:0;border-radius:6px}
+  .bt .mil{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#9aa5b1}
+  .bv{width:3.6rem;text-align:right;font-size:.92rem;font-weight:800;white-space:nowrap}
+  .lien{display:block;width:100%;margin:.5rem 0 0;padding:.7rem;border:0;border-radius:10px;background:#5b6573;color:#fff;font-weight:800;font-size:1rem}
   footer{color:#55606e;font-size:.9rem;padding:0 .8rem 1.5rem;max-width:720px;margin:0 auto;box-sizing:border-box}
 </style>
 </head>
@@ -33,6 +43,13 @@
   <section class="bloc">
     <p class="note" id="maj"></p>
     <p class="note">Une fiche par joueur. Les joueurs ayant moins de 3 matchs sont en bas, sans rang.</p>
+  </section>
+  <section class="bloc" id="graphBloc" style="display:none">
+    <b style="color:#1f6f43;font-size:1.1rem">📊 Graphique</b>
+    <div class="onglets"><button class="onglet on" data-m="p">% victoires</button><button class="onglet" data-m="ga">Goal average</button><button class="onglet" data-m="v">Victoires</button></div>
+    <div id="bars"></div>
+    <button class="lien" id="tous">Voir tous les joueurs</button>
+    <p class="note">Or, argent, bronze : les 3 premiers · rouge : goal average négatif · gris : moins de 3 matchs. Touchez une barre pour voir la fiche.</p>
   </section>
   <div id="corps"><div class="bloc">Chargement…</div></div>
 </main>
@@ -55,7 +72,7 @@ function ligne(libelle, texte){ return '<li><b>'+libelle+'</b> : '+texte+'</li>'
 
 function carte(j, f){
   var sans = !j.r;
-  var h = '<div class="carte'+(sans?' sans':'')+'">';
+  var h = '<div class="carte'+(sans?' sans':'')+'" data-n="'+echapper(j.n)+'">';
   h += '<div class="entete"><span class="rang">'+(sans?'–':j.r)+'</span><span class="nom">'+echapper(j.n)+'</span>';
   h += '<span class="chiffres">'+j.v+' V sur '+j.m+' · '+j.p+'\u00a0%</span></div>';
   var l = [];
@@ -89,8 +106,34 @@ function afficher(data){
     return;
   }
   corps.innerHTML = joueurs.map(function(j){ return carte(j, fiches[j.n]); }).join('');
+  GD = joueurs; GD.f = fiches; graphique();
 }
 
+
+// ---------- Graphique (barres) ----------
+var GD=null, GM='p', GT=false, COUL=['#d4a017','#8e99a6','#c27c3a'];
+function graphique(){
+  if(!GD)return;
+  var L=GD.map(function(j){var f=GD.f[j.n]||{};return {n:j.n,ok:!!j.r,p:+j.p||0,v:+j.v||0,m:+j.m||0,ga:f.ga!==undefined?+f.ga:null}});
+  if(GM==='ga')L=L.filter(function(x){return x.ga!==null});
+  var tri=function(a,b){return (b[GM]-a[GM])||(b.v-a.v)||(b.p-a.p)||a.n.localeCompare(b.n,'fr')};
+  var ok=L.filter(function(x){return x.ok}).sort(tri), ko=L.filter(function(x){return !x.ok}).sort(tri);
+  var vis=GT?ok.concat(ko):ok.slice(0,15);
+  var div=GM==='ga'&&vis.some(function(x){return x.ga<0});
+  var max=Math.max.apply(null,vis.map(function(x){return Math.abs(x[GM])}).concat([GM==='p'?100:1]));
+  var rang=0;
+  document.getElementById('bars').innerHTML=vis.map(function(x){
+    var r=x.ok?++rang:0, w=max?Math.abs(x[GM])/max*100:0, st, col=!x.ok?'#b8c0c8':(GM==='ga'&&x.ga<0)?'#c62828':(r>=1&&r<=3?COUL[r-1]:'#1f6f43');
+    if(div){w=w/2;st=x[GM]>=0?'left:50%;width:'+w+'%':'left:'+(50-w)+'%;width:'+w+'%'}else st='left:0;width:'+w+'%';
+    var t=GM==='p'?x.p+' %':GM==='ga'?((x.ga>0?'+':'')+x.ga):String(x.v);
+    return '<div class="br" data-n="'+echapper(x.n)+'"><div class="bl">'+(r?r+'. ':'')+echapper(x.n)+'</div><div class="bt">'+(div?'<div class="mil"></div>':'')+'<div class="b" style="'+st+';background:'+col+'"></div></div><div class="bv">'+t+'</div></div>';
+  }).join('');
+  var tous=document.getElementById('tous');tous.style.display=L.length>15?'block':'none';tous.textContent=GT?'Voir seulement les 15 premiers':'Voir tous les joueurs ('+L.length+')';
+  document.getElementById('graphBloc').style.display=L.length?'block':'none';
+}
+document.querySelectorAll('.onglet').forEach(function(b){b.onclick=function(){GM=b.getAttribute('data-m');GT=false;document.querySelectorAll('.onglet').forEach(function(x){x.classList.toggle('on',x===b)});graphique()}});
+document.getElementById('tous').onclick=function(){GT=!GT;graphique()};
+document.getElementById('bars').onclick=function(ev){var r=ev.target.closest('.br');if(!r)return;var n=r.getAttribute('data-n');var c=document.querySelector('.carte[data-n="'+(window.CSS&&CSS.escape?CSS.escape(n):n)+'"]');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.style.boxShadow='0 0 0 3px #1565c0';setTimeout(function(){c.style.boxShadow=''},2500)}};
 function charger(){
   if(!URL_STATS){
     document.getElementById('corps').innerHTML = '<div class="bloc">Lien non configuré.</div>';
