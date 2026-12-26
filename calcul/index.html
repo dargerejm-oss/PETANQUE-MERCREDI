@@ -693,7 +693,7 @@ function afficherFiche(nom){
 function afficherEvolution(){
   var svg=$('graph'), nom=$('joueur').value; FICHE_NOM=nom;
   var pts=nom?evolution(lireMercredis(), carte(), nom):[];
-  var W=320,H=180,L=34,R=310,T=14,B=150;
+  var W=320,H=180,L=34,R=294,T=14,B=150;
   var g='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
   [0,50,100].forEach(function(p){var y=B-(B-T)*p/100; g+='<line x1="'+L+'" x2="'+R+'" y1="'+y+'" y2="'+y+'" stroke="#e3e8ee"/><text x="2" y="'+(y+4)+'" font-size="11" fill="#55606e">'+p+' %</text>'});
   if(!pts.length){ g+='<text x="'+W/2+'" y="'+H/2+'" font-size="13" text-anchor="middle" fill="#55606e">Pas encore de mercredi pour ce joueur</text>'; }

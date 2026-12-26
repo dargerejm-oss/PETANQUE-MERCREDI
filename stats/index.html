@@ -2,158 +2,297 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f6f43">
+<link rel="apple-touch-icon" href="../icone_180.png">
+<link rel="icon" type="image/png" href="../icone_192.png">
 <title>Pétanque Mercredi – Statistiques</title>
 <style>
   html,body{max-width:100%;overflow-x:hidden}
-  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:17px;line-height:1.4}
-  header{background:#1f6f43;color:#fff;padding:.8rem .8rem}
-  header h1{margin:0;font-size:1.3rem;line-height:1.25}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f4f6f8;color:#1d2530;font-size:17px;line-height:1.35}
+  header{background:#1f6f43;color:#fff;padding:.7rem .8rem;display:flex;align-items:center;gap:.5rem;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font-size:1.15rem;line-height:1.2;flex:1}
+  .hbtn{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;font-size:1rem;font-weight:700;padding:.5rem .7rem}
   main{padding:.7rem .6rem;max-width:720px;margin:0 auto;box-sizing:border-box}
-  .bloc{background:#fff;border-radius:12px;padding:.7rem .7rem;margin:0 0 .7rem;box-shadow:0 1px 3px rgba(0,0,0,.08);box-sizing:border-box;width:100%}
+  .ecran{display:none}.ecran.on{display:block}
+  .bloc{background:#fff;border-radius:12px;padding:.75rem .7rem;margin:0 0 .7rem;box-shadow:0 1px 3px rgba(0,0,0,.08);box-sizing:border-box;width:100%}
+  .bloc h2{font-size:1.1rem;margin:.1rem 0 .5rem;color:#1f6f43}
   .note{font-size:.95rem;color:#55606e;margin:.3rem 0 0}
-  .carte{background:#fff;border-radius:12px;padding:.7rem .75rem;margin:0 0 .6rem;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:6px solid #1f6f43}
+  .resume{font-size:1rem;text-align:center;margin:.2rem 0 .7rem}
+  .grille{display:grid;grid-template-columns:1fr;gap:.6rem}
+  .gros{border:0;border-radius:16px;color:#fff;font-weight:800;font-size:1.25rem;padding:1rem .5rem;min-height:5.2rem;display:flex;align-items:center;justify-content:center;gap:.6rem;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+  .gros span{font-size:2rem;line-height:1}
+  .g1{background:#1f6f43}.g2{background:#1565c0}.g3{background:#6a1b9a}
+  .btn{display:block;width:100%;padding:.85rem;font-size:1.05rem;font-weight:bold;border:0;border-radius:12px;background:#5b6573;color:#fff;margin:.6rem 0 .2rem;box-sizing:border-box}
+  .btn.bleu{background:#1565c0}
+  select{width:100%;box-sizing:border-box;font-size:16px;padding:.55rem;border:1px solid #bbb;border-radius:10px;background:#fff}
+  .onglets{display:flex;gap:.35rem;flex-wrap:wrap;margin:.3rem 0 .5rem}
+  .onglet{flex:1 1 40%;border:2px solid #1f6f43;background:#fff;color:#1f6f43;border-radius:10px;padding:.55rem .3rem;font-weight:800;font-size:.95rem}
+  .onglet.on{background:#1f6f43;color:#fff}
+  .br{display:flex;align-items:center;gap:.4rem;padding:.28rem 0;border-bottom:1px solid #f0f2f5;cursor:pointer}
+  .bl{width:36%;font-size:.93rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bt{flex:1;position:relative;height:1.45rem;background:#f1f3f6;border-radius:6px;overflow:hidden}
+  .bt .b{position:absolute;top:0;bottom:0;border-radius:6px}
+  .bt .mil{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#9aa5b1}
+  .bv{width:4.4rem;text-align:right;font-size:.9rem;font-weight:800;white-space:nowrap}
+  .sep{font-size:.9rem;color:#55606e;font-weight:700;margin:.8rem 0 .2rem}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:.4rem;margin:.4rem 0 .2rem}
+  .pm{flex:1;max-width:8.5rem;text-align:center}
+  .pm .nm{font-weight:800;font-size:.95rem;overflow-wrap:anywhere;margin-bottom:.2rem}
+  .pm .ch{font-size:.85rem;color:#55606e;margin-bottom:.25rem}
+  .pm .soc{border-radius:10px 10px 0 0;color:#fff;font-weight:900;font-size:1.7rem;display:flex;align-items:flex-start;justify-content:center;padding-top:.35rem}
+  .carte{background:#fff;border-radius:12px;padding:.7rem .75rem;margin:0 0 .6rem;box-shadow:0 1px 3px rgba(0,0,0,.12);border-left:6px solid #1f6f43;cursor:pointer}
   .carte.sans{border-left-color:#b8c0c8;color:#55606e}
   .entete{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
   .rang{font-weight:800;font-size:1.25rem;min-width:2.2rem;color:#1f6f43}
   .carte.sans .rang{color:#8a94a0}
   .nom{font-weight:800;font-size:1.2rem;overflow-wrap:anywhere;flex:1}
   .chiffres{font-weight:700;color:#1f6f43;white-space:nowrap}
-  .lignes{margin:.4rem 0 0 0;padding:0;list-style:none;font-size:.97rem}
-  .lignes li{padding:.25rem 0;border-top:1px solid #eef1f4}
-  .lignes b{color:#1d2530}
-  .sous{font-size:.9rem;color:#55606e;margin-top:.3rem}
-  .onglets{display:flex;gap:.35rem;margin:.4rem 0 .5rem}
-  .onglet{flex:1;border:2px solid #1f6f43;background:#fff;color:#1f6f43;border-radius:10px;padding:.5rem .2rem;font-weight:800;font-size:.95rem}
-  .onglet.on{background:#1f6f43;color:#fff}
-  .br{display:flex;align-items:center;gap:.4rem;padding:.28rem 0;border-bottom:1px solid #f0f2f5;cursor:pointer}
-  .bl{width:36%;font-size:.93rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .bt{flex:1;position:relative;height:1.4rem;background:#f1f3f6;border-radius:6px;overflow:hidden}
-  .bt .b{position:absolute;top:0;bottom:0;border-radius:6px}
-  .bt .mil{position:absolute;top:0;bottom:0;left:50%;width:2px;background:#9aa5b1}
-  .bv{width:3.6rem;text-align:right;font-size:.92rem;font-weight:800;white-space:nowrap}
-  .lien{display:block;width:100%;margin:.5rem 0 0;padding:.7rem;border:0;border-radius:10px;background:#5b6573;color:#fff;font-weight:800;font-size:1rem}
-  footer{color:#55606e;font-size:.9rem;padding:0 .8rem 1.5rem;max-width:720px;margin:0 auto;box-sizing:border-box}
+  .liste{list-style:none;padding:0;margin:0}
+  .liste li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.45rem 0;border-bottom:1px solid #eef1f4;font-size:.97rem}
+  .aide{background:#eef4ff;border-radius:12px;padding:.6rem .7rem;margin:0 0 .7rem;font-size:.97rem;display:none}
+  .aide.on{display:block}
+  footer{color:#55606e;font-size:.85rem;padding:0 .8rem 1.5rem;max-width:720px;margin:0 auto;box-sizing:border-box}
 </style>
 </head>
 <body>
-<header><h1>🏆 Pétanque Mercredi – Statistiques</h1></header>
+<header><button class="hbtn" id="retour" style="display:none">← Accueil</button><h1 id="titre">🏆 Statistiques Pétanque</h1><button class="hbtn" id="aideBtn">?</button></header>
 <main>
-  <section class="bloc">
-    <p class="note" id="maj"></p>
-    <p class="note">Une fiche par joueur. Les joueurs ayant moins de 3 matchs sont en bas, sans rang.</p>
+  <div class="aide" id="aide"></div>
+
+  <section class="ecran on" id="e-accueil">
+    <p class="resume" id="resume">Chargement…</p>
+    <div class="grille">
+      <button class="gros g1" data-go="classement"><span>📊</span>Classement</button>
+      <button class="gros g2" data-go="graphiques"><span>📈</span>Graphiques</button>
+      <button class="gros g3" data-go="fiches"><span>👤</span>Fiche d'un joueur</button>
+    </div>
+    <p class="note" id="maj" style="text-align:center;margin-top:.8rem"></p>
   </section>
-  <section class="bloc" id="graphBloc" style="display:none">
-    <b style="color:#1f6f43;font-size:1.1rem">📊 Graphique</b>
-    <div class="onglets"><button class="onglet on" data-m="p">% victoires</button><button class="onglet" data-m="ga">Goal average</button><button class="onglet" data-m="v">Victoires</button></div>
-    <div id="bars"></div>
-    <button class="lien" id="tous">Voir tous les joueurs</button>
-    <p class="note">Or, argent, bronze : les 3 premiers · rouge : goal average négatif · gris : moins de 3 matchs. Touchez une barre pour voir la fiche.</p>
+
+  <section class="ecran" id="e-classement">
+    <div class="bloc">
+      <h2>🏆 Podium de la saison</h2>
+      <div id="podium"></div>
+      <button class="btn bleu" id="podiumImg">📤 Envoyer le podium en image</button>
+    </div>
+    <div id="corps"></div>
   </section>
-  <div id="corps"><div class="bloc">Chargement…</div></div>
+
+  <section class="ecran" id="e-graphiques">
+    <div class="bloc">
+      <div class="onglets" id="metriques">
+        <button class="onglet on" data-m="p">% victoires</button>
+        <button class="onglet" data-m="ga">Goal average</button>
+        <button class="onglet" data-m="v">Victoires</button>
+        <button class="onglet" data-m="duos">🤝 Duos</button>
+      </div>
+      <p class="note" id="explG"></p>
+      <div id="bars"></div>
+      <button class="btn" id="tous">Voir tous</button>
+      <button class="btn bleu" id="graphImg">📤 Envoyer ce graphique en image</button>
+    </div>
+  </section>
+
+  <section class="ecran" id="e-fiches">
+    <div class="bloc">
+      <select id="joueur"></select>
+      <h2 style="margin-top:.8rem">📈 Progression</h2>
+      <svg id="graph" viewBox="0 0 320 180" width="100%"></svg>
+      <p class="note" id="detail"></p>
+      <div id="fiche" style="margin-top:.6rem"></div>
+    </div>
+  </section>
 </main>
 <footer>
-  Classement de la saison au pourcentage de victoires, à partir de 3 matchs. Présences = nombre de mercredis joués. Quand il tire / pointe : victoires et matchs comptés quand il est tireur de son équipe, ou pointeur. Partenaires : joueurs avec qui il a joué au moins 2 matchs. Seuls les noms et ces chiffres sont affichés.
+  Classement de la saison au pourcentage de victoires, à partir de 3 matchs. Les joueurs qui ont moins de 3 matchs sont à part, sans rang. Présences = nombre de mercredis joués. Quand il tire / pointe : victoires et matchs comptés quand il est tireur de son équipe, ou pointeur. Partenaires et duos : au moins 2 matchs ensemble. Seuls les noms et ces chiffres sont affichés.
 </footer>
 
 <script>
 // Lien de lecture du script « Statistiques » (adresse /exec, sans mot de passe)
 var URL_STATS = 'https://script.google.com/macros/s/AKfycbwtcrAeRVkICbcsG_U-qLWt33ej71PQACIkXDsm5T1UNlpNn0fTIjjWP5HqBv0_Mp2Y/exec';
 
-function echapper(s){
-  return String(s).replace(/[&<>"']/g, function(c){
-    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
-  });
+function $(i){return document.getElementById(i)}
+function echapper(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function pc(v,m){return m?' ('+Math.round(100*v/m)+' %)':''}
+function sgn(n){return (n>0?'+':'')+n}
+function dateCourte(d){var p=String(d||'').split('-');return p.length===3?p[2]+'/'+p[1]:String(d||'')}
+function dateLongue(d){var p=String(d||'').split('-');return p.length===3?p[2]+'/'+p[1]+'/'+p[0]:String(d||'')}
+var COUL=['#d4a017','#8e99a6','#c27c3a'];
+var J=[], F={}, MAJ='';
+
+/* ---------- Navigation ---------- */
+var TITRES={accueil:'🏆 Statistiques Pétanque',classement:'📊 Classement',graphiques:'📈 Graphiques',fiches:'👤 Fiche d\'un joueur'};
+var AIDES={
+  accueil:'Les statistiques de la saison, mises à jour automatiquement après chaque mercredi.',
+  classement:'Classement au pourcentage de victoires, à partir de 3 matchs. Touchez un joueur pour ouvrir sa fiche.',
+  graphiques:'Choisissez ce que montrent les barres. Or, argent et bronze pour les 3 premiers ; rouge pour un goal average négatif ; gris pour moins de 3 matchs. Touchez une barre pour ouvrir la fiche du joueur.',
+  fiches:'Choisissez un joueur : sa progression mercredi après mercredi, puis sa fiche complète.'
+};
+var ECRAN='accueil';
+function aller(e){
+  if(!TITRES[e])e='accueil';ECRAN=e;
+  document.querySelectorAll('.ecran').forEach(function(x){x.classList.toggle('on',x.id==='e-'+e)});
+  $('titre').textContent=TITRES[e];$('retour').style.display=e==='accueil'?'none':'inline-block';$('aide').classList.remove('on');
+  if(e==='graphiques')graphique();
+  if(e==='fiches')ficheJoueur();
+  if(('#'+e)!==location.hash){try{history.pushState(null,'','#'+e)}catch(x){}}
+  window.scrollTo(0,0);
 }
-function pct(v,m){ return m ? Math.round(100*v/m) + ' %' : '–'; }
-function dateCourte(d){ var p=String(d||'').split('-'); return p.length===3 ? p[2]+'/'+p[1] : String(d||''); }
-function ligne(libelle, texte){ return '<li><b>'+libelle+'</b> : '+texte+'</li>'; }
+window.addEventListener('popstate',function(){aller((location.hash||'#accueil').slice(1))});
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-go]');if(b)aller(b.getAttribute('data-go'))});
+$('retour').onclick=function(){aller('accueil')};
+$('aideBtn').onclick=function(){var a=$('aide');a.textContent=AIDES[ECRAN]||'';a.classList.toggle('on')};
+function ouvrirFiche(n){FICHE=n;aller('fiches')}
 
-function carte(j, f){
-  var sans = !j.r;
-  var h = '<div class="carte'+(sans?' sans':'')+'" data-n="'+echapper(j.n)+'">';
-  h += '<div class="entete"><span class="rang">'+(sans?'–':j.r)+'</span><span class="nom">'+echapper(j.n)+'</span>';
-  h += '<span class="chiffres">'+j.v+' V sur '+j.m+' · '+j.p+'\u00a0%</span></div>';
-  var l = [];
-  l.push(ligne('Présences', j.s+' mercredi'+(j.s>1?'s':'')));
-  if (f) {
-    l.push(ligne('Goal average', (f.ga>0?'+':'')+f.ga));
-    l.push(ligne('Quand il tire', f.tv+' victoire(s) sur '+f.tm+' match(s)'+(f.tm?' ('+pct(f.tv,f.tm)+')':'')));
-    l.push(ligne('Quand il pointe', f.pv+' victoire(s) sur '+f.pm+' match(s)'+(f.pm?' ('+pct(f.pv,f.pm)+')':'')));
-    l.push(ligne('Partenaires', (f.par && f.par.length)
-      ? f.par.map(function(x){ return echapper(x[0])+' : '+x[1]+' V sur '+x[2]; }).join(' · ')
-      : 'pas encore 2 matchs ensemble'));
-    l.push(ligne('Par mercredi', (f.mer && f.mer.length)
-      ? f.mer.map(function(x){ return dateCourte(x[0])+' : '+x[1]+' V sur '+x[2]; }).join(' · ')
-      : '–'));
-  }
-  h += '<ul class="lignes">'+l.join('')+'</ul>';
-  h += '</div>';
-  return h;
+/* ---------- Classement + podium ---------- */
+function podiumHtml(){
+  var t=J.filter(function(j){return +j.r>=1&&+j.r<=3});
+  if(!t.length)return '<p class="note">Pas encore de podium (3 matchs minimum).</p>';
+  var by={};t.forEach(function(j){by[+j.r]=j});
+  var haut={1:'6.5rem',2:'4.8rem',3:'3.6rem'},med={1:'🥇',2:'🥈',3:'🥉'};
+  return '<div class="podium">'+[2,1,3].map(function(r){var j=by[r];if(!j)return '<div class="pm"></div>';
+    return '<div class="pm"><div style="font-size:1.6rem">'+med[r]+'</div><div class="nm">'+echapper(j.n)+'</div><div class="ch">'+j.v+' V / '+j.m+' · '+j.p+' %</div><div class="soc" style="height:'+haut[r]+';background:'+COUL[r-1]+'">'+r+'</div></div>'}).join('')+'</div>';
 }
-
-function afficher(data){
-  var joueurs = ((data && data.joueurs) || []).slice().sort(function(a,b){
-    var ra = a.r ? +a.r : 1e9, rb = b.r ? +b.r : 1e9;
-    return ra - rb;
-  });
-  var fiches = (data && data.fiches) || {};
-  document.getElementById('maj').textContent = data && data.maj ? 'Mis à jour : ' + data.maj : '';
-  var corps = document.getElementById('corps');
-  if(!joueurs.length){
-    corps.innerHTML = '<div class="bloc">Pas encore de statistiques.</div>';
-    return;
-  }
-  corps.innerHTML = joueurs.map(function(j){ return carte(j, fiches[j.n]); }).join('');
-  GD = joueurs; GD.f = fiches; graphique();
+function carteHtml(j){
+  var f=F[j.n], sans=!j.r, r=+j.r;
+  var h='<div class="carte'+(sans?' sans':'')+'" data-n="'+echapper(j.n)+'"'+(r>=1&&r<=3?' style="border-left-color:'+COUL[r-1]+'"':'')+'>';
+  h+='<div class="entete"><span class="rang">'+(sans?'–':j.r)+'</span><span class="nom">'+echapper(j.n)+'</span><span class="chiffres">'+j.v+' V sur '+j.m+' · '+j.p+'\u00a0%</span></div>';
+  h+='<p class="note" style="margin:.3rem 0 0">'+j.s+' mercredi'+(j.s>1?'s':'')+(f?' · goal average '+sgn(f.ga):'')+' · touchez pour la fiche</p>';
+  return h+'</div>';
 }
+function classement(){
+  $('podium').innerHTML=podiumHtml();
+  $('corps').innerHTML=J.length?J.map(carteHtml).join(''):'<div class="bloc">Pas encore de statistiques.</div>';
+}
+$('corps').onclick=function(ev){var c=ev.target.closest('.carte');if(c)ouvrirFiche(c.getAttribute('data-n'))};
 
-
-// ---------- Graphique (barres) ----------
-var GD=null, GM='p', GT=false, COUL=['#d4a017','#8e99a6','#c27c3a'];
-function graphique(){
-  if(!GD)return;
-  var L=GD.map(function(j){var f=GD.f[j.n]||{};return {n:j.n,ok:!!j.r,p:+j.p||0,v:+j.v||0,m:+j.m||0,ga:f.ga!==undefined?+f.ga:null}});
+/* ---------- Graphiques ---------- */
+var GM='p', GT=false, LIGNES=[];
+var EXPL={p:'Pourcentage de victoires sur la saison. Rang à partir de 3 matchs.',ga:'Goal average : points marqués moins points encaissés.',v:'Nombre de victoires sur la saison.',duos:'Paires de joueurs qui ont joué au moins 2 matchs dans la même équipe, classées au pourcentage de victoires.'};
+document.querySelectorAll('#metriques .onglet').forEach(function(b){b.onclick=function(){GM=b.getAttribute('data-m');GT=false;document.querySelectorAll('#metriques .onglet').forEach(function(x){x.classList.toggle('on',x===b)});graphique()}});
+$('tous').onclick=function(){GT=!GT;graphique()};
+function duos(){
+  var D={};
+  Object.keys(F).forEach(function(n){(F[n].par||[]).forEach(function(x){
+    var a=[n,x[0]].sort(function(u,v){return u.localeCompare(v,'fr')}),k=a[0]+'|'+a[1];
+    if(!D[k])D[k]={a:a[0],b:a[1],v:+x[1],m:+x[2]};
+  })});
+  return Object.keys(D).map(function(k){var d=D[k];d.p=d.m?Math.round(100*d.v/d.m):0;return d})
+    .sort(function(x,y){return (y.p-x.p)||(y.v-x.v)||(y.m-x.m)||(x.a+x.b).localeCompare(y.a+y.b,'fr')});
+}
+function lignes(){
+  if(GM==='duos')return duos().map(function(d,i){return {nom:'',lab:d.a+' + '+d.b,val:d.p,txt:d.p+' %',det:d.v+' V / '+d.m,rang:i+1,ok:true}});
+  var L=J.map(function(j){var f=F[j.n]||{};return {nom:j.n,ok:!!j.r,p:+j.p||0,v:+j.v||0,m:+j.m||0,ga:f.ga!==undefined?+f.ga:null}});
   if(GM==='ga')L=L.filter(function(x){return x.ga!==null});
-  var tri=function(a,b){return (b[GM]-a[GM])||(b.v-a.v)||(b.p-a.p)||a.n.localeCompare(b.n,'fr')};
-  var ok=L.filter(function(x){return x.ok}).sort(tri), ko=L.filter(function(x){return !x.ok}).sort(tri);
-  var vis=GT?ok.concat(ko):ok.slice(0,15);
-  var div=GM==='ga'&&vis.some(function(x){return x.ga<0});
-  var max=Math.max.apply(null,vis.map(function(x){return Math.abs(x[GM])}).concat([GM==='p'?100:1]));
-  var rang=0;
-  document.getElementById('bars').innerHTML=vis.map(function(x){
-    var r=x.ok?++rang:0, w=max?Math.abs(x[GM])/max*100:0, st, col=!x.ok?'#b8c0c8':(GM==='ga'&&x.ga<0)?'#c62828':(r>=1&&r<=3?COUL[r-1]:'#1f6f43');
-    if(div){w=w/2;st=x[GM]>=0?'left:50%;width:'+w+'%':'left:'+(50-w)+'%;width:'+w+'%'}else st='left:0;width:'+w+'%';
-    var t=GM==='p'?x.p+' %':GM==='ga'?((x.ga>0?'+':'')+x.ga):String(x.v);
-    return '<div class="br" data-n="'+echapper(x.n)+'"><div class="bl">'+(r?r+'. ':'')+echapper(x.n)+'</div><div class="bt">'+(div?'<div class="mil"></div>':'')+'<div class="b" style="'+st+';background:'+col+'"></div></div><div class="bv">'+t+'</div></div>';
-  }).join('');
-  var tous=document.getElementById('tous');tous.style.display=L.length>15?'block':'none';tous.textContent=GT?'Voir seulement les 15 premiers':'Voir tous les joueurs ('+L.length+')';
-  document.getElementById('graphBloc').style.display=L.length?'block':'none';
+  var tri=function(a,b){return (b[GM]-a[GM])||(b.v-a.v)||(b.p-a.p)||a.nom.localeCompare(b.nom,'fr')};
+  var ok=L.filter(function(x){return x.ok}).sort(tri),ko=L.filter(function(x){return !x.ok}).sort(tri);
+  var fmt=function(x){return GM==='p'?x.p+' %':GM==='ga'?sgn(x.ga):String(x.v)};
+  return ok.map(function(x,i){return {nom:x.nom,lab:x.nom,val:x[GM],txt:fmt(x),det:x.v+' V / '+x.m,rang:i+1,ok:true}})
+    .concat(ko.map(function(x){return {nom:x.nom,lab:x.nom,val:x[GM],txt:fmt(x),det:x.v+' V / '+x.m,rang:0,ok:false}}));
 }
-document.querySelectorAll('.onglet').forEach(function(b){b.onclick=function(){GM=b.getAttribute('data-m');GT=false;document.querySelectorAll('.onglet').forEach(function(x){x.classList.toggle('on',x===b)});graphique()}});
-document.getElementById('tous').onclick=function(){GT=!GT;graphique()};
-document.getElementById('bars').onclick=function(ev){var r=ev.target.closest('.br');if(!r)return;var n=r.getAttribute('data-n');var c=document.querySelector('.carte[data-n="'+(window.CSS&&CSS.escape?CSS.escape(n):n)+'"]');if(c){c.scrollIntoView({behavior:'smooth',block:'start'});c.style.boxShadow='0 0 0 3px #1565c0';setTimeout(function(){c.style.boxShadow=''},2500)}};
+function couleur(l){if(!l.ok)return '#b8c0c8';if(GM==='ga'&&l.val<0)return '#c62828';return l.rang>=1&&l.rang<=3?COUL[l.rang-1]:'#1f6f43'}
+function graphique(){
+  $('explG').textContent=EXPL[GM];
+  var L=lignes(),ok=L.filter(function(l){return l.ok}),ko=L.filter(function(l){return !l.ok});
+  var vis=GT?ok:ok.slice(0,15),visKo=GT?ko:[];LIGNES=vis.concat(visKo);
+  if(!L.length){$('bars').innerHTML='<p class="note">Pas encore de données.</p>';$('tous').style.display='none';return}
+  var div=GM==='ga'&&LIGNES.some(function(l){return l.val<0});
+  var max=Math.max.apply(null,LIGNES.map(function(l){return Math.abs(l.val)}).concat([GM==='p'||GM==='duos'?100:1]));
+  var row=function(l){var w=max?Math.abs(l.val)/max*100:0,st;
+    if(div){w=w/2;st=l.val>=0?'left:50%;width:'+w+'%':'left:'+(50-w)+'%;width:'+w+'%'}else st='left:0;width:'+w+'%';
+    return '<div class="br"'+(l.nom?' data-n="'+echapper(l.nom)+'"':'')+'><div class="bl">'+(l.rang?l.rang+'. ':'')+echapper(l.lab)+'</div><div class="bt">'+(div?'<div class="mil"></div>':'')+'<div class="b" style="'+st+';background:'+couleur(l)+'"></div></div><div class="bv">'+echapper(l.txt)+'<br><span style="font-weight:400;font-size:.75rem;color:#55606e">'+echapper(l.det)+'</span></div></div>'};
+  var h=vis.map(row).join('');if(visKo.length)h+='<div class="sep">Moins de 3 matchs (sans rang)</div>'+visKo.map(row).join('');
+  $('bars').innerHTML=h;
+  $('tous').style.display=L.length>vis.length||GT?'block':'none';
+  $('tous').textContent=GT?'Voir seulement les 15 premiers':'Voir tous ('+L.length+')';
+}
+$('bars').onclick=function(ev){var r=ev.target.closest('.br');if(!r)return;var n=r.getAttribute('data-n');if(n)ouvrirFiche(n)};
+
+/* ---------- Images à partager ---------- */
+function partagerCanvas(cv,nom){
+  cv.toBlob(function(b){var f=null;try{f=new File([b],nom,{type:'image/png'})}catch(e){}
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:nom}).catch(function(){});return}
+    var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nom;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)},'image/png');
+}
+function coupe(c,t,max){t=String(t);while(c.measureText(t).width>max&&t.length>2)t=t.slice(0,-1);return t}
+function entete(c,W,titre,sous){c.fillStyle='#1f6f43';c.fillRect(0,0,W,150);c.fillStyle='#fff';c.font='bold 52px sans-serif';c.fillText(coupe(c,titre,W-80),40,78);c.font='32px sans-serif';c.fillText(coupe(c,sous,W-80),40,126)}
+$('graphImg').onclick=function(){
+  var W=1080,RH=70,top=190,L=LIGNES.slice(0,30),H=top+L.length*RH+80;if(!L.length)return;
+  var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  entete(c,W,'Pétanque Mercredi · '+{p:'% de victoires',ga:'Goal average',v:'Victoires',duos:'Meilleurs duos'}[GM],'Saison · '+MAJ);
+  var div=GM==='ga'&&L.some(function(l){return l.val<0}),max=Math.max.apply(null,L.map(function(l){return Math.abs(l.val)}).concat([GM==='p'||GM==='duos'?100:1]));
+  var x0=400,x1=W-170,bw=x1-x0;
+  L.forEach(function(l,i){var y=top+i*RH;c.fillStyle=i%2?'#fafbfc':'#fff';c.fillRect(0,y-8,W,RH);
+    c.fillStyle=l.ok?'#1d2530':'#8a94a0';c.font='bold 32px sans-serif';c.fillText(coupe(c,(l.rang?l.rang+'. ':'')+l.lab,x0-30),30,y+38);
+    c.fillStyle='#eef1f4';c.fillRect(x0,y+8,bw,40);var w=max?Math.abs(l.val)/max*bw:0;c.fillStyle=couleur(l);
+    if(div){w=w/2;var m=x0+bw/2;c.fillRect(l.val>=0?m:m-w,y+8,w,40);c.fillStyle='#9aa5b1';c.fillRect(m-1,y+4,3,48)}else c.fillRect(x0,y+8,w,40);
+    c.fillStyle='#1d2530';c.font='bold 32px sans-serif';c.fillText(l.txt,x1+16,y+40)});
+  c.fillStyle='#55606e';c.font='26px sans-serif';c.fillText('Or, argent, bronze : les 3 premiers · gris : moins de 3 matchs',30,H-30);
+  partagerCanvas(cv,'Graphique_petanque.png');
+};
+$('podiumImg').onclick=function(){
+  var js=J.filter(function(j){return +j.r>=1&&+j.r<=3});if(!js.length)return;
+  var W=1080,H=900,cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  entete(c,W,'🏆 Podium · Pétanque Mercredi','Saison · '+MAJ);
+  var pos={2:[60,520],1:[380,380],3:[700,620]},med={1:'🥇',2:'🥈',3:'🥉'};
+  js.forEach(function(j){var r=+j.r,p=pos[r],x=p[0],y=p[1],w=320;
+    c.fillStyle=COUL[r-1];c.fillRect(x,y,w,H-y-40);c.fillStyle='#fff';c.font='bold 90px sans-serif';c.textAlign='center';c.fillText(String(r),x+w/2,y+100);
+    c.fillStyle='#1d2530';c.font='70px sans-serif';c.fillText(med[r],x+w/2,y-150);c.font='bold 40px sans-serif';c.fillText(coupe(c,j.n,w-10),x+w/2,y-80);
+    c.font='30px sans-serif';c.fillStyle='#55606e';c.fillText(j.v+' V sur '+j.m+' · '+j.p+' %',x+w/2,y-30);c.textAlign='left'});
+  partagerCanvas(cv,'Podium_petanque.png');
+};
+
+/* ---------- Fiche d'un joueur ---------- */
+var FICHE='';
+function ficheJoueur(){
+  var noms=J.map(function(j){return j.n}).sort(function(a,b){return a.localeCompare(b,'fr')});
+  var sel=$('joueur');sel.innerHTML=noms.map(function(n){return '<option value="'+echapper(n)+'">'+echapper(n)+'</option>'}).join('');
+  if(FICHE&&noms.indexOf(FICHE)>=0)sel.value=FICHE;
+  afficherFiche();
+}
+$('joueur').onchange=afficherFiche;
+function afficherFiche(){
+  var n=$('joueur').value;FICHE=n;
+  var j=J.filter(function(x){return x.n===n})[0],f=F[n]||{};
+  var mer=(f.mer||[]).slice().sort(function(a,b){return a[0]<b[0]?-1:1}),cv=0,cm=0,pts=mer.map(function(x){cv+=+x[1];cm+=+x[2];return {d:x[0],v:+x[1],m:+x[2],p:Math.round(100*cv/cm)}});
+  var W=320,H=180,L=34,R=294,T=14,B=150,g='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="#fff"/>';
+  [0,50,100].forEach(function(p){var y=B-(B-T)*p/100;g+='<line x1="'+L+'" x2="'+R+'" y1="'+y+'" y2="'+y+'" stroke="#e3e8ee"/><text x="2" y="'+(y+4)+'" font-size="11" fill="#55606e">'+p+' %</text>'});
+  if(!pts.length)g+='<text x="'+W/2+'" y="'+H/2+'" font-size="13" text-anchor="middle" fill="#55606e">Pas encore de mercredi pour ce joueur</text>';
+  else{var xs=function(i){return pts.length===1?(L+R)/2:L+(R-L)*i/(pts.length-1)},ys=function(p){return B-(B-T)*p/100};
+    g+='<polyline points="'+pts.map(function(p,i){return xs(i)+','+ys(p.p)}).join(' ')+'" fill="none" stroke="#1f6f43" stroke-width="2.5"/>';
+    pts.forEach(function(p,i){g+='<circle cx="'+xs(i)+'" cy="'+ys(p.p)+'" r="4" fill="#1f6f43"/><text x="'+xs(i)+'" y="'+(ys(p.p)-8)+'" font-size="11" text-anchor="middle" fill="#1d2530">'+p.p+'%</text><text x="'+xs(i)+'" y="'+(B+16)+'" font-size="10" text-anchor="middle" fill="#55606e">'+dateCourte(p.d)+'</text>'})}
+  $('graph').innerHTML=g;
+  $('detail').textContent=pts.length?'Pourcentage cumulé après chaque mercredi.':'';
+  if(!j){$('fiche').innerHTML='';return}
+  var h='<h2>Fiche de '+echapper(n)+'</h2><p style="font-weight:700;margin:.2rem 0 .4rem">'+(j.r?'Rang '+j.r+' · ':'Sans rang (moins de 3 matchs) · ')+j.s+' mercredi'+(j.s>1?'s':'')+' · '+j.m+' match(s) · '+j.p+' %</p>';
+  h+='<ul class="liste"><li><span>Victoires</span><span>'+j.v+' sur '+j.m+' ('+j.p+' %)</span></li>';
+  if(f.ga!==undefined){h+='<li><span>Goal average</span><span>'+sgn(+f.ga)+'</span></li>';
+    h+='<li><span>Quand il tire</span><span>'+f.tv+' V sur '+f.tm+pc(f.tv,f.tm)+'</span></li><li><span>Quand il pointe</span><span>'+f.pv+' V sur '+f.pm+pc(f.pv,f.pm)+'</span></li>'}
+  h+='</ul><h2 style="margin-top:.7rem">Partenaires (2 matchs minimum)</h2>';
+  h+=(f.par&&f.par.length)?'<ul class="liste">'+f.par.map(function(x){return '<li><span>'+echapper(x[0])+'</span><span>'+x[1]+' V sur '+x[2]+'</span></li>'}).join('')+'</ul>':'<p class="note">Pas encore 2 matchs avec le même partenaire.</p>';
+  h+='<h2 style="margin-top:.7rem">Par mercredi</h2>'+(mer.length?'<ul class="liste">'+mer.map(function(x){return '<li><span>'+dateLongue(x[0])+'</span><span>'+x[1]+' V sur '+x[2]+'</span></li>'}).join('')+'</ul>':'<p class="note">–</p>');
+  $('fiche').innerHTML=h;
+}
+
+/* ---------- Chargement des données (envoyées par l'iPhone du tournoi) ---------- */
+function afficher(data){
+  J=((data&&data.joueurs)||[]).slice().sort(function(a,b){var ra=a.r?+a.r:1e9,rb=b.r?+b.r:1e9;return (ra-rb)||((+b.v)-(+a.v))||String(a.n).localeCompare(String(b.n),'fr')});
+  F=(data&&data.fiches)||{};MAJ=data&&data.maj?data.maj:'';
+  $('maj').textContent=MAJ?'Mis à jour : '+MAJ:'';
+  var top=J.filter(function(j){return +j.r===1})[0];
+  $('resume').innerHTML=J.length?'<b>'+J.length+'</b> joueurs classés cette saison'+(top?'<br>🥇 En tête : <b>'+echapper(top.n)+'</b> ('+top.v+' V sur '+top.m+' · '+top.p+' %)':''):'Pas encore de statistiques.';
+  classement();
+  aller((location.hash||'#accueil').slice(1));
+}
 function charger(){
-  if(!URL_STATS){
-    document.getElementById('corps').innerHTML = '<div class="bloc">Lien non configuré.</div>';
-    return;
-  }
-  var nomCb = 'pmSt' + Date.now();
-  var s = document.createElement('script');
-  var delai = setTimeout(function(){
-    document.getElementById('corps').innerHTML = '<div class="bloc">Impossible de charger les statistiques.</div>';
-    delete window[nomCb];
-  }, 15000);
-  window[nomCb] = function(data){
-    clearTimeout(delai);
-    delete window[nomCb];
-    afficher(data);
-  };
-  s.src = URL_STATS + (URL_STATS.indexOf('?') >= 0 ? '&' : '?') + 'callback=' + nomCb;
+  var nomCb='pmSt'+Date.now(),s=document.createElement('script');
+  var delai=setTimeout(function(){$('resume').textContent='Impossible de charger les statistiques. Vérifiez la connexion, puis rechargez la page.';try{delete window[nomCb]}catch(e){}},15000);
+  window[nomCb]=function(data){clearTimeout(delai);try{delete window[nomCb]}catch(e){}afficher(data)};
+  s.src=URL_STATS+(URL_STATS.indexOf('?')>=0?'&':'?')+'callback='+nomCb;
   document.body.appendChild(s);
 }
-
 charger();
 </script>
 </body>
