@@ -1958,7 +1958,7 @@ function newPage(title,sub,land){
   var W=land?PH:PW,H=land?PW:PH;
   var cv=document.createElement('canvas');cv.width=W;cv.height=H;var c=cv.getContext('2d');
   c.fillStyle='#fff';c.fillRect(0,0,W,H);c.fillStyle='#14532d';c.fillRect(0,0,W,150);
-  c.fillStyle='#fff';c.font='bold 58px sans-serif';c.fillText(title,50,70);c.font='30px sans-serif';c.fillText(sub,50,120);
+  c.fillStyle='#fff';c.font='bold 58px sans-serif';c.fillText(title,50,70,W-100);c.font='30px sans-serif';c.fillText(sub,50,120);
   c.fillStyle='#456';c.font='24px sans-serif';c.textAlign='center';c.fillText(CREDIT,W/2,H-30,W-60);c.textAlign='left';
   return {cv:cv,c:c};
 }
