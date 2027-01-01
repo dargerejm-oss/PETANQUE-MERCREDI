@@ -2263,8 +2263,8 @@ function synthesePages(){
   function pas(h){if(y+h>PH-110)nouvelle()}
   function bloc(t){pas(90);c.fillStyle='#14532d';c.font='bold 40px sans-serif';c.fillText(t,50,y+36);y+=70}
   function ligne(xs,vals,gras){pas(RH);c.fillStyle=gras?'#14532d':'#111';c.font=(gras?'bold ':'')+FS+'px sans-serif';for(var i=0;i<xs.length;i++)c.fillText(String(vals[i]),xs[i],y+38);y+=RH}
-  var xp=[50,130,700,820,940,1060];
-  var hdrP=function(){ligne(xp,['Rang','Joueur','1er','2e','3e','Total'],true)};
+  var xp=[50,120,600,770,940,1100];
+  var hdrP=function(){pas(RH);c.font='bold '+FS+'px sans-serif';var cols=[['Rang','#14532d'],['Joueur','#14532d'],['🥇 Or','#b8860b'],['🥈 Argent','#6b7280'],['🥉 Bronze','#9a5b2e'],['Total','#14532d']];for(var i=0;i<cols.length;i++){c.fillStyle=cols[i][1];c.fillText(cols[i][0],xp[i],y+38)}y+=RH};
   bloc('Podium des mercredis (nombre de fois sur le podium)');
   repete=null;
   hdrP();
@@ -3531,7 +3531,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-02a';
+var WEB_VERSION='2027-01-02b';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 // Web / iPhone : relecture toutes les 5 minutes tant que la page est visible (et au retour sur l'appli)
 setInterval(function(){if(!document.hidden)autoFormImport(false)},5*60*1000);
