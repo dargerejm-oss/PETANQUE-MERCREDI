@@ -2239,8 +2239,44 @@ function registrePages(){
   return pages;
 }
 function registrePdfGo(){toast('Création du PDF…');sendFile(bytesToB64(jpegsToPdf(registrePages().map(jpegBytes))),'Registre_inscrits_'+S.weekDate+'.pdf','application/pdf')}
+/* Synthèse des statistiques (PDF « Envoyer les statistiques ») : meilleur joueur, classement % et niveau de tous les joueurs, podiums par mercredi */
+function synthesePages(){
+  var L0=statEntries(),LV=levelMap(),pl=playerStats(L0).filter(function(r){return r.m>0});
+  var pc=function(r){return r.v/r.m};
+  var byPct=pl.filter(function(r){return r.m>=3}).sort(function(a,b){return (pc(b)-pc(a))||(b.m-a.m)||a.n.localeCompare(b.n,'fr')});
+  var byNiv=pl.filter(function(r){return LV.m[r.n]>=3}).sort(function(a,b){return (LV.r[b.n]-LV.r[a.n])||a.n.localeCompare(b.n,'fr')});
+  var rkP={},rkN={};byPct.forEach(function(r,i){rkP[r.n]=i+1});byNiv.forEach(function(r,i){rkN[r.n]=i+1});
+  var pod={};
+  (S.hist||[]).forEach(function(h){(h.teams||[]).forEach(function(t){var k=t.rank;if(k>=1&&k<=3)(t.names||[]).forEach(function(nm){var q=pod[nm]=pod[nm]||{n:nm,o:0,a:0,b:0};if(k===1)q.o++;else if(k===2)q.a++;else q.b++})})});
+  var PL=Object.keys(pod).map(function(k){var q=pod[k];q.t=q.o+q.a+q.b;return q}).sort(function(x,y){return (y.t-x.t)||(y.o-x.o)||(y.a-x.a)||x.n.localeCompare(y.n,'fr')});
+  var tot={o:0,a:0,b:0,t:0};PL.forEach(function(q){tot.o+=q.o;tot.a+=q.a;tot.b+=q.b;tot.t+=q.t});
+  var best=byPct[0]||byNiv[0],nbBest=best&&pod[best.n]?pod[best.n].t:0;
+  var titre='PÉTANQUE MERCREDI – '+(best?best.n+' : '+nbBest+' fois sur le podium':'Classement');
+  var sub='Depuis la création · '+pl.length+' joueur(s) · % et niveau à partir de 3 matchs';
+  var P=newPage(titre,sub),c=P.c,pages=[],y=200;
+  function nouvelle(){pages.push(P.cv);P=newPage(titre+' (suite)',sub);c=P.c;y=200}
+  function pas(h){if(y+h>PH-110)nouvelle()}
+  function bloc(t){pas(90);c.fillStyle='#14532d';c.font='bold 40px sans-serif';c.fillText(t,50,y+36);y+=70}
+  function ligne(xs,vals,gras){pas(54);c.fillStyle=gras?'#14532d':'#111';c.font=(gras?'bold ':'')+'28px sans-serif';for(var i=0;i<xs.length;i++)c.fillText(String(vals[i]),xs[i],y+34);y+=54}
+  bloc('Podium – % de victoires');
+  byPct.slice(0,3).forEach(function(r,i){ligne([50,150],[(i+1)===1?'1er':(i+1)+'e',r.n.slice(0,40)+' · '+r.pct+' %'],i===0)});
+  bloc('Podium – niveau');
+  byNiv.slice(0,3).forEach(function(r,i){ligne([50,150],[(i+1)===1?'1er':(i+1)+'e',r.n.slice(0,40)+' · niveau '+Math.round(LV.r[r.n])],i===0)});
+  bloc('Tous les joueurs');
+  var xs=[50,160,270,760,920,1070];
+  ligne(xs,['Rang %','Rang niv.','Joueur','Vic./Mat.','%','Niveau'],true);
+  var ordre=byPct.concat(pl.filter(function(r){return r.m<3}));
+  ordre.forEach(function(r){ligne(xs,[rkP[r.n]||'–',rkN[r.n]||'–',r.n.slice(0,24),r.v+' / '+r.m,r.pct+' %',LV.m[r.n]>=3?String(Math.round(LV.r[r.n])):'–'],false)});
+  bloc('Podiums par mercredi');
+  var xp=[50,600,760,920,1070];
+  ligne(xp,['Joueur','Or','Argent','Bronze','Total'],true);
+  PL.forEach(function(q){ligne(xp,[q.n.slice(0,24),q.o,q.a,q.b,q.t],false)});
+  ligne(xp,['Total',tot.o,tot.a,tot.b,tot.t],true);
+  pages.push(P.cv);
+  return pages;
+}
 function statsAllPages(){
-  var out=registrePages().concat(seasonPages(),statsPdfPages('niveau'));
+  var out=registrePages().concat(seasonPages(),synthesePages());
   playerStats(statEntries()).filter(function(r){return r.m>0}).forEach(function(r){out=out.concat(fichePages(r.n))});
   return out;
 }
