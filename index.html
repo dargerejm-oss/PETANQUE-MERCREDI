@@ -1160,6 +1160,7 @@ function rankTable(){
   });
   return h+'</table></div>';
 }
+function wilson(v,m){if(!m)return 0;var z=1.96,p=v/m,d=1+z*z/m,c=p+z*z/(2*m),w=z*Math.sqrt(p*(1-p)/m+z*z/(4*m*m));return (c-w)/d}
 function playerStats(entries){
   entries=mapHist(entries);
   var P={};
@@ -1173,8 +1174,12 @@ function playerStats(entries){
     }
     side(g.ra||[],ta,A>B,A,B);side(g.rb||[],tb,B>A,B,A);
   })});
-  var L=Object.keys(P).map(function(k){var r=P[k];r.ga=r.pf-r.pa;r.pct=Math.round(100*r.v/r.m);r.ok=r.m>=3;r.mer=Object.keys(r.dd).length;return r}).filter(function(r){return r.m>0});
-  L.sort(function(x,y){if(x.ok!==y.ok)return x.ok?-1:1;if(x.ok)return (y.pct-x.pct)||(y.v-x.v)||(y.m-x.m)||(y.ga-x.ga)||x.n.localeCompare(y.n,'fr');return (y.v-x.v)||(y.m-x.m)||x.n.localeCompare(y.n,'fr')});
+  // Score = moyenne de la borne basse de Wilson (% de victoires, tient compte du nombre de matchs)
+  // et du niveau Elo ajusté par le nombre de matchs (présence) : voir la page d'explication
+  var LV=levelMap();
+  var L=Object.keys(P).map(function(k){var r=P[k];r.ga=r.pf-r.pa;r.pct=Math.round(100*r.v/r.m);r.ok=r.m>=3;r.mer=Object.keys(r.dd).length;
+    r.wil=wilson(r.v,r.m);var nv=1500+((LV.r[r.n]===undefined?1500:LV.r[r.n])-1500)*r.m/(r.m+12);r.elo=1/(1+Math.pow(10,(1500-nv)/400));r.sc=(r.wil+r.elo)/2;return r}).filter(function(r){return r.m>0});
+  L.sort(function(x,y){if(x.ok!==y.ok)return x.ok?-1:1;if(x.ok)return (y.sc-x.sc)||(y.m-x.m)||(y.ga-x.ga)||x.n.localeCompare(y.n,'fr');return (y.v-x.v)||(y.m-x.m)||x.n.localeCompare(y.n,'fr')});
   return L;
 }
 function numBlock(nm){
@@ -2272,7 +2277,7 @@ function synthesePages(){
   var L0=statEntries(),LV=levelMap(),pl=playerStats(L0).filter(function(r){return r.m>0});
   var ST={};pl.forEach(function(r){ST[r.n]=r});
   var pc=function(r){return r.v/r.m};
-  var byPct=pl.filter(function(r){return r.m>=3}).sort(function(a,b){return (pc(b)-pc(a))||(b.m-a.m)||a.n.localeCompare(b.n,'fr')});
+  var byPct=pl.filter(function(r){return r.m>=3}).sort(function(a,b){return (b.sc-a.sc)||(b.m-a.m)||(b.ga-a.ga)||a.n.localeCompare(b.n,'fr')});
   var byNiv=pl.filter(function(r){return LV.m[r.n]>=3}).sort(function(a,b){return (LV.r[b.n]-LV.r[a.n])||a.n.localeCompare(b.n,'fr')});
   var rkP={},rkN={};byPct.forEach(function(r,i){rkP[r.n]=i+1});byNiv.forEach(function(r,i){rkN[r.n]=i+1});
   var pod={};
@@ -2299,11 +2304,11 @@ function synthesePages(){
   PL.forEach(function(q,i){ligne(xp,[i+1,q.n.slice(0,30),q.o,q.a,q.b,q.t],i===0)});
   ligne(xp,['','Total',tot.o,tot.a,tot.b,tot.t],true);
   var xs=[50,160,270,760,920,1070];
-  var hdrT=function(){ligne(xs,['Rang %','Rang niv.','Joueur','Vic./Mat.','%','Niveau'],true)};
-  bloc('Tous les joueurs (% de victoires et niveau)');
+  var hdrT=function(){ligne(xs,['Rang','Rang niv.','Joueur','Vic./Mat.','Score','Niveau'],true)};
+  bloc('Tous les joueurs (score, victoires et niveau)');
   repete=hdrT;
   hdrT();
-  ordre.forEach(function(r){ligne(xs,[rkP[r.n]||'–',rkN[r.n]||'–',r.n.slice(0,24),r.v+' / '+r.m,r.pct+' %',LV.m[r.n]>=3?String(Math.round(LV.r[r.n])):'–'],false)});
+  ordre.forEach(function(r){ligne(xs,[rkP[r.n]||'–',rkN[r.n]||'–',r.n.slice(0,24),r.v+' / '+r.m,Math.round(100*(r.sc||0))+' %',LV.m[r.n]>=3?String(Math.round(LV.r[r.n])):'–'],false)});
   pages.push(P.cv);
   // Dernière page(s) : comment les résultats sont calculés
   var E=newPage('Comment sont calculés les résultats',sub),ec=E.c,ey=200;
@@ -2314,10 +2319,11 @@ function synthesePages(){
   eTitre('Les matchs');
   eTexte('Chaque partie a un gagnant : l’équipe avec le score le plus haut. Tous les joueurs d’une équipe ont cette partie, remplaçants compris.');
   eTexte('Présence : nombre de mercredis où le joueur a joué au moins un match.');
-  eTitre('Victoires, pourcentage et classement par %');
-  eTexte('V = victoires, M = matchs joués. Pourcentage = V ÷ M, arrondi à l’unité.');
-  eTexte('Le classement par % ne concerne que les joueurs qui ont joué au moins 3 matchs. En dessous, le joueur apparaît sans rang.');
-  eTexte('En cas d’égalité : plus de victoires, puis plus de matchs, puis meilleur goal average.');
+  eTitre('Score (classement)');
+  eTexte('Le classement se fait sur le score, de 0 à 100 %. Il combine la réussite (moitié) et le niveau (moitié).');
+  eTexte('Réussite : borne basse de Wilson à 95 % de V ÷ M. Elle tient compte du nombre de matchs : 3 victoires sur 3 donnent environ 44 %, 30 sur 30 environ 89 %.');
+  eTexte('Niveau : le niveau Elo est tiré vers 1500 selon le nombre de matchs, puis converti en chance de gagner contre un joueur moyen.');
+  eTexte('Classement : joueurs avec au moins 3 matchs. En cas d’égalité : plus de matchs, puis goal average. V = victoires, M = matchs joués, les joueurs avec moins de 3 matchs apparaissent sans rang.');
   eTitre('Goal average');
   eTexte('Points marqués moins points encaissés, cumulés sur tous les matchs.');
   eTitre('Podium');
@@ -2325,6 +2331,8 @@ function synthesePages(){
   eTexte('Classement du podium : nombre total de podiums, puis victoires, puis goal average.');
   eTitre('Niveau (Elo)');
   eTexte('Chaque joueur part de 1500. Le niveau se calcule sur les mercredis archivés : le mercredi en cours n’est pas compté.');
+  eTexte('Le niveau ajusté = 1500 + (niveau − 1500) × M ÷ (M + 12). Plus on joue, plus il compte ; avec peu de matchs, il reste proche de 1500.');
+  eTexte('Chance de gagner contre un joueur moyen = 1 ÷ (1 + 10^((1500 − niveau ajusté) ÷ 400)). C’est cette valeur qui entre dans le score.');
   eTexte('Pour chaque match, la force d’une équipe est la moyenne des niveaux de ses joueurs. Le résultat attendu de l’équipe A est 1 ÷ (1 + 10^((moyenne B − moyenne A) ÷ 400)).');
   eTexte('Après le match, chaque joueur de l’équipe gagnante gagne 32 × (1 − résultat attendu) points, et chaque joueur de l’équipe perdante en perd autant. Un match nul ou sans score n’est pas compté.');
   eTexte('Le niveau n’est affiché qu’à partir de 3 matchs. « Rang niv. » est le classement par niveau.');
@@ -3560,7 +3568,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-02f';
+var WEB_VERSION='2027-01-02g';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 // Web / iPhone : relecture toutes les 5 minutes tant que la page est visible (et au retour sur l'appli)
 setInterval(function(){if(!document.hidden)autoFormImport(false)},5*60*1000);
