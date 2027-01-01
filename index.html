@@ -929,7 +929,7 @@ function viewIns(){
     h+='</div>'}
   if(aVerif)h+='</details>';
   h+='</div>';
-  h+=lineCardHtml()+placeNewCard()+'<details class="card"><summary style="font-size:1.2rem;font-weight:800;cursor:pointer;padding:.3rem 0">➕ Ajouter un joueur</summary>'+'<div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div><div class="add"><input id="newnum" type="number" inputmode="numeric" placeholder="N° adhérent (recommandé, évite les doublons)"></div>'+
+  h+=lineCardHtml()+placeNewCard()+'<button data-a="ouenestonpdf" style="display:block;width:100%;margin:.4rem 0;padding:.9rem;border:0;border-radius:.7rem;background:#2e7d32;color:#fff;font-weight:800;font-size:1.05rem;cursor:pointer">📑 Envoyer « Où en est-on ? » dans LINE (PDF)</button>'+'<details class="card"><summary style="font-size:1.2rem;font-weight:800;cursor:pointer;padding:.3rem 0">➕ Ajouter un joueur</summary>'+'<div class="add"><input id="newn" type="text" placeholder="Nom du joueur"><select id="newr"><option value="">Rôle ?</option><option value="T">🎯 Tireur</option><option value="P">Pointeur</option></select></div><div class="add"><input id="newnum" type="number" inputmode="numeric" placeholder="N° adhérent (recommandé, évite les doublons)"></div>'+
     '<button class="btn b" data-a="addone">Ajouter ce joueur</button><button class="btn g" data-a="addoff">📋 Ajouter sans inscrire (liste générale)</button><textarea id="bulk" placeholder="Ou collez plusieurs noms, un par ligne" style="margin-top:.6rem"></textarea><button class="btn g sm" data-a="addbulk">Ajouter la liste collée</button>'+'</details>';
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['nonum','🔢 Sans n°'],['pre','À préciser']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn b sm" data-a="hubdo" data-v="listes">📄 PDF joueurs, équipes et parties</button><h2>Liste des joueurs</h2>'+conflitsBand()+''+'<div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
@@ -2238,6 +2238,28 @@ function registrePages(){
   pages.push(P.cv);
   return pages;
 }
+function ouEnEstOnPages(){
+  var L=inscrits().slice().sort(function(a,b){return a.n.localeCompare(b.n,'fr')});
+  var nPay=L.filter(function(p){return p.p}).length;
+  var titre='PÉTANQUE MERCREDI – Où en est-on ?',sub=weekShort()+' · '+L.length+' inscrit(s) · '+nPay+' payé(s)';
+  var g=[[50,'Nom'],[560,'Femme'],[700,'Rôle'],[1000,'Payé']];
+  var P=newPage(titre,sub),c=P.c,pages=[],y=200;
+  function entete(){c.fillStyle='#14532d';c.fillRect(40,y,PW-80,60);c.fillStyle='#fff';c.font='bold 30px sans-serif';g.forEach(function(x){c.fillText(x[1],x[0],y+42)});y+=70}
+  entete();
+  L.forEach(function(p){
+    if(y>PH-140){pages.push(P.cv);P=newPage(titre+' (suite)',sub);c=P.c;y=200;entete()}
+    c.textAlign='left';c.font='30px sans-serif';c.fillStyle='#111';
+    c.fillText(p.n.slice(0,30),g[0][0],y+34,g[1][0]-g[0][0]-20);
+    c.fillText(p.f?'♀':'',g[1][0],y+34,80);
+    c.fillText(p.r==='T'?'🎯 Tireur':p.r==='P'?'Pointeur':'à préciser',g[2][0],y+34,g[3][0]-g[2][0]-10);
+    c.fillStyle=p.p?'#2e7d32':'#c62828';c.fillText(p.p?'✔':'✘',g[3][0],y+34,120);
+    y+=58;
+  });
+  if(!L.length){c.fillStyle='#111';c.font='32px sans-serif';c.fillText('Aucun inscrit pour le moment.',g[0][0],y+34)}
+  pages.push(P.cv);
+  return pages;
+}
+function ouEnEstOnGo(){toast('Création du PDF…');sendFile(bytesToB64(jpegsToPdf(ouEnEstOnPages().map(jpegBytes))),'Ou_en_est_on_inscriptions_'+S.weekDate+'.pdf','application/pdf')}
 function registrePdfGo(){toast('Création du PDF…');sendFile(bytesToB64(jpegsToPdf(registrePages().map(jpegBytes))),'Registre_inscrits_'+S.weekDate+'.pdf','application/pdf')}
 /* Synthèse des statistiques (PDF « Envoyer les statistiques ») : meilleur joueur, classement % et niveau de tous les joueurs, podiums par mercredi */
 function synthesePages(){
@@ -2306,8 +2328,8 @@ function synthesePages(){
   return pages;
 }
 function statsAllPages(){
-  // Sans les fiches par joueur : registre, classement de la saison et synthèse (podium, tous les joueurs)
-  return registrePages().concat(seasonPages(),synthesePages());
+  // Sans les fiches par joueur ni le registre des inscrits : classement de la saison et synthèse (podium, tous les joueurs)
+  return seasonPages().concat(synthesePages());
 }
 function statsAllPdfGo(){toast('Création du PDF…');var b=bytesToB64(jpegsToPdf(statsAllPages().map(jpegBytes)));sendFile(b,'Statistiques_petanque_'+S.weekDate+'.pdf','application/pdf')}
 function seasonPdfGo(){toast('Création du PDF…');seasonPdfB64().then(function(b){sendFile(b,'Classement_saison_'+S.weekDate+'.pdf','application/pdf')})}
@@ -3371,6 +3393,7 @@ case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez u
     case 'aliasdel':{var ak=el.getAttribute('data-k');if(S.alias)delete S.alias[ak];save();render();toast('Fusion annulée');break}
     case 'statsres':statsAllPdfGo();break;
     case 'registrepdf':registrePdfGo();break;
+    case 'ouenestonpdf':ouEnEstOnGo();break;
     case 'statsnow':kvSet('statsUrl',$('statsurl')?($('statsurl').value||'').trim():kvGet('statsUrl'));kvSet('statsMain',$('statsmain').checked?'1':'0');LASTSTATS=null;envoyerStats(true);break;
     case 'addbulk':{var c=0;$('bulk').value.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x){S.players.push({id:S.nextId++,n:x,r:'',in:true,p:false});c++}});save();render();toast(c+' joueur(s) ajouté(s)');break}
     case 'auto':gateDraw(function(){closeModal();doAutoDraw();toast('Tirage fait ✔');window.scrollTo(0,0)});break;
@@ -3531,7 +3554,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-02b';
+var WEB_VERSION='2027-01-02c';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 // Web / iPhone : relecture toutes les 5 minutes tant que la page est visible (et au retour sur l'appli)
 setInterval(function(){if(!document.hidden)autoFormImport(false)},5*60*1000);
