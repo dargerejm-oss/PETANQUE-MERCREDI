@@ -3466,7 +3466,7 @@ case 'fiche':openModal(ficheHtml(el.getAttribute('data-nm'))+'<button class="btn
 });
 document.addEventListener('change',function(e){
   var el=e.target;
-  if(el.id==='linecap'){var fl=el.files;el.value='';lineReleveCapures(fl);return}
+  if(el.id==='linecap'){var fl=Array.prototype.slice.call(el.files||[]);el.value='';lineReleveCapures(fl);return}
   if(el.getAttribute('data-lp')!==null&&el.getAttribute('data-lp')!==undefined&&el.type==='checkbox'&&el.hasAttribute('data-lp')){S.lineProp[+el.getAttribute('data-lp')].on=el.checked;save();return}
   if(el.hasAttribute('data-lps')){var q=S.lineProp[+el.getAttribute('data-lps')],v=+el.value;q.pid=v>0?v:0;q.on=v!==0;q.known=v>0;if(q.key){S.alias=S.alias||{};if(v>0)S.alias[q.key]=v;else delete S.alias[q.key]}save();render();return}
   if(el.id==='lineme'){S.moi=el.value.trim();save();if(S.lineRaw&&S.lineRaw.length)S.lineProp=buildProposals(S.lineRaw);render();return}
@@ -3560,7 +3560,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-01n';
+var WEB_VERSION='2027-01-01o';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 setTimeout(checkWebVersion,3000);
 setInterval(checkWebVersion,5*60*1000);
