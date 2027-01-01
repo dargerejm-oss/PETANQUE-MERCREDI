@@ -2845,9 +2845,15 @@ function formPaste(){
 }
 // Relève des messages LINE : collage, propositions à cocher, ajout par la même logique que les réponses de formulaire
 function lineCardHtml(){
-  var h='<div class="card" style="margin-top:.6rem"><h3>💬 Messages du groupe LINE</h3><p class="note">Copiez les messages du groupe et collez-les ici, un message par ligne. Le numéro d’adhérent (1 à 999) est repris s’il est écrit. Rien n’est ajouté avant votre accord.</p><textarea id="linetxt" placeholder="Jean Michel 855 je m’inscris"></textarea><button class="btn b sm" data-a="linepaste">Analyser les messages</button>';
+  var h='<div class="card" style="margin-top:.6rem"><h3>💬 Messages du groupe LINE</h3><p class="note">Copiez les messages du groupe et collez-les ici, un message par ligne. Le numéro d’adhérent (1 à 999) est repris s’il est écrit. Rien n’est ajouté avant votre accord.</p><button class="btn g sm" data-a="lineclip" style="width:100%;font-size:1.05rem;padding:.75rem">📋 Relever depuis le presse-papiers</button><p class="note" style="margin:.3rem 0">Copiez les messages dans LINE, puis touchez le bouton vert : l’appli lit le presse-papiers et analyse tout seule.</p><textarea id="linetxt" placeholder="Jean Michel 855 je m’inscris"></textarea><button class="btn b sm" data-a="linepaste">Analyser les messages</button>';
   if(LINEPROP.length){h+='<h3 style="margin-top:.6rem">À cocher</h3>'+LINEPROP.map(function(x,i){if(x.inconnu)return '<div class="note" style="margin:.3rem 0">⚠️ '+esc(x.name)+' : '+esc(x.why.join(' ; '))+'</div>';return '<label style="display:block;margin:.3rem 0"><input type="checkbox" id="lp'+i+'"'+(x.on?' checked':'')+'> '+esc(x.name)+(x.num?' · n° '+x.num:'')+(x.T?' · 🎯 tireur':'')+(x.pid?' · joueur connu':'')+'<br><span class="note">'+esc(x.why.join(' ; ')||'sûr')+'</span></label>'}).join('')+'<button class="btn g sm" data-a="lineok">Ajouter les cochés</button> <button class="btn o sm" data-a="lineclear">Effacer</button>'}
   return h+'</div>';
+}
+function lineReleveClip(){
+  var ta=$('linetxt');
+  var go=function(t){if(!t||!t.trim()){toast('Presse-papiers vide : copiez d’abord les messages LINE');return}ta.value=t;lineRelevePaste()};
+  try{navigator.clipboard.readText().then(go,function(){toast('Lecture impossible : collez dans la zone puis touchez Analyser les messages',5000)})}
+  catch(e){toast('Collez dans la zone puis touchez Analyser les messages',5000)}
 }
 function lineRelevePaste(){
   var lignes=($('linetxt').value||'').split('\n').map(function(x){return x.trim()}).filter(Boolean);
@@ -3363,6 +3369,7 @@ case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez u
     case 'simno':{var wasOff=!!(PENDNEW&&PENDNEW.off);if(PENDNEW){S.players.push({id:S.nextId++,n:PENDNEW.n,r:PENDNEW.r,in:!wasOff,p:false,num:PENDNEW.num});PENDNEW=null}S.filter=wasOff?'all':'in';save();closeModal();render();toast(wasOff?'Nouveau joueur ajouté (non inscrit)':'Nouveau joueur ajouté');break}
     case 'formpaste':formPaste();break;
     case 'linepaste':lineRelevePaste();break;
+    case 'lineclip':lineReleveClip();break;
     case 'lineok':lineRelevOk();break;
     case 'lineclear':LINEPROP=[];render();break;
     case 'listread':autoFormImport(true);break;
@@ -3536,7 +3543,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-01l';
+var WEB_VERSION='2027-01-01m';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 setTimeout(checkWebVersion,3000);
 setInterval(checkWebVersion,5*60*1000);
