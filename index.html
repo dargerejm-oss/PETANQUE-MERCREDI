@@ -2298,8 +2298,67 @@ function registrePages(){
   return pages;
 }
 function registrePdfGo(){toast('Création du PDF…');sendFile(bytesToB64(jpegsToPdf(registrePages().map(jpegBytes))),'Registre_inscrits_'+S.weekDate+'.pdf','application/pdf')}
+// ---------- PDF : podiums, meilleurs joueurs, plus présents, explication (textes de la page Statistiques) ----------
+function wrapT(t,n){var out=[],cur='';String(t).split(' ').forEach(function(w){if((cur+' '+w).trim().length>n){out.push(cur);cur=w}else cur=(cur+' '+w).trim()});if(cur)out.push(cur);return out}
+function pagesSpecial(titre,sub,cols,rows,lignes){
+  var HL=PW,W=PH,P=newPage(titre,sub,true),c=P.c,pages=[],y=200;
+  function saut(){pages.push(P.cv);P=newPage(titre+' (suite)',sub,true);c=P.c;y=200}
+  function entete(){c.fillStyle='#14532d';c.fillRect(40,y,W-80,60);c.fillStyle='#fff';c.font='bold 32px sans-serif';cols.forEach(function(x){c.fillText(x[1],x[0],y+42)});y+=70}
+  if(cols.length){entete();
+    if(!rows.length){c.fillStyle='#111';c.font='32px sans-serif';c.fillText('Pas encore de données.',cols[1][0],y+34);y+=58}
+    rows.forEach(function(r){if(y>HL-140){saut();entete()}c.fillStyle='#111';c.font='32px sans-serif';r.forEach(function(v,i){c.fillText(String(v).slice(0,40),cols[i][0],y+34)});y+=58});
+  }
+  y+=30;
+  lignes.forEach(function(t){wrapT(t,100).forEach(function(part){if(y>HL-120)saut();c.fillStyle='#111';c.font='30px sans-serif';c.fillText(part,60,y+30);y+=46})});
+  pages.push(P.cv);return pages;
+}
+function podiumCounts(){
+  var P={};function g(nm){return P[nm]=P[nm]||{n:nm,o:0,a:0,b:0}}
+  (S.hist||[]).forEach(function(h){var seen={};(h.teams||[]).forEach(function(t){var k=t.rank===1?'o':t.rank===2?'a':t.rank===3?'b':'';if(!k)return;(t.names||[]).forEach(function(nm){if(seen[nm])return;seen[nm]=1;g(nm)[k]++})})});
+  return Object.keys(P).map(function(k){var x=P[k];x.t=x.o+x.a+x.b;return x}).filter(function(x){return x.t>0})
+    .sort(function(x,y){return (y.t-x.t)||(y.o-x.o)||(y.a-x.a)||(y.b-x.b)||x.n.localeCompare(y.n,'fr')});
+}
+function podiumsPages(){
+  var rows=podiumCounts().map(function(x){return [x.n,x.o,x.a,x.b,x.t]});
+  var cols=[[60,'Joueur'],[800,'Or'],[1000,'Argent'],[1200,'Bronze'],[1400,'Total']];
+  return pagesSpecial('PÉTANQUE MERCREDI – Combien de fois sur le podium ?',(S.hist||[]).length+' mercredi(s) archivé(s)',cols,rows,
+    ['Chaque ligne donne le nombre de fois qu’un joueur a été sur le podium : or (équipe 1re), argent (2e), bronze (3e).','Un joueur compte une fois par mercredi, remplaçants compris. Seuls les joueurs montés au moins une fois sur le podium sont listés.']);
+}
+function meilleursData(){
+  var L=seasonList(),total=(S.hist||[]).length,MIN=total/2,k=0,pct={};
+  L.forEach(function(r){if(r.ok)pct[r.n]=++k});
+  var LV=levelMap(),niv=Object.keys(LV.r).filter(function(n){return LV.m[n]>=3}).sort(function(a,b){return (LV.r[b]-LV.r[a])||a.localeCompare(b,'fr')});
+  var rn={};niv.forEach(function(n,i){rn[n]=i+1});
+  var ok=L.filter(function(r){return r.ok&&pct[r.n]&&rn[r.n]&&r.mer>=MIN}).map(function(r){r.moy=(pct[r.n]+rn[r.n])/2;r.niv=Math.round(LV.r[r.n]);return r});
+  ok.sort(function(a,b){return (a.moy-b.moy)||(pct[a.n]-pct[b.n])||a.n.localeCompare(b.n,'fr')});
+  return {top:ok.slice(0,3),total:total,MIN:MIN};
+}
+function meilleursPages(){
+  var d=meilleursData();
+  var rows=d.top.map(function(r,i){return [i+1,r.n,r.moy,r.pct+' %',r.niv,r.mer+' mer.',r.v+' vic. / '+r.m+' matchs']});
+  var cols=[[60,'#'],[150,'Joueur'],[700,'Moyenne'],[860,'%'],[980,'Niveau'],[1140,'Présence'],[1360,'Matchs']];
+  return pagesSpecial('PÉTANQUE MERCREDI – Meilleurs joueurs de l’année','Présence : au moins la moitié des '+d.total+' mercredi(s) · 3 matchs minimum',cols,rows,
+    ['Pour être classé, il faut avoir joué au moins la moitié des mercredis de l’année et 3 matchs. Ensuite : moyenne du rang au % de victoires et du rang au niveau ; le plus petit total est le meilleur. Or, argent, bronze pour les 3 premiers.']);
+}
+function presentsPages(){
+  var pres=seasonList().filter(function(r){return r.mer>0}).sort(function(a,b){return (b.mer-a.mer)||(b.m-a.m)||a.n.localeCompare(b.n,'fr')}).slice(0,3);
+  var rows=pres.map(function(r,i){return [i+1,r.n,r.mer+' mercredi'+(r.mer>1?'s':''),r.m+' matchs']});
+  var cols=[[60,'#'],[150,'Joueur'],[900,'Présence'],[1200,'Matchs']];
+  return pagesSpecial('PÉTANQUE MERCREDI – Les plus présents','Classement des présences, sans tenir compte des scores',cols,rows,
+    ['Les 3 joueurs qui ont joué le plus de mercredis : or, argent, bronze. Ce classement ne tient pas compte des scores, seulement des présences.']);
+}
+function explicationPages(){
+  return pagesSpecial('PÉTANQUE MERCREDI – Comment est calculé le classement','Les 5 étapes du classement des meilleurs joueurs',[],[],
+    ['1. Présence : il faut avoir joué au moins la moitié des mercredis archivés de l’année. Exemple : sur 3 mercredis, au moins 2. Il faut aussi avoir 3 matchs.',
+     '2. Rang au pourcentage : victoires divisées par matchs. Le meilleur pourcentage est 1er.',
+     '3. Rang au niveau : force de jeu estimée d’après les adversaires. Le meilleur niveau est 1er.',
+     '4. Score : moyenne des deux rangs. Le plus petit total est le meilleur. En cas d’égalité, le meilleur rang au pourcentage passe devant.',
+     '5. Podium : les 3 premiers reçoivent or, argent et bronze.',
+     'La présence ne compte pas dans le score : elle sert seulement à entrer dans le classement. Les scores comptent par le pourcentage et le niveau.',
+     'Combien de fois sur le podium ? Un joueur compte une fois chaque mercredi où son équipe finit 1re (or), 2e (argent) ou 3e (bronze), remplaçants compris.']);
+}
 function statsAllPages(){
-  var out=registrePages().concat(seasonPages(),statsPdfPages('niveau'));
+  var out=registrePages().concat(seasonPages(),statsPdfPages('niveau'),podiumsPages(),meilleursPages(),presentsPages(),explicationPages());
   playerStats(statEntries()).filter(function(r){return r.m>0}).forEach(function(r){out=out.concat(fichePages(r.n))});
   return out;
 }
@@ -3493,7 +3552,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-01k';
+var WEB_VERSION='2027-01-01l';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 setTimeout(checkWebVersion,3000);
 setInterval(checkWebVersion,5*60*1000);
