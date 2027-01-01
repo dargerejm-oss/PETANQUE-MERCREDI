@@ -2283,7 +2283,7 @@ function registrePages(){
   var L=(S.players||[]).filter(function(p){return p.in||p.forf}).sort(function(a,b){return ((a.num||9999)-(b.num||9999))||a.n.localeCompare(b.n,'fr')});
   var nIn=L.filter(function(p){return p.in}).length,nF=L.length-nIn;
   var titre='PÉTANQUE MERCREDI – Registre des inscrits',sub=nIn+' inscrit(s)'+(nF?' · '+nF+' forfait(s)':'');
-  var g=[[50,'N°'],[130,'Nom'],[600,'Rôle'],[790,'Sexe'],[870,'Forfait'],[1000,'Inscrit le']];
+  var g=[[50,'N°'],[130,'Nom'],[600,'Rôle'],[790,'Sexe'],[885,'Forfait'],[1010,'Inscrit le']];
   var P=newPage(titre,sub),c=P.c,pages=[],y=200;
   function entete(c){c.fillStyle='#14532d';c.fillRect(40,y,PW-80,60);c.fillStyle='#fff';c.font='bold 30px sans-serif';g.forEach(function(x){c.fillText(x[1],x[0],y+42)});y+=70}
   function heure(p){if(!p.ts)return 'heure inconnue';var d=new Date(p.ts),z=function(v){return (v<10?'0':'')+v};return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+':'+z(d.getMinutes())}
