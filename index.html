@@ -2305,7 +2305,7 @@ function registrePages(){
 }
 function registrePdfGo(){toast('Création du PDF…');sendFile(bytesToB64(jpegsToPdf(registrePages().map(jpegBytes))),'Registre_inscrits_'+S.weekDate+'.pdf','application/pdf')}
 function statsAllPages(){
-  var out=registrePages().concat(seasonPages(),statsPdfPages('niveau'));
+  var out=seasonPages().concat(statsPdfPages('niveau'));
   playerStats(statEntries()).filter(function(r){return r.m>0}).forEach(function(r){out=out.concat(fichePages(r.n))});
   return out;
 }
@@ -3565,7 +3565,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-01s';
+var WEB_VERSION='2027-01-01t';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 // Web / iPhone : relecture toutes les 5 minutes tant que la page est visible (et au retour sur l'appli)
 setInterval(function(){if(!document.hidden)autoFormImport(false)},5*60*1000);
