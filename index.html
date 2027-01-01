@@ -760,6 +760,14 @@ try{AVS=JSON.parse(kvGet(AVSK)||'{}')}catch(e){AVS={}}
 var AVHK='petanque-avhand',AVH={};
 try{AVH=JSON.parse(kvGet(AVHK)||'{}')}catch(e){AVH={}}
 function saveAVH(){try{kvSet(AVHK,JSON.stringify(AVH))}catch(e){}}
+function syncAvatars(force){
+  var now=Date.now();if(!force&&now-AVT<8000)return 0;AVT=now;
+  if(!(window.JMNative&&JMNative.lineAvatars))return 0;
+  var A={};try{A=JSON.parse(JMNative.lineAvatars())}catch(e){return 0}
+  var c=0;Object.keys(A).forEach(function(nm){var m=matchPlayers(nm);if(m.length===1&&!AVH[m[0].id]&&AVM[m[0].id]!==A[nm]){AVM[m[0].id]=A[nm];c++}});
+  if(c){try{kvSet(AVK,JSON.stringify(AVM))}catch(e){}}
+  return c;
+}
 function avHtml(p){var u=AVM[p.id]||AVS[p.id];return u?'<img class="av" data-pid="'+p.id+'" src="'+u+'" alt="">':'<span class="av ph" data-pid="'+p.id+'">'+esc((p.n||'?').charAt(0).toUpperCase())+'</span>'}
 /* ---------- Annexe : membres du groupe LINE (liste à part, avec photos) ---------- */
 var ANK='petanque-annex',ANX=[];
@@ -848,6 +856,8 @@ function nophotoNote(){var k=inscrits().filter(function(p){return !AVM[p.id]}).l
 function readyCard(){
   var rows=[],n=inscrits().length;
   rows.push(n>=18?['ok','Joueurs inscrits : '+n]:['wn','Joueurs inscrits : '+n+' (il en faut au moins 18)']);
+  var la=false;try{la=jmLine()&&JMNative.lineAllowed()}catch(e){}
+  if(window.JMNative)rows.push(la?['ok','Lecture des notifications LINE autorisée']:['wn','Lecture des notifications LINE pas autorisée'+(jmLine()?' (voir Inscriptions LINE, étape 1)':' (appli Android seulement)')]);
   var al=false;try{al=(JMNative.alarmGet()||'').charAt(0)==='1'}catch(e){}
   if(window.JMNative)rows.push(al?['ok','Rappel du mercredi activé']:['wn','Rappel du mercredi désactivé']);
   var hb=homBlock().length;rows.push(hb?['wn',hb+' inscrit(s) avec un prénom en double sans précision'] :['ok','Homonymes distingués (ou aucun)']);
@@ -1434,6 +1444,7 @@ function render(){dedupeHist();
   }
 }
 function renderBrut(){
+  try{syncAvatars()}catch(e){}
   try{modeHdr()}catch(e){}
   document.documentElement.className=S.fs?'fs'+S.fs:'';
   document.body.className=S.sun?'sun':'';
@@ -2300,6 +2311,7 @@ function seasonStats(){
 /* ---------- Inscriptions LINE ---------- */
 function nrm(x){return String(x||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 \-]/g,' ').replace(/\s+/g,' ').trim()}
 var STOP=('inscription inscrit inscrits inscris inscrire moi aussi je pour mercredi tireur tireuse pointeur pointeuse merci svp ok oui present presente presents partant partante bonjour bonsoir salut participe participer ajoute ajouter les le la et avec mon ma mes un une du de des au demain petanque a est suis serai sera viens vient venir comme toujours plus encore deja moi-meme tireurs decembre novembre janvier fevrier mars avril mai juin juillet aout septembre octobre 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 bjr bsr presents presentes sur ce cette en absent absente absents absentes pas venu venue forfait desinscrit desinscrite desinscris annule annulee retard retarde semaine semaines prochain prochaine lundi mardi jeudi vendredi samedi dimanche aujourd hui tout tous monde groupe pers personne personnes joueur joueurs').split(' ');
+function jmLine(){return window.JMNative&&JMNative.lineGet}
 /* Remise à zéro de la lecture LINE pour une nouvelle semaine : propositions et période manuelle effacées,
    messages captés de plus de deux semaines effacés (les plus récents sont gardés) */
 function buildProposals(entries){
@@ -2401,8 +2413,20 @@ function lineValidate(){
   S.lineProp=[];save();render();toast(upd+' inscrit(s), '+added+' nouveau(x)');
 }
 function lineCard(){
-  var h='<div class="card"><details class="fold" id="lineblk"'+(S.lineOpen?' open':'')+'><summary>📥 Inscriptions (captures LINE ou texte) : touchez pour ouvrir / replier</summary><h2>📥 Inscriptions LINE</h2>';
-  if(window.JMNative&&JMNative.lineScan){h+='<p class="note">Sur ce téléphone : lisez les captures LINE (plusieurs écrans à la fois) ou une page texte.</p><button class="btn b" data-a="linescan">📸 Lire des captures LINE (plusieurs écrans)</button><button class="btn b" data-a="linepaper">📝 Lire une page texte (plusieurs écrans)</button>';}
+  var h='<div class="card"><details class="fold" id="lineblk"'+(S.lineOpen?' open':'')+'><summary>📥 Inscriptions LINE : touchez pour ouvrir / replier</summary><h2>📥 Inscriptions LINE</h2>';
+  if(jmLine()){
+    var ok=false;try{ok=JMNative.lineAllowed()}catch(e){}
+    var cnt=0;try{cnt=readLine().length}catch(e){}
+    var st={};try{st=JSON.parse(JMNative.lineStats())}catch(e){}
+    h+='<p class="note">Diagnostic : notifications LINE vues <b>'+(st.vu||0)+'</b> · gardées <b>'+(st.garde||0)+'</b> · autre groupe '+(st.autre_groupe||0)+' · sans texte '+(st.sans_texte||0)+(st.dernier?'<br>Dernière écartée : '+esc(st.dernier):'')+'<br>Nom de groupe cherché : « '+esc(st.grp||'')+' »</p>';
+    try{var allq=JSON.parse(JMNative.lineGet()||'[]'),wq=lineWindow(),lastq=allq.length?new Date(allq[allq.length-1].t):null,inq=allq.filter(function(e){return e.t>=wq[0]&&e.t<=wq[1]}).length;h+='<p class="note">Si le compteur « vues » ne bouge plus : touchez le bouton ci-dessous, puis envoyez un message de test dans le groupe.</p><button class="btn b sm" data-a="linerebind">🔄 Relancer l’écoute LINE</button>';h+='<p class="note">Période : <b>'+lineLabel()+'</b></p><p class="note">Messages gardés : <b>'+allq.length+'</b> · dernier reçu : <b>'+(lastq?lastq.toLocaleString('fr-FR',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'aucun')+'</b> · dans la période choisie : <b>'+inq+'</b></p>'}catch(e){}
+    h+=ok?'<div class="good">✔ Lecture du groupe activée. <b>'+cnt+'</b> message'+(cnt>1?'s':'')+(S.lineFrom&&S.lineTo?' du '+S.lineFrom+' au '+S.lineTo+'.':' du '+lineLabel()+'.')+'</div>':
+      '<div class="warn">Pour lire les inscriptions, autorisez l’accès aux notifications. Android va ouvrir un écran : touchez <b>PÉTANQUE MERCREDI</b> puis activez-le. Seuls les messages du groupe ci-dessous sont gardés, sur ce téléphone.</div><button class="btn o sm" data-a="lineperm">1. Autoriser l’accès</button>';
+    h+='<p class="note">Nom du groupe LINE (une partie du nom suffit) :</p><input type="text" id="linegrp" value="'+esc(JMNative.lineGroup())+'">'+
+      '<button class="btn b" data-a="linefetch">2. Récupérer les inscriptions</button>'+'<button class="btn b" data-a="linescan">📸 Lire des captures LINE (plusieurs écrans)</button><button class="btn b" data-a="linepaper">📝 Lire une page texte (plusieurs écrans)</button>'+
+      '<p class="note">Période (facultatif) : choisissez les deux dates, puis touchez « Voir cette période ». Les messages captés hors de la période sont ignorés.</p>'+(lineDays()?'<p class="note">Messages par jour : '+lineDays()+'</p>':'')+'<input type="date" id="lfrom" value="'+esc(S.lineFrom||'')+'"> au <input type="date" id="lto" value="'+esc(S.lineTo||'')+'"><button class="btn g sm" data-a="linefilter">Voir cette période</button><button class="btn g sm" data-a="linedefault">Fenêtre par défaut</button>';
+    h+='<div class="chips"><button class="chip'+(S.lineAll?' on':'')+'" data-a="lineall">Tous les messages reçus</button></div>';
+  }else h+='<p class="note">Dans l’appli Android, les inscriptions du groupe LINE se lisent toutes seules. Ici, collez les messages ci-dessous pour essayer.</p>';
   h+='<div class="card" style="margin-bottom:.5rem"><b>📱 Copier le texte d’une capture LINE (iPhone)</b><ol style="margin:.3rem 0 0 1.1rem;padding:0"><li>Faites une capture d’écran de la conversation LINE.</li><li>Ouvrez la capture dans Photos, appuyez longuement sur le texte, puis touchez <b>Copier</b>.</li><li>Revenez ici, collez dans la zone ci-dessous, puis touchez « Analyser le texte collé ».</li></ol><p class="note" style="margin:.4rem 0 0"><b>Sur Android</b> : ouvrez la capture, touchez le texte avec Google Lens (ou sélectionnez-le avec le doigt), puis touchez Copier. Revenez ici et collez.</p></div>';
   h+='<p class="note">Ou collez des messages (une ligne par message, « Nom : message ») :</p><textarea id="linetxt" placeholder="Deschamps : Malika et Eric tireur"></textarea><button class="btn g sm" data-a="lineparse">Analyser le texte collé</button>';
   var pr=S.lineProp||[];
@@ -2434,7 +2458,13 @@ function lineCard(){
   return h+'</details></div>';
 }
 function lineReset(){S.lineProp=[];S.lineN=0;S.lineIgn=[];delete S.lineFrom;delete S.lineTo;S.lineAll=false;
+  try{if(window.JMNative&&JMNative.lineClearMessages)JMNative.lineClearMessages()}catch(e){}
 }
+/* Mercredi 16 h de la semaine en cours (ou de la semaine suivante si c'est passé) : fin de la période LINE, même si la date de la semaine n'a pas été changée */
+function lineEndWed(){var n=new Date(),add=(3-n.getDay()+7)%7,w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+add,16,0,0);if(w.getTime()<=n.getTime())w=new Date(n.getFullYear(),n.getMonth(),n.getDate()+add+7,16,0,0);return w}
+function lineWindow(){if(S.lineV!==2){S.lineFrom=null;S.lineTo=null;S.lineV=2}/* une seule remise à zéro de l'ancienne période manuelle */
+  if(S.lineFrom&&S.lineTo)return [new Date(S.lineFrom+'T00:00:00').getTime(),new Date(S.lineTo+'T23:59:59').getTime()];var b=lineEndWed(),a=new Date(b.getFullYear(),b.getMonth(),b.getDate()-2,6,0,0);return [a.getTime(),b.getTime()]}
+function lineLabel(){var w=lineWindow(),f=function(t){return new Date(t).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})};return 'lundi '+new Date(w[0]).toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+' 6 h au '+f(w[1])+' 16 h'}
 function matchPlayers(name){
   var n=nrm(name),out=[];if(!n)return out;
   S.players.forEach(function(p){var q=nrm(p.n);if(q===n)out.push({p:p,ex:1});else if(q.indexOf(n+' ')===0||n.indexOf(q+' ')===0)out.push({p:p,ex:0})});
@@ -2503,6 +2533,21 @@ function numEntry(e){
 function lineSugg(name){var n=nrm(name);if(n.length<3)return [];var k=n.length>=5?n.slice(0,4):n.slice(0,3);return S.players.filter(function(p){return nrm(p.n).indexOf(k)>=0}).slice(0,4)}
 // Noms de l'annexe proches d'un nom LINE inconnu (même prénom ou nom contenu)
 function annexSugg(name){var k=nrm(name).split(' ')[0];if(k.length<3)return '';var r=ANX.filter(function(x){return nrm(x.n).indexOf(k)>=0}).slice(0,3).map(function(x){return x.n});return r.join(', ')}
+// Nombre de messages captés par jour dans la période choisie
+function lineDays(){var all=[];try{all=JSON.parse(JMNative.lineGet())}catch(e){return ''}var w=lineWindow(),c={},ord=[];all.forEach(function(e){if(e.t<w[0]||e.t>w[1])return;var d=new Date(e.t),k=iso(d);if(!c[k]){c[k]=0;ord.push(k)}c[k]++});ord.sort();return ord.map(function(k){var d=new Date(k+'T12:00:00');return DAYN[d.getDay()+1]+' '+d.getDate()+' : '+c[k]+' msg'}).join(' · ')}
+function readLine(){
+  var all=[];try{all=JSON.parse(JMNative.lineGet())}catch(e){}
+  var w=lineWindow(),sel=S.lineAll?all:all.filter(function(e){return e.t>=w[0]&&e.t<=w[1]});
+  return sel.map(function(e){var tx=e.tx,sender=e.ti,i=tx.indexOf(': ');
+    if(i>0&&i<40){sender=tx.slice(0,i);tx=tx.slice(i+2)}else if(nrm(e.ti).indexOf(nrm(JMNative.lineGroup()))>=0){sender=''}
+    return {sender:sender,text:tx}});
+}
+/* Recalcule les propositions à partir des messages déjà lus (sans relire LINE) */
+function lineFetch(){
+  if(!jmLine()){toast('Disponible dans l’appli Android');return}
+  var e=readLine();S.lineProp=buildProposals(e);S.lineN=e.length;var na=0;try{na=syncAvatars(true)}catch(x){}save();render();
+  toast(e.length?e.length+' message(s) lu(s)':'Aucun message de la période');
+}
 /* Réponses d'un formulaire (colonnes : Nom, Tireur, Femme, Numéro d'adhérent, [Si Autre…] ; tabulation, ; ou ,) */
 function parseCsv(t){
   var rows=[],row=[],f='',q=false;
@@ -3018,18 +3063,19 @@ function addLate(id){
 /* ---------- Rappel du mercredi (alarme) ---------- */
 var DAYN={1:'dimanche',2:'lundi',3:'mardi',4:'mercredi',5:'jeudi',6:'vendredi',7:'samedi'};
 function alarmCard(){
-  if(!(window.JMNative&&JMNative.alarmGet))return '<div class="card"><h2>⏰ Rappel des inscriptions</h2><p class="note" style="margin-top:0">Disponible dans l’appli installée sur le téléphone : une alarme chaque mercredi à 9 h, qui ouvre l’appli pour lire les inscriptions.</p></div>';
+  if(!(window.JMNative&&JMNative.alarmGet))return '<div class="card"><h2>⏰ Rappel des inscriptions</h2><p class="note" style="margin-top:0">Disponible dans l’appli installée sur le téléphone : une alarme chaque mercredi à 9 h, qui ouvre l’appli et récupère les inscriptions LINE toute seule.</p></div>';
   var a=(JMNative.alarmGet()||'0|4|9|0').split('|'),on=a[0]==='1',dow=+a[1],hh=+a[2],mm=+a[3];
-  return '<div class="card"><h2>⏰ Rappel des inscriptions</h2><p>Une alarme sonne et <b>ouvre l’appli</b> pour lire les inscriptions.</p>'+
+  return '<div class="card"><h2>⏰ Rappel des inscriptions</h2><p>Une alarme sonne, <b>ouvre l’appli</b> et <b>récupère les inscriptions LINE</b> toute seule.</p>'+
     '<label class="hide-intro"><input type="checkbox" id="alon"'+(on?' checked':'')+'><span><b>Activer le rappel chaque semaine</b></span></label>'+
     '<div class="row2"><select id="aldow">'+[2,3,4,5,6,7,1].map(function(d){return '<option value="'+d+'"'+(dow===d?' selected':'')+'>'+DAYN[d]+'</option>'}).join('')+'</select><input type="text" id="alhm" value="'+p2(hh)+':'+p2(mm)+'" inputmode="numeric" style="text-align:center"></div>'+
-    '<p class="note">Par défaut : mercredi 09:00.</p></div>';
+    '<p class="note">Par défaut : mercredi 09:00. Il faut avoir autorisé l’accès aux notifications LINE (étape 1).</p></div>';
 }
 function alarmSave(){
   var on=$('alon').checked,dow=+$('aldow').value,hm=($('alhm').value||'06:00').split(/[:hH]/),h=Math.min(23,Math.max(0,+hm[0]||0)),m=Math.min(59,Math.max(0,+hm[1]||0));
   try{JMNative.alarmSet(on,dow,h,m)}catch(e){}
   toast(on?'Rappel réglé : '+DAYN[dow]+' '+p2(h)+':'+p2(m):'Rappel désactivé');
 }
+window.__jmAutoFetch=function(){if(weekLocked()){render();toast('Clôturez d’abord le mercredi passé : sauvegarde, puis mercredi suivant');return}go('ins');setTimeout(function(){try{lineFetch()}catch(e){}toast('Rappel : inscriptions récupérées')},900)};
 /* ---------- Sauvegarde par mail ---------- */
 async function mailBackup(){
   toast('Préparation du mail…');S.lastBackup=Date.now();save();
@@ -3092,6 +3138,12 @@ document.addEventListener('click',function(e){
     case 'mailnow':closeModal();mailBackup();break;
     case 'mailsend':mailBackup();break;
     case 'close':closeModal();break;
+    case 'lineperm':JMNative.lineOpenSettings();break;
+    case 'linefetch':lineFetch();break;
+    case 'linefilter':{var df=$('lfrom').value,dt=$('lto').value;if(!df||!dt){toast('Choisissez les deux dates');break}if(df>dt){toast('La date de fin est avant le début');break}S.lineFrom=df;S.lineTo=dt;lineFetch();break}
+    case 'linedefault':delete S.lineFrom;delete S.lineTo;lineFetch();break;
+    case 'lineall':S.lineAll=!S.lineAll;save();render();break;
+case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez un message de test')}catch(e){toast('Relance impossible sur ce téléphone')}break;
     case 'pickph':$('ph'+el.getAttribute('data-r')).click();break;
     case 'printteams':printTeams();break;
     case 'printphoto':{var pk=el.getAttribute('data-v');S.pPh=S.pPh||{};S.pPh[pk]=!S.pPh[pk];save();precalcListes();openModal(printOpts());break}
@@ -3270,6 +3322,7 @@ document.addEventListener('change',function(e){
   if(el.getAttribute('data-lp')!==null&&el.getAttribute('data-lp')!==undefined&&el.type==='checkbox'&&el.hasAttribute('data-lp')){S.lineProp[+el.getAttribute('data-lp')].on=el.checked;save();return}
   if(el.hasAttribute('data-lps')){var q=S.lineProp[+el.getAttribute('data-lps')],v=+el.value;q.pid=v>0?v:0;q.on=v!==0;q.known=v>0;if(q.key){S.alias=S.alias||{};if(v>0)S.alias[q.key]=v;else delete S.alias[q.key]}save();render();return}
   if(el.id==='lineme'){S.moi=el.value.trim();save();if(S.lineRaw&&S.lineRaw.length)S.lineProp=buildProposals(S.lineRaw);render();return}
+  if(el.id==='linegrp'){try{JMNative.lineSetGroup(el.value.trim())}catch(e){}return}
   if(el.id==='alon'||el.id==='aldow'||el.id==='alhm'){alarmSave();return}
   if(el.id==='mailto'){S.mailTo=el.value.trim();save();return}
   if(el.id==='mailauto'){S.mailAuto=el.checked;save();return}
@@ -3351,6 +3404,7 @@ window.__jmUpdate=function(s){
   var u=$('upd');u.innerHTML='<span>🟠 Nouvelle version '+esc(j.versionName||'')+' disponible<small style="display:block;font-weight:500;font-size:.72rem;opacity:.95">Outil partagé entre joueurs pour faciliter les inscriptions du mercredi et suivre les résultats et le classement.</small></span><button data-a="updgo">Télécharger</button>';u.hidden=false;
   $('steps').style.top=(u.offsetHeight+46)+'px';
 };
+window.__jmLine=function(){if(S.step==='ins'&&!document.activeElement.matches('input,textarea,select'))render()};
 window.__jmNoUpdate=function(){toast('Vous avez la dernière version ✔')};
 window.__jmUpdateErr=function(){toast('Vérification impossible (pas de connexion ?)')};
 if(!S.migP){S.players.forEach(function(p){if(!p.man&&!p.r&&p.ts)p.r='P'});S.migP=1;save()}
@@ -3358,7 +3412,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-01d';
+var WEB_VERSION='2027-01-01e';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 setTimeout(checkWebVersion,3000);
 setInterval(checkWebVersion,5*60*1000);
