@@ -1345,7 +1345,7 @@ function viewPlus(){
     '<label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label>'+
     '<div class="row2"><button class="btn b sm" data-a="sun">'+(S.sun?'☀️ Plein soleil : OUI':'☀️ Plein soleil : non')+'</button><button class="btn g sm" data-a="board">📺 Affichage grand écran</button></div>'+
     fsBtns+
-    '<p>Version <b id="ver">'+(window.JMNative&&JMNative.version?esc(JMNative.version()):'web')+'</b></p><button class="btn b sm" data-a="chkupd">Chercher une mise à jour</button> <button class="btn g sm" data-a="guide">Revoir le guide de démarrage</button> <button class="btn p sm" data-a="formation">🎓 Formation à voix haute</button>');
+    '<p>Version <b id="ver">'+(window.JMNative&&JMNative.version?esc(JMNative.version()):'web')+'</b></p><button class="btn g sm" data-a="guide">Revoir le guide de démarrage</button> <button class="btn p sm" data-a="formation">🎓 Formation à voix haute</button>');
   var sauv=plusSec('sauv','💾 Sauvegarde et restauration',
     '<p class="note" style="margin-top:0">Pour changer de téléphone ou ne rien perdre.</p><button class="btn b sm" data-a="toutbk">💾 Tout sauvegarder (2 étapes)</button> <button class="btn g sm" data-a="toutrs">♻️ Tout restaurer (2 étapes)</button><br><br><button class="btn b sm" data-a="backupfile">💾 Sauvegarde complète (fichier, avec photos)</button> <button class="btn g sm" data-a="backup">Envoyer la sauvegarde (texte, sans photos)</button> <button class="btn g sm" data-a="histopen">📜 Historique des actions</button>'+
     '<h2 style="margin-top:1rem">♻️ Restaurer</h2><p class="note" style="margin-top:0">Choisissez le fichier « Sauvegarde_petanque » reçu par mail. Il remplace les données actuelles de l’appli (joueurs, photos, annexe).</p><input type="file" accept=".json,application/json" id="restfile" style="display:none"><button class="btn g sm" data-a="restpick">Choisir le fichier de sauvegarde</button>'+
@@ -3565,10 +3565,8 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-01p';
+var WEB_VERSION='2027-01-01q';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
-setTimeout(checkWebVersion,3000);
-setInterval(checkWebVersion,5*60*1000);
 // Web / iPhone : relecture toutes les 5 minutes tant que la page est visible (et au retour sur l'appli)
 setInterval(function(){if(!document.hidden)autoFormImport(false)},5*60*1000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)autoFormImport(false)});
