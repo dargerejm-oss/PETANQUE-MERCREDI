@@ -1,0 +1,13 @@
+{
+  "name": "PÉTANQUE MERCREDI",
+  "short_name": "Pétanque",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14532d",
+  "theme_color": "#14532d",
+  "icons": [
+    { "src": "icone_192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone_512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
