@@ -1295,7 +1295,7 @@ function statsCard(){
     '<select style="font-size:1.1rem;padding:10px;width:100%" onchange="statPer=this.value;render()">'+opts.map(function(o){return '<option value="'+o[0]+'"'+(o[0]===per?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>';
   var RT=ratingsOf(L),cols='<colgroup><col style="width:8%"><col style="width:28%"><col style="width:10%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:18%"></colgroup>',cell='padding:6px 2px;border-bottom:1px solid #eee;text-align:center;white-space:nowrap';
   h+=pl.length?'<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:1rem">'+cols+'<thead><tr style="font-weight:bold"><th style="'+cell+';text-align:center">#</th><th style="'+cell+';text-align:left">Joueur</th><th style="'+cell+'">Vic.</th><th style="'+cell+'">Matchs</th><th style="'+cell+'">%</th><th style="'+cell+'">GA</th><th style="'+cell+'" title="Rating : niveau estimé à partir de tous les mercredis">Rating</th></tr></thead><tbody>'+pl.map(function(r){var rk=r.ok?String(++k):'–',mu=r.ok?'':';color:var(--text-muted)';return '<tr style="'+mu+'"><td style="'+cell+'">'+rk+'</td><td style="'+cell+';text-align:left;overflow:hidden;text-overflow:ellipsis"><span class="lk" data-a="fiche" data-nm="'+esc(r.n)+'" style="text-decoration:underline">'+esc(r.n)+'</span></td><td style="'+cell+';font-weight:bold">'+r.v+'</td><td style="'+cell+'">'+r.m+'</td><td style="'+cell+'">'+r.pct+' %</td><td style="'+cell+'">'+(r.ga>0?'+':'')+r.ga+'</td><td style="'+cell+';font-weight:bold">'+(RT.m[r.n]?Math.round(RT.r[r.n]):'–')+'</td></tr>'}).join('')+'</tbody></table>':'<p class="note">Pas encore de match joué pour cette période.</p>';
-  h+='<button class="btn b sm" data-a="statspdf">📑 PDF du classement par % de victoires (WhatsApp, LINE, mail)</button> <button class="btn b sm" data-a="statspdfniv">📑 PDF du classement par niveau</button>';
+  h+='<button class="btn b sm" data-a="registrepdf">📑 PDF du registre des inscrits</button> <button class="btn b sm" data-a="statspdf">📑 PDF du classement par % de victoires (WhatsApp, LINE, mail)</button> <button class="btn b sm" data-a="statspdfniv">📑 PDF du classement par niveau</button>';
   h+='<p class="note">Classement au pourcentage de victoires, à partir de 3 matchs ; les joueurs avec moins de 3 matchs sont en bas, sans rang. Les joueurs sont comptés partie par partie, remplaçants compris. GA : points marqués moins points encaissés pendant leurs matchs. Rating : niveau estimé sur tous les mercredis (1500 au départ, monte quand on bat plus fort que soi, descend sinon) ; il ne dépend pas de la période choisie. Les anciens mercredis sans détail par partie ne sont pas comptés.</p></details>';
   return h;
 }
@@ -2279,14 +2279,34 @@ function fichePages(nm){
   pages.push(P.cv);
   return pages;
 }
+function registrePages(){
+  var L=(S.players||[]).filter(function(p){return p.in}).sort(function(a,b){return ((a.num||9999)-(b.num||9999))||a.n.localeCompare(b.n,'fr')});
+  var titre='PÉTANQUE MERCREDI – Registre des inscrits',sub=L.length+' inscrit(s) · '+L.filter(function(p){return p.p}).length+' payé(s)';
+  var g=[[60,'N°'],[200,'Nom'],[900,'Payé']];
+  var P=newPage(titre,sub),c=P.c,pages=[],y=200;
+  function entete(c){c.fillStyle='#14532d';c.fillRect(40,y,PW-80,60);c.fillStyle='#fff';c.font='bold 32px sans-serif';g.forEach(function(x){c.fillText(x[1],x[0],y+42)});y+=70}
+  entete(c);
+  L.forEach(function(p){
+    if(y>PH-140){pages.push(P.cv);P=newPage(titre+' (suite)',sub);c=P.c;y=200;entete(c)}
+    c.fillStyle='#111';c.font='32px sans-serif';
+    c.fillText(p.num?String(p.num):'–',g[0][0],y+34);c.fillText(p.n.slice(0,40),g[1][0],y+34);
+    c.fillStyle=p.p?'#2e7d32':'#c62828';c.fillText(p.p?'✔':'✘',g[2][0],y+34);
+    y+=58;
+  });
+  if(!L.length){c.fillStyle='#111';c.font='32px sans-serif';c.fillText('Aucun inscrit pour le moment.',g[1][0],y+34)}
+  pages.push(P.cv);
+  return pages;
+}
+function registrePdfGo(){toast('Création du PDF…');sendFile(bytesToB64(jpegsToPdf(registrePages().map(jpegBytes))),'Registre_inscrits_'+S.weekDate+'.pdf','application/pdf')}
 function statsAllPages(){
-  var out=seasonPages();
+  var out=registrePages().concat(seasonPages(),statsPdfPages('niveau'));
   playerStats(statEntries()).filter(function(r){return r.m>0}).forEach(function(r){out=out.concat(fichePages(r.n))});
   return out;
 }
 function statsAllPdfGo(){toast('Création du PDF…');var b=bytesToB64(jpegsToPdf(statsAllPages().map(jpegBytes)));sendFile(b,'Statistiques_petanque_'+S.weekDate+'.pdf','application/pdf')}
 function seasonPdfGo(){toast('Création du PDF…');seasonPdfB64().then(function(b){sendFile(b,'Classement_saison_'+S.weekDate+'.pdf','application/pdf')})}
-function statsPdfB64(mode){
+function statsPdfB64(mode){return bytesToB64(jpegsToPdf(statsPdfPages(mode).map(jpegBytes)))}
+function statsPdfPages(mode){
   var L0=statEntries(),opts=statPeriods(L0),per=opts.some(function(o){return o[0]===statPer})?statPer:'all';
   var lab=(opts.filter(function(o){return o[0]===per})[0]||['all','Depuis la création'])[1];
   var pl=playerStats(L0.filter(function(e){return statInPer(e.date,per)}));
@@ -2310,7 +2330,7 @@ function statsPdfB64(mode){
   });
   if(!pl.length){c.fillStyle='#111';c.font='32px sans-serif';c.fillText('Pas encore de match joué pour cette période.',g[1][0],y+34)}
   pages.push(P.cv);
-  return bytesToB64(jpegsToPdf(pages.map(jpegBytes)));
+  return pages;
 }
 function statsPdfGo(mode){toast('Création du PDF…');sendFile(statsPdfB64(mode),'Classement_'+(mode==='niveau'?'niveau':'pourcentage')+'_'+(statPer||'all').replace(/[^0-9A-Za-z]+/g,'_')+'_'+S.weekDate+'.pdf','application/pdf')}
 /* ---------- Statistiques de la saison ---------- */
@@ -3305,6 +3325,7 @@ case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez u
     case 'aliasadd':{var ao=$('alOld')?$('alOld').value:'',an=$('alNew')?$('alNew').value:'';if(!ao||!an||ao===an){toast('Choisissez deux noms différents');break}S.alias=S.alias||{};Object.keys(S.alias).forEach(function(k){if(S.alias[k]===ao)S.alias[k]=an});S.alias[ao]=an;save();render();toast('Fusionné : '+ao+' compté comme '+an);break}
     case 'aliasdel':{var ak=el.getAttribute('data-k');if(S.alias)delete S.alias[ak];save();render();toast('Fusion annulée');break}
     case 'statsres':statsAllPdfGo();break;
+    case 'registrepdf':registrePdfGo();break;
     case 'statsnow':kvSet('statsUrl',$('statsurl')?($('statsurl').value||'').trim():kvGet('statsUrl'));kvSet('statsMain',$('statsmain').checked?'1':'0');LASTSTATS=null;envoyerStats(true);break;
     case 'addbulk':{var c=0;$('bulk').value.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x){S.players.push({id:S.nextId++,n:x,r:'',in:true,p:false});c++}});save();render();toast(c+' joueur(s) ajouté(s)');break}
     case 'auto':gateDraw(function(){closeModal();doAutoDraw();toast('Tirage fait ✔');window.scrollTo(0,0)});break;
@@ -3466,7 +3487,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-01i';
+var WEB_VERSION='2027-01-01j';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 setTimeout(checkWebVersion,3000);
 setInterval(checkWebVersion,5*60*1000);
