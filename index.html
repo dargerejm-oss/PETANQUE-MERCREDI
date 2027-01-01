@@ -2239,21 +2239,29 @@ function registrePages(){
   return pages;
 }
 function ouEnEstOnPages(){
-  var L=inscrits().slice().sort(function(a,b){return a.n.localeCompare(b.n,'fr')});
+  // Ordre d'inscription : numéros 1 à 48, puis liste d'attente 1, 2, ...
+  var L=inscrits().slice().sort(function(a,b){var ta=a.ts||Infinity,tb=b.ts||Infinity;return (ta-tb)||a.n.localeCompare(b.n,'fr')});
   var titre='PÉTANQUE MERCREDI – Où en est-on ?',sub=weekShort()+' · '+L.length+' inscrit(s)';
-  var g=[[50,'Nom'],[600,'Femme'],[820,'Rôle']];
+  var g=[[50,'N°'],[210,'Nom'],[640,'Femme'],[810,'Rôle'],[1000,'Inscrit le']];
   var P=newPage(titre,sub),c=P.c,pages=[],y=200;
   function entete(){c.fillStyle='#14532d';c.fillRect(40,y,PW-80,80);c.fillStyle='#fff';c.font='bold 39px sans-serif';g.forEach(function(x){c.fillText(x[1],x[0],y+55)});y+=91}
+  function heure(p){if(!p.ts)return 'inconnue';var d=new Date(p.ts),z=function(v){return (v<10?'0':'')+v};return z(d.getDate())+'/'+z(d.getMonth()+1)+' '+z(d.getHours())+'h'+z(d.getMinutes())}
+  // Hauteur de ligne et police adaptées pour tenir sur une page (texte jamais collé)
+  var HAUT=PH-110-200-91,rh=Math.min(76,Math.max(44,Math.floor(HAUT/Math.max(1,L.length)))),fs=Math.min(39,Math.floor(rh*0.6)),bl=Math.round(rh*0.7);
   entete();
-  L.forEach(function(p){
+  L.forEach(function(p,i){
     if(y>PH-140){pages.push(P.cv);P=newPage(titre+' (suite)',sub);c=P.c;y=200;entete()}
-    c.textAlign='left';c.font='39px sans-serif';c.fillStyle='#111';
-    c.fillText(p.n.slice(0,30),g[0][0],y+50,g[1][0]-g[0][0]-20);
-    c.fillStyle='#c62828';c.fillText(p.f?'♀':'',g[1][0],y+50,80);c.fillStyle='#111';
-    c.fillText(p.r==='T'?'🎯 Tireur':p.r==='P'?'Pointeur':'à préciser',g[2][0],y+50,1200-g[2][0]);
-    y+=76;
+    var num=i<48?String(i+1):'Attente '+(i-47);
+    c.textAlign='left';c.font=fs+'px sans-serif';c.fillStyle=i<48?'#111':'#b45309';
+    c.fillText(num,g[0][0],y+bl,g[1][0]-g[0][0]-10);
+    c.fillStyle='#111';
+    c.fillText(p.n.slice(0,30),g[1][0],y+bl,g[2][0]-g[1][0]-20);
+    c.fillStyle='#c62828';c.fillText(p.f?'♀':'',g[2][0],y+bl,80);c.fillStyle='#111';
+    c.fillText(p.r==='T'?'🎯 Tireur':p.r==='P'?'Pointeur':'à préciser',g[3][0],y+bl,g[4][0]-g[3][0]-10);
+    c.fillText(heure(p),g[4][0],y+bl,PW-40-g[4][0]);
+    y+=rh;
   });
-  if(!L.length){c.fillStyle='#111';c.font='42px sans-serif';c.fillText('Aucun inscrit pour le moment.',g[0][0],y+50)}
+  if(!L.length){c.fillStyle='#111';c.font='42px sans-serif';c.fillText('Aucun inscrit pour le moment.',g[1][0],y+bl)}
   pages.push(P.cv);
   return pages;
 }
@@ -3552,7 +3560,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-02e';
+var WEB_VERSION='2027-01-02f';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 // Web / iPhone : relecture toutes les 5 minutes tant que la page est visible (et au retour sur l'appli)
 setInterval(function(){if(!document.hidden)autoFormImport(false)},5*60*1000);
