@@ -2846,7 +2846,7 @@ function formPaste(){
 // Relève des messages LINE : collage, propositions à cocher, ajout par la même logique que les réponses de formulaire
 function lineCardHtml(){
   var h='<div class="card" style="margin-top:.6rem"><h3>💬 Messages du groupe LINE</h3><p class="note">Copiez les messages du groupe et collez-les ici, un message par ligne. Le numéro d’adhérent (1 à 999) est repris s’il est écrit. Rien n’est ajouté avant votre accord.</p><button class="btn g sm" data-a="lineclip" style="width:100%;font-size:1.05rem;padding:.75rem">📋 Relever depuis le presse-papiers</button><p class="note" style="margin:.3rem 0">Copiez les messages dans LINE, puis touchez le bouton vert : l’appli lit le presse-papiers et analyse tout seule.</p><input type="file" accept="image/*" multiple id="linecap" style="display:none"><button class="btn b sm" data-a="linecapopen" style="width:100%">🖼️ Lire des captures d’écran</button><p class="note" style="margin:.3rem 0">Choisissez une ou plusieurs captures de la conversation LINE : l’appli lit le texte de chaque image, puis analyse les messages. La première lecture télécharge le lecteur de texte (connexion nécessaire).</p><textarea id="linetxt" placeholder="Jean Michel 855 je m’inscris"></textarea><button class="btn b sm" data-a="linepaste">Analyser les messages</button>';
-  if(LINEPROP.length){h+='<h3 style="margin-top:.6rem">À cocher</h3>'+LINEPROP.map(function(x,i){if(x.inconnu)return '<div class="note" style="margin:.3rem 0">⚠️ '+esc(x.name)+' : '+esc(x.why.join(' ; '))+'</div>';return '<label style="display:block;margin:.3rem 0"><input type="checkbox" id="lp'+i+'"'+(x.on?' checked':'')+'> '+esc(x.name)+(x.num?' · n° '+x.num:'')+(x.T?' · 🎯 tireur':'')+(x.pid?' · joueur connu':'')+'<br><span class="note">'+esc(x.why.join(' ; ')||'sûr')+'</span></label>'}).join('')+'<button class="btn g sm" data-a="lineok">Ajouter les cochés</button> <button class="btn o sm" data-a="lineclear">Effacer</button>'}
+  if(LINEPROP.length){h+='<h3 style="margin-top:.6rem">À cocher</h3><p class="note" style="margin:.2rem 0">🟢 sûr (déjà coché) · 🟠 à vérifier (pas de n° ou nom non trouvé) · 🔴 incohérent (non ajouté)</p><button class="btn b sm" data-a="linegreen">✔ Ne cocher que les verts</button>'+LINEPROP.map(function(x,i){var bg={vert:'#dcfce7',orange:'#ffedd5',rouge:'#fee2e2'}[x.couleur]||'#fff';if(x.inconnu)return '<div class="note" style="margin:.3rem 0;padding:.35rem .5rem;border-radius:.6rem;background:#fee2e2">🔴 '+esc(x.name)+' : '+esc(x.why.join(' ; '))+'</div>';return '<label style="display:block;margin:.3rem 0;padding:.35rem .5rem;border-radius:.6rem;background:'+bg+'"><input type="checkbox" id="lp'+i+'"'+(x.on?' checked':'')+'> '+esc(x.name)+(x.num?' · n° '+x.num:'')+(x.T?' · 🎯 tireur':'')+(x.pid?' · joueur connu':'')+'<br><span class="note">'+esc(x.why.join(' ; ')||'sûr')+'</span></label>'}).join('')+'<button class="btn g sm" data-a="lineok">Ajouter les cochés</button> <button class="btn o sm" data-a="lineclear">Effacer</button>'}
   return h+'</div>';
 }
 function loadTesseract(){
@@ -2892,6 +2892,10 @@ function lineRelevePaste(){
       var p={name:x.name,T:x.T,num:num,fb:x.fb,plus:x.plus,payeur:x.payeur,cands:cands,pid:pid,known:known,media:false,photoN:false,blk:false,absent:false,ret:false,nmsg:1,on:true,niv:'v',why:[]};
       levelOf(p);
       if(byNum){p.pid=byNum.id;p.known=true;p.why.push('ce numéro est déjà dans la liste : vérifiez le nom')}
+      var conflit=!!byNum&&nrm(byNum.n)!==nrm(x.name);
+      if(conflit){p.couleur='rouge';p.on=false}
+      else if(num&&known){p.couleur='vert';p.on=true}
+      else {p.couleur='orange';p.on=false}
       out.push(p);
     });
   });
@@ -3385,6 +3389,7 @@ case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez u
     case 'formpaste':formPaste();break;
     case 'linepaste':lineRelevePaste();break;
     case 'lineclip':lineReleveClip();break;
+    case 'linegreen':LINEPROP.forEach(function(x){if(!x.inconnu)x.on=x.couleur==='vert'});render();break;
     case 'linecapopen':$('linecap').click();break;
     case 'lineok':lineRelevOk();break;
     case 'lineclear':LINEPROP=[];render();break;
@@ -3560,7 +3565,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-01o';
+var WEB_VERSION='2027-01-01p';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 setTimeout(checkWebVersion,3000);
 setInterval(checkWebVersion,5*60*1000);
