@@ -356,7 +356,7 @@ var SNAPS=[],LASTSNAP=null,RESTORING=false;
 function setWeekDate(v){if(!v)return;if(!window.JMNative){toast('La date avance seule avec « Commencer le mercredi suivant »');return}
   if((S.hist||[]).some(function(h){return h.date===v})){toast('Le '+isoShort(v)+' est déjà enregistré dans l’historique : date refusée',5000);return}S.weekDate=v;if(v!==S.lineWeek){lineReset();S.lineWeek=v}save();render();toast('Date du mercredi mise au '+isoShort(v))}
 function dedupeHist(){if(S&&S.hist)S.hist=S.hist.filter(function(h,i,a){return a.findIndex(function(x){return x.date===h.date})===i})}
-function save(){dedupeHist();purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}try{envoyerStats(false)}catch(e){}}
+function save(){dedupeHist();purgeHorsInscrits();journalDiff();var ss=JSON.stringify([S.players,S.teams,S.tnotes,S.scores]);if(LASTSNAP!==null&&ss!==LASTSNAP&&!RESTORING){SNAPS.push(LASTSNAP);if(SNAPS.length>30)SNAPS.shift()}LASTSNAP=ss;var cur=JSON.stringify(S.players||[]);if(cur!==LASTP){UNDO.push(LASTP);if(UNDO.length>20)UNDO.shift();LASTP=cur}try{kvSet(KEY,JSON.stringify(S))}catch(e){}}
 function updCnt(){var c=$('cnt');if(!c)return;var n=inscrits().length;c.textContent=n+' inscrits · '+Math.ceil(n/3)+' équipes'}
 // Sauvegarde complète (joueurs, photos, annexe) et restauration
 function fullBackup(){return {v:2,S:S,AVM:AVM,AVS:AVS,AVH:AVH,ANX:ANX}}
@@ -894,20 +894,16 @@ function fusionner(gr){
   });
   return gr.length-1;
 }
-var URL_NOMS_APP='https://script.google.com/macros/s/AKfycbwWLDctG4YCB2JIQ8LTHkU7D-elsKflmVrSbz_bfPZDRycQLSCWa_FRhZWFljJ9sBVM/exec';
 // Version sans Google : aucun appel vers les scripts Google (formulaire, statistiques, liste publique)
 var GOOGLE_OFF=true;
 // Messages LINE collés et proposés (avant ajout, à cocher)
 var LINEPROP=[];
-var PUB_COUNT=null;
 // Date d'une ligne de la liste publique (dd/mm/yyyy hh:mm:ss, heure de Bangkok)
 function tsPublic(s){var m=/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?/.exec(String(s||''));if(!m)return null;return new Date(Date.UTC(+m[3],+m[2]-1,+m[1],+m[4]-7,+m[5],+(m[6]||0)))}
 // Compte les inscrits encore affichés sur la liste publique (même règle que la page : depuis le lundi 8 h, ou depuis la dernière remise à zéro)
-function majPubCount(){if(GOOGLE_OFF)return;Promise.all([jsonpObj(URL_NOMS_APP+'?action=etat').catch(function(){return null}),jsonpObj(URL_NOMS_APP+'?')]).then(function(res){var e=res[0],rows=res[1];var deb=formWindowStart(Date.now());if(e&&e.debut){var sd=new Date(e.debut);if(!isNaN(sd)&&sd>deb)deb=sd}var m=kvGet('publicDebutValue');if(m){var md=new Date(m);if(md>deb)deb=md}var n=(Array.isArray(rows)?rows:[]).filter(function(r){var nom=String(r.nom||'').trim();if(!nom)return false;if(/forfait|absent/i.test(String(r.presence||'')))return false;var t=tsPublic(r.ts);return !!t&&t>=deb}).length;if(n!==PUB_COUNT){PUB_COUNT=n;if(S.step==='plus')render()}}).catch(function(){})}
 // Appel JSONP qui renvoie un objet (réponse de la liste publique)
 function jsonpObj(url){return new Promise(function(res,rej){var nom='jmo'+Date.now()+Math.floor(Math.random()*1000),s=document.createElement('script');var t;var fin=function(){clearTimeout(t);try{delete window[nom]}catch(e){window[nom]=undefined}if(s.parentNode)s.parentNode.removeChild(s)};t=setTimeout(function(){fin();rej(new Error('delai'))},15000);window[nom]=function(o){fin();res(o)};s.onerror=function(){fin();rej(new Error('reseau'))};s.src=url+(url.indexOf('?')>=0?'&':'?')+'callback='+nom;document.head.appendChild(s)})}
 // Vide aussi la liste publique « Où en est-on ? » : envoie la date de maintenant (clé dans Plus)
-function envoyerDebutPublic(){if(GOOGLE_OFF)return Promise.resolve(false);var k=kvGet('publicDebutKey');if(!k){toast('Ajoutez la clé de la liste publique dans Plus (Feuille des inscriptions)',6000);return Promise.resolve(false)}var v=new Date().toISOString();return jsonpObj(URL_NOMS_APP+'?action=debut&k='+encodeURIComponent(k)+'&valeur='+encodeURIComponent(v)).then(function(r){if(r&&r.ok){kvSet('publicDebutValue',v);PUB_COUNT=0}return !!(r&&r.ok)}).catch(function(){return false})}
 function purgeOldHtml(){var d=debutInscriptions().getTime();var n=S.players.filter(function(p){return p.ts&&p.ts<d}).length;if(!n)return '';return '<div class="card" style="border:3px solid #f0b400"><b>⚠️ '+n+' inscription(s) de l’ancienne liste sont encore là</b><p class="note">Elles datent d’avant le lundi de ce mercredi. Le mercredi passé est déjà dans « Anciens mercredis ». Les noms, photos et paiements ne sont pas touchés.</p><button class="btn o" data-a="purgeold">Vider ces inscriptions</button></div>'}
 function viewIns(){
   var nIn=S.players.filter(function(p){return p.in}).length,libres=Math.max(0,48-nIn),attente=S.players.filter(function(p){return p.ts&&!p.in&&!p.forf}).length,forfs=S.players.filter(function(p){return p.forf}).length,aVerif=dupGroups().length+pairesProches().length+homonyms().length;
@@ -1279,7 +1275,6 @@ function plusSec(id,title,body){
 }
 function histAnciensHtml(){var H=(S.hist||[]).slice().sort(function(a,b){return a.date<b.date?1:-1});if(!H.length)return '<p class="note">Aucun mercredi clôturé pour l’instant.</p>';return H.map(function(x){var eq=(x.teams||[]).map(function(t,i){return 'Équipe '+(i+1)+' : '+(t.names||[]).map(esc).join(', ')}).join('<br>');return '<details style="margin-top:.4rem"><summary><b>'+esc(isoShort(x.date))+'</b> · '+(x.joueurs||0)+' joueur(s)</summary><p class="note">'+(eq||'Pas d’équipes enregistrées')+'</p></details>'}).join('')}
 function viewPlus(){
-  if(PUB_COUNT===null)majPubCount();
   var fsBtns='<p class="note">Taille du texte :</p><div class="row2" style="grid-template-columns:repeat(3,1fr)">'+['Normal','Grand','Très grand'].map(function(x,i){return '<button class="chip'+(S.fs===i?' on':'')+'" data-a="fs" data-i="'+i+'">'+x+'</button>'}).join('')+'</div>';
   var reglages=plusSec('reglages','⚙️ Réglages et appli',
     '<label class="hide-intro"><input type="checkbox" id="autoall"'+(S.auto?' checked':'')+'><span><b>🤖 Je gère tout</b> : les étapes s’enchaînent seules (tout payé → équipes → tirage → partie 1). Vous ne touchez que les cases.</span></label>'+
@@ -1313,7 +1308,7 @@ function viewPlus(){
   }
   var stat=plusSec('saison','📊 Saison',saison);
   var envoiStats='<div class="card"><h2>📊 Statistiques</h2><p class="note" style="margin-top:0">Crée un PDF : le podium des mercredis et le classement de la saison, sans les fiches par joueur. Il s’envoie ensuite dans LINE.</p><button class="btn b" data-a="statsres">📊 Envoyer les statistiques (PDF dans LINE)</button></div>';
-  var feuilleSec=GOOGLE_OFF?'':plusSec('feuille','📡 Feuille des inscriptions et statistiques','<p class="note">Réglages à faire une fois : le lien de la feuille des réponses, et le lien des statistiques en ligne. Ils ne se touchent pas chaque semaine. Une fois enregistrés, ils sont masqués : touchez « Changer » pour les modifier.</p>'+(kvGet('publicDebutKey')?'<p class="note">✔ Clé de la liste publique enregistrée.</p><button class="btn g sm" data-a="debutedit">Changer la clé</button>':'<p class="note">Liste publique « Où en est-on ? » : collez ici la clé choisie dans les propriétés du script public (CLE_DEBUT).</p><input type="text" id="debutkey" placeholder="Clé de la liste publique"> <button class="btn g sm" data-a="debutsave">Enregistrer la clé</button>')+(PUB_COUNT===0?'':' <button class="btn b sm" data-a="debutnow">Vider la liste publique maintenant</button>')+''+'<details style="margin-top:.5rem"><summary>Lecture automatique de la feuille (lundi 8 h → mercredi 10 h)</summary><p class="note">Collez ici le lien du script Google (il finit par /exec). L’appli lit la feuille toute seule à l’ouverture pendant cette fenêtre. Sur Android, « Lire la feuille maintenant » lit la feuille directement, sans passer par le navigateur. Sur le web et l’iPhone, le même bouton lit la feuille via le script.</p><input type="text" id="formcsv" value="'+esc(kvGet('formCsvUrl'))+'" placeholder="https://script.google.com/…/exec"><button class="btn g sm" data-a="formcsvsave">Enregistrer le lien</button> <button class="btn b sm" data-a="formcsvnow">Lire la feuille maintenant</button></details><details style="margin-top:.5rem"><summary>📊 Statistiques en ligne (appareil principal)</summary><p class="note">Seul l’appareil principal envoie le classement de la saison et la fiche de chaque joueur à la page publique. Collez le lien d’envoi du script « Statistiques » (il contient le mot de passe : ne le partagez avec personne).</p>'+(kvGet('statsUrl')?'<p class="note">✔ Lien des statistiques enregistré.</p><button class="btn g sm" data-a="statsedit">Changer le lien</button>':'<input type="text" id="statsurl" value="" placeholder="https://script.google.com/…/exec?action=ecrire&amp;k=…">')+'<label style="display:block;margin:.4rem 0"><input type="checkbox" id="statsmain"'+(kvGet('statsMain')==='1'?' checked':'')+'> Cet appareil est l’appareil principal</label><button class="btn g sm" data-a="statssave">Enregistrer</button> <button class="btn b sm" data-a="statsnow">Envoyer maintenant</button></details>');
+  var feuilleSec='';
   var fusionSec=plusSec('fusion','🔗 Fusion de joueurs (statistiques)',fusionHtml());
   var anciensSec=plusSec('anciens','📚 Anciens mercredis (lecture seule)','<p class="note">Pour relire un mercredi terminé, sans rien modifier.</p>'+histAnciensHtml());
   return where('plus')+envoiStats+fusionSec+anciensSec+feuilleSec+reglages+sauv+(window.JMNative?annexe:'')+mercredi+stat;
@@ -2959,69 +2954,6 @@ function csvJsonp(url){
   });
 }
 // Statistiques en ligne : seul l'appareil principal envoie le classement au script « Statistiques »
-var LASTSTATS=null, LASTFICHES='';
-// Fiche de chaque joueur (mêmes chiffres que sa fiche dans l'appli) : envoyée à la page publique
-function fichesSnapshot(){
-  var H=mapHist(S.hist||[]), L=playerStats(H), ordre=H.slice().sort(function(a,b){return (a.date||'')<(b.date||'')?-1:1}), k=0;
-  // Podiums par joueur : une fois par mercredi où son équipe finit 1re (or), 2e (argent) ou 3e (bronze), remplaçants compris
-  var PO={};
-  H.forEach(function(e){(e.teams||[]).forEach(function(t){if(!(t.rank>=1&&t.rank<=3))return;var cle=['o','a','b'][t.rank-1];(t.names||[]).forEach(function(nm){nm=String(nm||'').replace(/\s*♀$/,'');if(!nm)return;var x=PO[nm]=PO[nm]||{o:0,a:0,b:0};x[cle]++})})});
-  return L.map(function(r){
-    var mer=[];
-    ordre.forEach(function(e){var m=0,v=0;(e.games||[]).forEach(function(g){var A=+g.a,B=+g.b;[[g.ra||[],A>B],[g.rb||[],B>A]].forEach(function(sd){if(sd[0].indexOf(r.n)>=0){m++;if(sd[1])v++}})});if(m)mer.push([e.date,v,m])});
-    var par=Object.keys(r.par).map(function(o){return [o,r.par[o].v,r.par[o].m]}).filter(function(x){return x[2]>=2}).sort(function(x,y){return (y[2]-x[2])||(y[1]-x[1])||x[0].localeCompare(y[0],'fr')});
-    return {n:r.n,r:r.ok?++k:0,ga:r.ga,v:r.v,m:r.m,p:r.pct,s:r.mer,tv:r.tv,tm:r.tm,pv:r.pv,pm:r.pm,par:par,mer:mer,po:PO[r.n]||{o:0,a:0,b:0}};
-  });
-}
-// Envoi par lots de 8 joueurs, l'un après l'autre (une seule adresse, même mot de passe que les statistiques)
-function envoyerFiches(manuel){
-  if(GOOGLE_OFF)return;
-  var url=kvGet('statsUrl');
-  if(!url||kvGet('statsMain')!=='1')return;
-  var m=url.match(/[?&]k=([^&]+)/); if(!m)return;
-  var base=url.split('?')[0], cle=m[1], F=fichesSnapshot(), data=JSON.stringify(F);
-  if(!manuel&&data===LASTFICHES)return;
-  var lots=[]; for(var i=0;i<F.length;i+=8) lots.push(F.slice(i,i+8));
-  if(!lots.length) lots=[[]];
-  LASTFICHES=data;
-  function envoyer(i){
-    if(i>=lots.length)return;
-    var nom='jmfi'+Date.now()+'_'+i, s=document.createElement('script');
-    var fin=function(){try{delete window[nom]}catch(e){window[nom]=undefined}if(s.parentNode)s.parentNode.removeChild(s)};
-    window[nom]=function(r){fin(); if(r&&r.ok){ if(i+1<lots.length) envoyer(i+1); else if(manuel) toast('Fiches des joueurs envoyées ('+F.length+')'); } else { LASTFICHES=''; if(manuel) toast('Fiches : envoi refusé'); } };
-    s.onerror=function(){fin(); LASTFICHES=''; if(manuel) toast('Fiches : envoi impossible');};
-    s.src=base+'?action=fiches&k='+encodeURIComponent(cle)+'&i='+i+'&d='+encodeURIComponent(JSON.stringify(lots[i]))+'&callback='+nom;
-    document.head.appendChild(s);
-  }
-  envoyer(0);
-}
-function snapshotStats(){
-  var L=playerStats(S.hist||[]),k=0;
-  var LV=levelMap();
-  return L.map(function(r){return {r:r.ok?++k:0,n:r.n,v:r.v,m:r.m,p:r.pct,s:r.mer,e:(LV.m[r.n]>=3?Math.round(LV.r[r.n]):'')}});
-}
-/* Envois regroupés : une seule écriture 4 s après la dernière modification (le bouton « Envoyer maintenant » reste immédiat) */
-var ENV_T=null;
-function envoyerStats(manuel){
-  if(manuel){clearTimeout(ENV_T);envoyerStatsNow(true);return}
-  clearTimeout(ENV_T);ENV_T=setTimeout(function(){envoyerStatsNow(false)},4000);
-}
-function envoyerStatsNow(manuel){
-  if(GOOGLE_OFF)return;
-  var url=kvGet('statsUrl');
-  if(!url||kvGet('statsMain')!=='1'){if(manuel)toast(url?'Cet appareil n’est pas l’appareil principal':'Collez d’abord le lien d’envoi');return}
-  var data=JSON.stringify(snapshotStats());
-  if(!manuel&&data===LASTSTATS){envoyerFiches(manuel);return}
-  LASTSTATS=data;
-  envoyerFiches(manuel);
-  var nom='jmst'+Date.now(),s=document.createElement('script');
-  var fin=function(){try{delete window[nom]}catch(e){window[nom]=undefined}if(s.parentNode)s.parentNode.removeChild(s)};
-  window[nom]=function(r){fin();if(manuel)toast(r&&r.ok?'Statistiques envoyées ('+r.n+' joueurs)':'Envoi refusé : vérifiez le lien d’envoi')};
-  s.onerror=function(){fin();if(manuel)toast('Envoi impossible. Vérifiez la connexion et le lien.')};
-  s.src=url+(url.indexOf('?')>=0?'&':'?')+'d='+encodeURIComponent(data)+'&callback='+nom;
-  document.head.appendChild(s);
-}
-
 // Lecture automatique de la feuille publiée en CSV (fenêtre lundi 8 h → mercredi 10 h)
 function autoFormImport(force){
   if(GOOGLE_OFF){if(force)toast('Lecture automatique désactivée : collez les réponses à la main');return}
@@ -3400,14 +3332,11 @@ case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez u
     case 'regtable':openModal(regTableHtml());break;
     case 'formcsvsave':kvSet('formCsvUrl',($('formcsv').value||'').trim());toast('Lien enregistré');break;
     case 'formcsvnow':kvSet('formCsvUrl',($('formcsv').value||'').trim());autoFormImport(true);break;
-    case 'statsedit':kvSet('statsUrl','');render();break;
-    case 'statssave':kvSet('statsUrl',$('statsurl')?($('statsurl').value||'').trim():kvGet('statsUrl'));kvSet('statsMain',$('statsmain').checked?'1':'0');LASTSTATS=null;toast('Réglages enregistrés');break;
     case 'aliasadd':{var ao=$('alOld')?$('alOld').value:'',an=$('alNew')?$('alNew').value:'';if(!ao||!an||ao===an){toast('Choisissez deux noms différents');break}S.alias=S.alias||{};Object.keys(S.alias).forEach(function(k){if(S.alias[k]===ao)S.alias[k]=an});S.alias[ao]=an;save();render();toast('Fusionné : '+ao+' compté comme '+an);break}
     case 'aliasdel':{var ak=el.getAttribute('data-k');if(S.alias)delete S.alias[ak];save();render();toast('Fusion annulée');break}
     case 'statsres':statsAllPdfGo();break;
     case 'registrepdf':registrePdfGo();break;
     case 'ouenestonpdf':ouEnEstOnGo();break;
-    case 'statsnow':kvSet('statsUrl',$('statsurl')?($('statsurl').value||'').trim():kvGet('statsUrl'));kvSet('statsMain',$('statsmain').checked?'1':'0');LASTSTATS=null;envoyerStats(true);break;
     case 'addbulk':{var c=0;$('bulk').value.split(/[\n,;]+/).forEach(function(x){x=x.trim();if(x){S.players.push({id:S.nextId++,n:x,r:'',in:true,p:false});c++}});save();render();toast(c+' joueur(s) ajouté(s)');break}
     case 'auto':gateDraw(function(){closeModal();doAutoDraw();toast('Tirage fait ✔');window.scrollTo(0,0)});break;
     case 'avoidadd':{var a1=+($('av1').value),a2=+($('av2').value);if(!a1||!a2||a1===a2){toast('Choisissez deux personnes différentes');break}S.avoid=S.avoid||[];if(S.avoid.some(function(pr){return (pr[0]===a1&&pr[1]===a2)||(pr[0]===a2&&pr[1]===a1)})){toast('Cette paire est déjà là');break}S.avoid.push([a1,a2]);save();render();toast('Paire enregistrée ✔');break}
@@ -3447,12 +3376,9 @@ case 'linerebind':try{JMNative.lineRebind();toast('Écoute relancée : envoyez u
     case 'board':openBoard();break;
     case 'bm':BM=el.getAttribute('data-m');openBoard();break;
     case 'closeboard':$('board').hidden=true;break;
-    case 'debutsave':{var kv1=((document.getElementById('debutkey')||{value:''}).value||'').trim();if(!kv1){toast('Tapez d’abord la clé',4000);break}kvSet('publicDebutKey',kv1);toast('Clé enregistrée');render();break}
-    case 'debutedit':kvSet('publicDebutKey','');render();break;
-    case 'debutnow':envoyerDebutPublic().then(function(ok){toast(ok?'Liste publique vidée':'Liste publique non vidée : vérifiez la clé',5000)});break;
     case 'purgeold':ask('<b>Vider les inscriptions de l’ancienne liste ?</b><br><small>Les noms, photos et paiements sont gardés. Seules les inscriptions venues du formulaire avant ce mercredi sont retirées.</small>',function(){var d=debutInscriptions().getTime();S.players.forEach(function(p){if(p.ts&&p.ts<d){p.ts=undefined;p.in=false;p.forf=false;p.ret=undefined;p.rank=0}});save();render();toast('Inscriptions anciennes retirées',4000);envoyerDebutPublic().then(function(ok){toast(ok?'Liste publique vidée aussi':'Liste publique non vidée : vérifiez la clé dans Plus',5000)})});break;
     case 'newweek':if(!(S.lastBackup&&S.lastBackup>(S.wkStart||0))){toast('Faites d’abord la sauvegarde complète (étape 1)');break}askSave('Préparer le <b>prochain mercredi</b> ? Les noms sont gardés ; inscriptions, paiements, équipes et scores repartent de zéro.',function(){
-      archive();envoyerDebutPublic();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
+      archive();var lp={};if(S.teams)S.teams.forEach(function(tm){for(var x=0;x<tm.length;x++)for(var y=x+1;y<tm.length;y++)lp[Math.min(tm[x],tm[y])+'-'+Math.max(tm[x],tm[y])]=1});S.lastPairs=lp;
       /* mercredi passé : on va au prochain mercredi (aujourd'hui si c'est mercredi) ; sinon le premier mercredi après aujourd'hui (jamais une semaine sautée) */var d=new Date();if(S.weekDate<iso(d))S.weekDate=nextWed();else{d.setDate(d.getDate()+(((3-d.getDay()+7)%7)||7));S.weekDate=iso(d)}lineReset();
       S.players.forEach(function(p){p.in=false;p.p=false;p.ab=false;p.ts=undefined;p.forf=false;p.ret=undefined;p.rank=0});S.teams=null;S.subs={};S.guests={};S.subSnap={};S.tnotes={};S.scores={};S.undo=[];S.mode='';S.live=null;S.paper={};S.photos={};S.wkStart=Date.now();S.step='ins';S.filter='all';save();render();window.scrollTo(0,0);toast('Cochez les inscrits du prochain mercredi')});break;
     case 'closeweek':{var bkd=!!S.lastBackup&&S.lastBackup>(S.wkStart||0);if(!bkd){S.lastBackup=Date.now();save();var fbc=JSON.stringify(fullBackup());sendFile(btoa(unescape(encodeURIComponent(fbc))),'Sauvegarde_petanque_'+S.weekDate+'.json','application/json');toast('Sauvegarde faite. Touchez « Commencer le mercredi suivant ».',6000);render();break}S.step='ins';save();render();toast('Touchez « Commencer le mercredi suivant ».',5000);break}
@@ -3567,7 +3493,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-02k';
+var WEB_VERSION='2027-01-02l';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 // Web / iPhone : relecture toutes les 5 minutes tant que la page est visible (et au retour sur l'appli)
 setInterval(function(){if(!document.hidden)autoFormImport(false)},5*60*1000);
