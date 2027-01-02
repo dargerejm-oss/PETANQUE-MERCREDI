@@ -405,7 +405,7 @@ function attSansNum(p){return !!(p.ts&&!p.in&&!p.forf&&!numOk(p))}
 function inscrits(){return S.players.filter(function(p){return p.in&&!p.ab})}
 // Tirage des équipes : seulement les joueurs qui ont payé (paiement sur place = présence)
 function pool(){return inscrits()}
-function unpaidWarn(){var u=inscrits().filter(function(p){return !p.p}).length;return u?'<div class="warn">'+u+' inscrit(s) pas encore payé(s) : ils sont tirés quand même. Vous pourrez encaisser plus tard.</div>':''}
+function unpaidWarn(){var u=inscrits().filter(function(p){return !p.p}).length;return u?'<div class="warn">'+u+' inscrit(s) pas encore présent(s) : ils sont tirés quand même.</div>':''}
 function T(){return S.teams?S.teams.length:0}
 function tname(n){return 'Équipe '+n}
 function pname(id){var p=byId(id);return p?p.n:''}
@@ -625,8 +625,8 @@ function statusItems(){
     }
   }else if(st==='pay'){
     if(!n)add('wn','Aucun joueur inscrit');
-    else if(paid<n)add('wn',(n-paid)+' joueur'+(n-paid>1?'s':'')+' n’'+(n-paid>1?'ont':'a')+' pas payé : '+((n-paid)*PRICE)+' THB à encaisser');
-    else add('ok','Tout est encaissé : '+(paid*PRICE)+' THB');
+    else if(paid<n)add('wn',(n-paid)+' joueur'+(n-paid>1?'s':'')+' pas encore présent'+(n-paid>1?'s':''));
+    else add('ok','Tout le monde est présent');
   }else if(st==='eq'){
     if(!S.teams)add('wn',S.mode==='paper'?'Saisissez les numéros tirés':'Les équipes ne sont pas encore faites');
     else{var pr=teamProblems();if(!pr.length){add('ok','Un tireur dans chaque équipe');if(oneFOn()&&fem>0)add('ok','Pas de femmes ensemble')}else pr.forEach(function(x){it.push(x)})}
@@ -650,7 +650,7 @@ function bandHtml(){
 function mainBarHtml(){
   var st=S.step,n=inscrits().length;
   function b(c,a,x,txt,dis){return '<button class="btn'+(c?' '+c:'')+'" data-a="'+a+'"'+(x||'')+(dis?' disabled':'')+'>'+txt+'</button>'}
-  if(st==='ins')return b('','go',' data-s="pay"','Suivant : encaisser →',n<18);
+  if(st==='ins')return b('','go',' data-s="pay"','Suivant : présence →',n<18);
   if(st==='pay')return b('','go',' data-s="eq"','Suivant : faire les équipes →',false);
   if(st==='eq'){
     if(S.teams)return b('','startparty','','▶ Lancer la partie 1',false);
@@ -679,7 +679,7 @@ function autoStep(){
   if(Date.now()-NAVMAN<20000)return;
   var ins=inscrits(),n=ins.length;
   if(n<18||!$('modal').hidden)return;
-  if((S.step==='ins'||S.step==='pay')&&S.autoFrom!==S.weekDate&&ins.every(function(p){return p.p})){AUTOBUSY=true;S.autoFrom=S.weekDate;save();toast('✅ Tout est encaissé : on passe aux équipes');setTimeout(function(){AUTOBUSY=false;if(S.auto&&(S.step==='ins'||S.step==='pay')){go('eq')}},1500);return}
+  if((S.step==='ins'||S.step==='pay')&&S.autoFrom!==S.weekDate&&ins.every(function(p){return p.p})){AUTOBUSY=true;S.autoFrom=S.weekDate;save();toast('✅ Tout le monde est présent : on passe aux équipes');setTimeout(function(){AUTOBUSY=false;if(S.auto&&(S.step==='ins'||S.step==='pay')){go('eq')}},1500);return}
   if(S.step==='eq'&&!S.teams&&S.mode===''&&!homBlock().length){AUTOBUSY=true;AUTOGO=true;setTimeout(function(){AUTOBUSY=false;if(S.auto&&S.step==='eq'&&!S.teams&&S.mode===''&&!homBlock().length){doAutoDraw();window.scrollTo(0,0)}},900);return}
   if(S.step==='eq'&&S.teams&&AUTOGO){
     if(teamProblems().some(function(x){return x.l!=='in'})){AUTOGO=false;toast('⚠️ Regardez le bandeau avant de lancer la partie 1',6000);return}
@@ -760,7 +760,7 @@ function viewAnnex(){
 function where(step){
   var ins=inscrits(),n=ins.length,paid=ins.filter(function(p){return p.p}).length,st=T()?stats():null;
   var W={ins:{n:1,t:'Qui joue ce mercredi ?',d:[],r:[],x:'Cochez ceux qui viennent. Ajoutez les nouveaux. Pour chacun, indiquez s’il est 🎯 tireur ou pointeur.'},
-    pay:{n:2,t:'Vérifier les paiements ('+PRICE+' THB)',d:[],r:[],x:'Cette étape sert à vérifier. Le paiement se coche dans la liste des inscrits (case Payé).'},
+    pay:{n:2,t:'Vérifier la présence',d:[],r:[],x:'Cochez Présent pour chaque joueur qui vient.'},
     eq:{n:3,t:'Faire les équipes',d:[],r:[],x:'Choisissez une façon de tirer les équipes. Chaque équipe a un tireur et deux autres joueurs.'},
     par:{n:4,t:'Jouer les 3 parties',d:[],r:[],x:'Pour chaque match, touchez + (ou 13) à côté de l’équipe qui marque. Le score se sauvegarde tout seul.'},
     plus:{n:0,t:'Réglages, sauvegarde et saison',d:[],r:[],x:'Ouvrez une section pour la régler. Faites une sauvegarde avant « Commencer le mercredi suivant ».'},
@@ -768,7 +768,7 @@ function where(step){
   if(!W)return '';
   W.d.push(n+' joueur'+(n>1?'s':'')+' inscrit'+(n>1?'s':''));
   if(step==='ins'){W.r.push(n<18?'Il faut au moins 18 joueurs ('+(18-n)+' de plus)':'Vérifiez la liste, puis touchez « Suivant »')}
-  if(step==='pay'){W.d.push(paid+' payé'+(paid>1?'s':'')+' sur '+n);if(paid<n)W.r.push('Reste à encaisser : '+((n-paid)*PRICE)+' THB ('+(n-paid)+' joueur'+(n-paid>1?'s':'')+')');else W.d.push('Tout est encaissé : '+(paid*PRICE)+' THB')}
+  if(step==='pay'){W.d.push(paid+' présent'+(paid>1?'s':'')+' sur '+n);if(paid<n)W.r.push((n-paid)+' joueur'+(n-paid>1?'s':'')+' pas encore présent'+(n-paid>1?'s':''))}
   if(step==='eq'){if(S.teams){W.d.push(T()+' équipes faites');W.r.push('Touchez « Lancer la partie 1 »')}else{W.r.push('Choisir comment tirer les équipes')}}
   if(step==='par'){if(!S.teams){W.r.push('Faire d’abord les équipes (étape 3)')}else{W.d.push(st.parties+' partie'+(st.parties>1?'s':'')+' terminée'+(st.parties>1?'s':'')+' sur 3');W.r.push(st.done+' match'+(st.done>1?'s':'')+' saisi'+(st.done>1?'s':'')+' sur '+st.total)}}
   if(step==='cla'){if(!S.teams)W.r.push('Faire d’abord les équipes');else if(st.done<st.total)W.r.push('Il reste '+(st.total-st.done)+' match(s) à saisir');else W.d.push('Tous les matchs sont saisis')}
@@ -780,7 +780,7 @@ function where(step){
 var HELP={
   home:'<p><b>Cette page</b> montre où vous en êtes ce mercredi, en un coup d’œil.</p><p>En haut de chaque écran, « 📅 Mercredi en cours » rappelle la date du mercredi sur lequel vous travaillez. Sur l’appli Android seulement, touchez-la pour un test ou pour corriger une erreur : boutons « Mercredi d’avant » et « Mercredi d’après », ou calendrier (une date déjà dans l’historique est refusée). Sur la version web, la date avance seule avec « Commencer le mercredi suivant ».</p><p>1. Chaque ligne est une étape : touchez-la pour y aller.<br>2. Les couleurs : <b>vert</b> = fait, <b>orange</b> = à faire, <b>rouge</b> = à régler.<br>3. Cette page s’ouvre au démarrage quand des équipes existent déjà.</p>',
   ins:'<p><b>En bref</b> : ajoutez les joueurs, cochez Inscr., puis touchez Suivant.</p><p><b>Cette étape</b> prépare la liste des joueurs du mercredi.</p><p>🔗 Doublons : si une même personne est inscrite deux fois, le bouton « Voir et fusionner les doublons » les réunit en une seule fiche. Seules les personnes qui ne sont pas encore dans une équipe sont proposées. </p><p>1. Cochez <b>Inscr.</b> pour ceux qui viennent, et <b>💰</b> s’ils ont déjà payé.<br>2. Pour un nouveau : tapez son nom en haut, puis « Ajouter » (il est inscrit), ou « 📋 Ajouter sans inscrire » (il reste seulement dans la liste générale).<br>3. Choisissez 🎯 Tireur ou Pointeur (« ? » si vous ne savez pas).<br>4. Touchez <b>la photo d’un joueur</b> : prenez-la avec le téléphone ou choisissez-la dans la galerie, puis mettez le visage dans le rond.<br>5. Gros boutons : <b>☑ Tout inscrire</b> et <b>☐ Tout désinscrire</b>.<br>6. Une erreur ? <b>↶ Annuler la dernière modification</b>.<br>7. En haut, le compteur indique le nombre d’inscrits et d’équipes.</p><p>Pour les messages du groupe LINE, voir la carte « Messages du groupe LINE » en haut de l’écran. Le numéro d’adhérent est repris s’il est indiqué. Sans numéro valide (vide, 00, ou plus de 999), la personne passe en liste d’attente, après les numérotés.    Pour les messages du groupe LINE, collez-les dans la carte « Messages du groupe LINE », touchez « Analyser les messages », puis cochez les noms à ajouter.<br>Pour un surnom : choisissez le bon joueur (« C’est … ? »), l’appli retiendra le surnom la fois suivante. Une photo avec des prénoms reste orange : vérifiez que ce n’est pas la photo de celui qui écrit. Un joueur qui ne vient pas cette semaine : touchez <b>🚫 Pas là cette semaine</b>, il ne sera plus proposé.<br>Les inscriptions se saisissent à la main : tapez le nom, choisissez le rôle, puis touchez Ajouter ce joueur.  Le filtre « 🔢 Sans n° » affiche les inscrits sans numéro d’adhérent. À côté de chaque nom, le bouton 🔢 permet de corriger le numéro d’adhérent (refusé s’il appartient déjà à quelqu’un).  Les noms proches (ex. « Marcel D. » et « Marcel Dupont ») sont proposés à vérifier dans « 🔗 Fusionner les doublons ».</p>',
-  pay:'<p><b>Cette étape</b> note qui a payé les '+PRICE+' THB. La liste est classée par ordre alphabétique.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Pour marquer un paiement, cochez <b>Payé</b> à côté de <b>Inscr.</b>, dans l’étape Inscrits : inscription et paiement se font en même temps.<br>3. Cette étape sert à vérifier : le récapitulatif et l’envoi du tableau.</p>',
+  pay:'<p><b>Cette étape</b> note qui est présent. La liste est classée par ordre alphabétique.</p><p>1. Tapez quelques lettres du nom pour le trouver.<br>2. Cochez <b>Présent</b> dans l’étape Inscrits.<br>3. Cette étape sert à vérifier la liste.</p>',
   eq:'<p><b>Cette étape</b> fabrique les équipes.</p><p>« Équilibrer les niveaux » utilise le rating de chaque joueur, calculé sur les mercredis passés.</p><p>Après un tirage, la carte « Ne pas mettre ensemble » reste visible : ajoutez la paire, puis touchez « Refaire le tirage ».</p><p>🚫 <b>Ne pas mettre ensemble</b> : avant le tirage automatique, choisissez deux personnes et ajoutez la paire. Le tirage ne les mettra jamais dans la même équipe.</p><p>1. <b>Tirage automatique</b> : l’appli tire tout d’un coup.<br>2. <b>Papiers ou boules</b> : vous tirez pour de vrai, puis saisissez les numéros.<br>3. Quand les équipes sont faites, touchez <b>🖼️ Recap photos</b> (dans les autres actions de cet écran).<br>4. Vous voyez une image par équipe : ses 3 joueurs avec leur photo, puis ses 3 matchs avec les photos des adversaires. Touchez une photo pour l’agrandir : « Fermer » vous ramène au récap.<br>5. Touchez <b>📤 Envoyer (LINE, WhatsApp…)</b> ou <b>📧 Envoyer par mail</b> : toutes les images partent ensemble.</p><p>Chaque équipe reçoit un tireur, puis deux autres joueurs.</p>',
   par:'<p><b>Cette étape</b> sert à noter les scores.</p><p>1. Chaque carte est un match, avec son numéro de terrain.<br>2. <b>+</b> ajoute un point, <b>−</b> en enlève un, <b>13</b> met directement 13, puis un <b>pavé de chiffres</b> s’ouvre : touchez le score de l’équipe perdante (2 touchers par match).<br>3. Quand les 3 parties sont finies, l’appli passe seule au classement. Le cadre « À vérifier » signale les scores bizarres : aucune équipe à 13, score incomplet, ou match d’une partie précédente oublié alors que les équipes ont déjà rejoué.<br>3 bis. Un <b>bandeau vert</b> en haut de l’écran, quel que soit l’onglet, liste toutes les rencontres de la partie 2 (puis 3) qui peuvent commencer : terrain, équipes et noms des joueurs. Touchez-le, ou changez d’onglet, pour le masquer : il revient au bout de 1 minute.<br>4. Une erreur ? Touchez « Annuler le dernier score ».<br>5. Si les deux scores sont égaux, l’appli vous le signale.<br>6. Remplaçant : touchez « 🔄 Remplaçant » sous une équipe, pour une seule partie.<br>7. « 📤 Envoyer la partie N : PDF » envoie le PDF des terrains avec les photos. Choisissez WhatsApp, LINE ou mail. Le bouton « 📑 PDF liste des noms (les 3 parties) » fait un PDF des noms des trois parties.</p>',
   cla:'<p><b>Rating</b> : niveau estimé de chaque joueur sur tous les mercredis (1500 au départ). Ce niveau apparaît aussi dans la fiche du joueur (touchez son nom). Il monte quand on bat plus fort que soi, il descend sinon. Le classement en % reste à côté.</p><p><b>Cette étape</b> montre le classement des joueurs.</p><p>📊 <b>Envoyer les statistiques</b> : ce bouton est dans cet écran. Il s’active quand la dernière partie est finalisée (tous les matchs saisis). Il crée le PDF des statistiques à envoyer dans LINE.</p><p>Quand la date du mercredi est passée sans qu’il soit clôturé, l’appli affiche un écran obligatoire : 1. faire la sauvegarde complète, 2. préparer le mercredi suivant. En attendant, seuls les résultats restent consultables.</p><p>La carte « 🏅 Classement des joueurs » est repliée : touchez-la pour l’ouvrir ou la refermer.</p><p>Les colonnes GA1, GA2 et GA3 donnent le goal average de chaque partie (points marqués moins points encaissés, avec le signe). La colonne GA est le total des trois ; Marq. = points marqués, Enc. = points encaissés.</p><p>1. Le classement se fait au pourcentage de victoires, à partir de trois matchs joués.<br>2. Les joueurs qui ont moins de trois matchs sont en bas, sans rang.<br>3. Touchez le nom d’un joueur pour voir sa fiche : mercredis, victoires quand il tire ou quand il pointe, partenaires et progression.<br>3bis. Sous le tableau des joueurs, le bouton « PDF du classement des joueurs » crée un PDF pour WhatsApp, LINE ou mail.<br>4. Ajoutez la photo des équipes gagnantes.<br>5. Le bouton violet crée le PDF des résultats.<br>6. Le bouton vert envoie le classement dans LINE.<br>7. Quand c’est fini, allez dans « Plus » puis « Nouveau mercredi ».</p>',
@@ -934,7 +934,7 @@ function viewIns(){
   var f=S.filter||'in',chips=[['in','Inscrits'],['all','Tous'],['tir','🎯 Tireurs'],['fem','<span class="fsym">♀</span> Femmes'],['nop','📷 Sans photo'],['nonum','🔢 Sans n°'],['pre','À préciser']];
   h+='<div class="card"><p id="cnt" style="margin:0 0 .4rem;font-weight:700">'+n+' inscrits · '+teams+' équipes</p><button class="btn b sm" data-a="hubdo" data-v="listes">📄 PDF joueurs, équipes et parties</button><h2>Liste des joueurs</h2>'+conflitsBand()+''+'<div class="chips">'+chips.map(function(c){return '<button class="chip'+(f===c[0]?' on':'')+'" data-a="filter" data-f="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+
     '<div class="chips"><button class="chip" data-a="allin" data-v="1">☑ Tout inscrire</button><button class="chip" data-a="allin" data-v="0">☐ Tout désinscrire</button></div>'+
-    '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span class="fsym">♀</span><span>Semaine</span><span>Payé</span></div>';
+    '<div class="hd"><span></span><span>Nom</span><span>Rôle</span><span class="fsym">♀</span><span>Semaine</span><span>Présent</span></div>';
   var list=S.players.filter(function(p){return f==='in'?(p.in||attSansNum(p)):f==='tir'?p.r==='T':f==='fem'?(p.in&&p.f):f==='nonum'?(p.in&&!p.num):f==='nop'?(p.in&&!AVM[p.id]&&!AVS[p.id]):f==='pre'?(p.in&&p.r!=='T'&&p.r!=='P'):true}).sort(function(a,b){return (b.in?1:0)-(a.in?1:0)||a.n.localeCompare(b.n,'fr')});
   if(!list.length)h+='<p class="note">Aucun joueur ici.</p>';
   list.forEach(function(p){
@@ -953,7 +953,7 @@ function payList(){
   if(!list.length)return '<p class="note">Personne dans cette liste.</p>';
   return list.map(function(p){
     return '<div class="pay"><div class="nm">'+avHtml(p)+(p.r==='T'?'🎯 ':'')+esc(p.n)+'<small>'+(p.r==='T'?'🎯 tireur':p.r==='P'?'pointeur':'')+'</small></div>'+
-      '<span class="pb '+(p.p?'yes':'no')+'" style="pointer-events:none">'+(p.p?'✔ PAYÉ':'À payer '+PRICE+' THB')+'</span></div>';
+      '<span class="pb '+(p.p?'yes':'no')+'" style="pointer-events:none">'+(p.p?'✔ PRÉSENT':'Pas encore présent')+'</span></div>';
   }).join('');
 }
 function payStats(){
@@ -961,13 +961,12 @@ function payStats(){
   return '<div class="stats"><div class="stat"><b>'+paid+'/'+n+'</b><span>ont payé</span></div><div class="stat"><b style="color:#2e7d32">'+(paid*PRICE)+'</b><span>THB encaissés</span></div><div class="stat"><b style="color:#c62828">'+((n-paid)*PRICE)+'</b><span>THB à encaisser</span></div><div class="stat"><b>'+PRICE+'</b><span>THB par joueur</span></div></div>';
 }
 function viewPay(){
-  var ins=inscrits(),paid=ins.filter(function(p){return p.p}).length;
-  var h=where('pay')+'<div class="card"><label class="note" style="margin:0 0 4px;display:block">💵 Montant par joueur (THB) — modifiable</label><input id="price" type="number" inputmode="numeric" min="0" value="'+PRICE+'" style="text-align:center;font-weight:800;font-size:1.3rem"><div id="paystats">'+payStats()+'</div>'+
+  var ins=inscrits(),pres=ins.filter(function(p){return p.p}).length;
+  var h=where('pay')+'<div class="card"><div class="stats"><div class="stat"><b>'+pres+'/'+ins.length+'</b><span>présents</span></div></div>'+
     '<div class="add" style="grid-template-columns:1fr 4rem"><input id="search" type="search" placeholder="🔍 Chercher un nom" value="'+esc(S.search||'')+'"><button class="btn p sm" style="margin:0" data-a="voicesearch">🎤</button></div>'+
-    '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore payé</button></div>'+
+    '<div class="chips"><button class="chip'+(S.payFilter!=='no'?' on':'')+'" data-a="pf" data-f="all">Tous</button><button class="chip'+(S.payFilter==='no'?' on':'')+'" data-a="pf" data-f="no">Pas encore présent</button></div>'+
     '<div id="paylist">'+payList()+'</div>'+
-    '<button class="btn b" data-a="sharemoney">💰 Export PDF des paiements</button>'+
-    '<p class="note"><b>Pour cocher un paiement</b>, utilisez la case « Payé » dans la liste des inscrits.</p><button class="btn b sm" data-a="go" data-s="ins">← Aller aux inscrits</button>'+(paid<ins.length?'<p class="note">Vous pouvez continuer sans tout encaisser : revenez ici quand vous voulez.</p>':'')+'</div>';
+    '<p class="note"><b>Pour cocher la présence</b>, utilisez la case « Présent » dans la liste des inscrits.</p><button class="btn b sm" data-a="go" data-s="ins">← Aller aux inscrits</button></div>';
   return h;
 }
 function viewEq(){
@@ -1352,7 +1351,7 @@ function showGuide(i){
     (i<GUIDE.length-1?'<button class="btn" data-a="gnext" data-i="'+(i+1)+'">Suivant →</button><button class="btn g sm" data-a="gend">Fermer</button>':'<button class="btn" data-a="gend">'+(S.teams||inscrits().some(function(p){return p.p})?'▶ Reprendre où j’en étais':'C’est parti !')+'</button>')+(i>0?'<button class="btn g sm" data-a="gnext" data-i="'+(i-1)+'">← Précédent</button>':''));
 }
 /* ---------- Affichage principal ---------- */
-var STEPS=[['home','🏠','Accueil'],['ins','1','Inscrits'],['pay','2','Paiement'],['eq','3','Équipes'],['par','4','Parties'],['cla','5','Résultats'],['plus','⋯','Plus']];
+var STEPS=[['home','🏠','Accueil'],['ins','1','Inscrits'],['pay','2','Présence'],['eq','3','Équipes'],['par','4','Parties'],['cla','5','Résultats'],['plus','⋯','Plus']];
 // Accueil : l'état du mercredi en un coup d'œil ; vert = fait, orange = à faire, rouge = à régler
 function homeRow(cls,step,title,txt){return '<button class="hv '+cls+'" data-a="go" data-s="'+step+'"><b>'+title+'</b><span>'+txt+'</span></button>'}
 function stopApp(){
@@ -1365,7 +1364,7 @@ function viewHome(){
   var c1=n===0?'r':(n<18?'o':'g');
   h+=homeRow(c1,'ins','1. Inscrits',n+' joueur'+(n>1?'s':'')+(n<18?' · il en faut au moins 18':' · OK')+((S.conflits||[]).length?' · ⚠️ '+S.conflits.length+' conflit(s) à trancher':'')+(pairesProches().length?' · 🔗 '+pairesProches().length+' nom(s) proche(s) à vérifier':''));
   var c2=n===0?'o':(paid===n?'g':'o');
-  h+=homeRow(c2,'pay','2. Paiement',paid+'/'+n+' payés'+(paid<n?' · reste '+((n-paid)*PRICE)+' THB':' · tout est encaissé'));
+  h+=homeRow(c2,'pay','2. Présence',paid+'/'+n+' présents'+(paid<n?' · '+(n-paid)+' pas encore':' · tout le monde est là'));
   h+=homeRow(S.teams?'g':'o','eq','3. Équipes',S.teams?T()+' équipes faites':'pas encore faites');
   if(S.teams){var st=stats();h+=homeRow(st.done===st.total&&st.total>0?'g':'o','par','4. Parties',st.parties+'/3 parties terminées · '+st.done+'/'+st.total+' matchs saisis')}else h+=homeRow('o','par','4. Parties','à faire après les équipes');
   h+=homeRow(S.teams&&stats().done===stats().total&&stats().total>0?'g':'o','cla','5. Résultats',S.teams&&stats().done===stats().total&&stats().total>0?'classement prêt':'classement après les matchs');
@@ -1601,7 +1600,7 @@ function alertesAppli(){
     if(ins.length>=18&&tir<NT)A.push({x:'Tireurs : '+tir+' pour '+NT+' équipes',s:'Cocher 🎯 sur les joueurs qui tirent (liste des inscrits).'});
   }
   var nonP=ins.filter(function(p){return !p.p}).length;
-  if(nonP)A.push({x:nonP+' joueur(s) non payé(s)',s:'Encaisser, ou accepter : ils sont tirés quand même.'});
+  if(nonP)A.push({x:nonP+' joueur(s) non présent(s)',s:'Cochez la présence, ou ils sont tirés quand même.'});
   var hors=has?horsEquipes().length:0;
   if(hors)A.push({x:hors+' inscrit(s) pas encore dans une équipe',s:'Équipes : touchez « Absents · retardataires · mouvements », puis « Placer ici ».'});
   var hb=homBlock().length;
@@ -1633,7 +1632,7 @@ function bilanBlocks(){
   var L=[{h:'Bilan total'}],R=[{h:'Équipes et parties'}];
   var row=function(a,b){L.push({segs:[{t:a+' : ',b:1},{t:String(b)}]})};
   row('Joueurs inscrits',n);row('🎯 Tireurs',tir);row('♀ Femmes',femList.length);row('Pointeurs',poi);
-  row('Équipes',NT);row('Parties',has?schedule(NT).length:0);row('Joueurs non payés',nonPaye);row('Joueurs sans photo',sansPh);row('Prénoms en double',hom);
+  row('Équipes',NT);row('Parties',has?schedule(NT).length:0);row('Joueurs non présents',nonPaye);row('Joueurs sans photo',sansPh);row('Prénoms en double',hom);
   L.push({segs:[{t:'♀ où sont les femmes : ',b:1},{t:'équipes '+list(fE)}]});
   L.push({segs:[{t:'Tireurs : '+tir+' pour '+NT+' équipes'+(tir<NT?' ('+(NT-tir)+' de moins)':''),b:1}]});
   var J=S.journal||[],t0=new Date().setHours(0,0,0,0),today=J.filter(function(x){return x.ts&&x.ts>=t0});
@@ -3568,7 +3567,7 @@ render();
 if(!S.hideIntro)showGuide(0);
 if(window.JMNative&&JMNative.checkUpdate)setTimeout(function(){JMNative.checkUpdate(false)},2500);
 setTimeout(function(){autoFormImport(false)},3500);
-var WEB_VERSION='2027-01-02g';
+var WEB_VERSION='2027-01-02h';
 function checkWebVersion(){if(window.JMNative)return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.version&&j.version!==WEB_VERSION&&!document.getElementById('updBar')){var b=document.createElement('div');b.id='updBar';b.setAttribute('style','position:relative;left:0;right:0;z-index:9999;background:#15803d;color:#fff;padding:.6rem .8rem;font-weight:700;text-align:center');b.textContent='Nouvelle version disponible — ';var bt=document.createElement('button');bt.textContent='Toucher pour mettre à jour';bt.setAttribute('style','margin-left:.4rem;padding:.3rem .6rem;border:0;border-radius:6px;background:#fff;color:#15803d;font-weight:700');bt.onclick=function(){location.replace(location.pathname+'?v='+Date.now())};b.appendChild(bt);document.body.insertBefore(b,document.body.firstChild)}}).catch(function(){})}
 // Web / iPhone : relecture toutes les 5 minutes tant que la page est visible (et au retour sur l'appli)
 setInterval(function(){if(!document.hidden)autoFormImport(false)},5*60*1000);
